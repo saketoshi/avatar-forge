@@ -199,12 +199,20 @@ export async function createRenderer(container, options = {}) {
   }
   const shortSleeve = outfit === 'tshirt' || outfit === 'apron';
   const sleeve = outfit === 'apron' ? C.secondary : C.primary;
+  const isFront = (K) => K.front || (A.ink === 'bold' && K.sx < 0 && K.hy - K.sy - 30 > 12);
   function drawArm(K) {
+    let hip = false;
+    if (A.ink === 'bold' && K.sx < 0) {
+      // classic look: the resting arm on screen left sits on the hip with the elbow out
+      const t = clamp((K.hy - K.sy - 30) / 25, 0, 1), sg = -1;
+      hip = t > 0.5;
+      if (t > 0) K = { ...K, hx: lerp(K.hx, sg * 44, t), hy: lerp(K.hy, -88, t), ex: lerp(K.ex, sg * 96, t), ey: lerp(K.ey, -126, t) };
+    }
     const path = () => { ctx.beginPath(); ctx.moveTo(K.sx, K.sy); ctx.quadraticCurveTo(K.ex, K.ey, K.hx, K.hy); };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     path(); ctx.strokeStyle = C.line; ctx.lineWidth = ARM_W + LINE * 2; ctx.stroke();
-    path(); ctx.strokeStyle = shortSleeve ? C.skin : sleeve; ctx.lineWidth = ARM_W; ctx.stroke();
-    if (shortSleeve) {
+    path(); ctx.strokeStyle = shortSleeve && !hip ? C.skin : sleeve; ctx.lineWidth = ARM_W; ctx.stroke();
+    if (shortSleeve && !hip) {
       const mx = (K.sx + K.ex) / 2 * 0.5 + (K.sx + K.hx) / 4 * 0.5, my = (K.sy + K.ey) / 2 * 0.5 + (K.sy + K.hy) / 4 * 0.5 + 0;
       ctx.beginPath(); ctx.moveTo(K.sx, K.sy); ctx.lineTo(lerp(K.sx, mx, 0.9), lerp(K.sy, my, 0.9));
       ctx.strokeStyle = C.line; ctx.lineWidth = ARM_W + LINE * 2 + 3; ctx.stroke();
@@ -536,12 +544,12 @@ export async function createRenderer(container, options = {}) {
     const hx = p.body.yaw * 5 + p.body.roll * 8, hy = p.body.lean * 7 - p.breath * 1.4, lx = spring.lx, ly = spring.ly;
     const headT = () => { ctx.save(); ctx.translate(hx, hy + NECK_Y); ctx.rotate(p.head.roll * 0.85); ctx.scale(HEAD_K, HEAD_K); ctx.translate(0, -NECK_Y - 3); };
     headT(); drawBackHair(p, lx, ly); ctx.restore();
-    if (!armK.R.front) drawArm(armK.R);
-    if (!armK.L.front) drawArm(armK.L);
+    if (!isFront(armK.R)) drawArm(armK.R);
+    if (!isFront(armK.L)) drawArm(armK.L);
     drawTorso(p);
     headT(); drawHead(p, lx, ly); ctx.restore();
-    if (armK.R.front) drawArm(armK.R);
-    if (armK.L.front) drawArm(armK.L);
+    if (isFront(armK.R)) drawArm(armK.R);
+    if (isFront(armK.L)) drawArm(armK.L);
   }
 
   function render(src, dt) {
