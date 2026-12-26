@@ -1,7 +1,7 @@
-"""決まったせりふを、同じ声のまま高品質のエンジン（Irodori-TTS v5）で前もって話させ、口の動きを付けて1ファイルにする。
+"""Has a better engine (Irodori-TTS v5) speak the fixed lines beforehand in the same voice, and puts them into one file with the mouth movement.
 
-python3 record-lines.py <voice.json> <design.json> <声の.voice.gguf> <話し方の説明> <出力.json>
-要: irodori-cpu、ffmpeg、chibi-tts（音素の位置合わせ）、node。{} の入ったせりふは会話のたびに変わるので作らない。
+python3 record-lines.py <voice.json> <design.json> <the voice's .voice.gguf> <description of the way of speaking> <output.json>
+Needs irodori-cpu, ffmpeg, chibi-tts (alignment of phonemes) and node. Lines with {} change in every conversation and are not made.
 """
 import base64, json, pathlib, re, subprocess, sys, tempfile
 
@@ -12,7 +12,7 @@ from chibi_tts.config import Config
 from chibi_tts.prepare.align import AlignmentSettings, PhoneRecognizer, align_utterance
 
 FEELING = {"neutral": "落ち着いて", "happy": "明るくうれしそうに", "sad": "少し悲しそうに", "angry": "怒りをにじませて", "surprised": "驚いた様子で", "relaxed": "おだやかにやさしく"}
-LOUDNESS = 0.085    # voice/engine.mjs と同じ
+LOUDNESS = 0.085    # same as voice/engine.mjs
 HERE = pathlib.Path(__file__).parent
 
 
@@ -21,7 +21,7 @@ def lines_of(value, found):
         for v in value: lines_of(v, found)
     elif isinstance(value, dict):
         if isinstance(value.get("text"), str) and "expression" in value:
-            # 電話番号の入ったせりふは、読みを確実に決められるその場の合成に任せる
+            # lines with phone numbers are left to synthesis on the spot, where the reading can be fixed
             if "{" not in value["text"] and not re.search(r"\d{3}", value["text"]): found.setdefault(value["text"], value["expression"])
         else:
             for v in value.values(): lines_of(v, found)
@@ -51,7 +51,7 @@ def main(voice_json, design, voice_file, manner, target):
             try:
                 frames, _ = align_utterance(recognizer, said, audio, np.ones(len(audio) // config.hop), config, settings)
             except ValueError as error:
-                print("左右の音素が合わず、その場で作るせりふに回す:", text, error)
+                print("the phonemes of both sides do not match, so this line is left to be made on the spot:", text, error)
                 continue
             sf.write(wav, audio, config.sample_rate)
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-b:a", "48k", mp3], check=True)

@@ -5,7 +5,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** `hex` moved towards black (amount < 0) or white (amount > 0). */
 export function shade(hex, amount) {
-  if (!HEX.test(hex)) throw new Error(`色の形式が違います: ${hex}`);
+  if (!HEX.test(hex)) throw new Error(`not a color: ${hex}`);
   const to = amount < 0 ? 0 : 255;
   return `#${[1, 3, 5].map((i) => {
     const v = parseInt(hex.slice(i, i + 2), 16);

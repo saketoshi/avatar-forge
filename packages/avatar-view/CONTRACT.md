@@ -1,55 +1,55 @@
-# avatar-view 内部契約（core と renderer の境界）
+# avatar-view internal contract (boundary between core and renderer)
 
-`core` が毎フレーム「Pose（リグのパラメータ）」を計算し、`renderer` はそれを絵にするだけ。
-タイミング、まばたき、視線、表情の補間、口パク、待機動作、ジェスチャーはすべて core の責務。
-renderer は Pose に無い動きを勝手に足さない（髪や服の揺れなどの二次的な物理は renderer 側でよい）。
+Every frame `core` computes a "Pose (rig parameters)", and `renderer` only turns it into a picture.
+Timing, blinking, gaze, interpolation of expressions, lip sync, idle motion and gestures are all the responsibility of core.
+A renderer does not add movement of its own that is not in the Pose (secondary physics such as swaying hair and clothes may be on the renderer side).
 
-## Renderer インターフェース
+## Renderer interface
 
 ```js
-// src/renderer2d/index.js, src/renderer-vrm/index.js がそれぞれ export する
+// exported by src/renderer2d/index.js and src/renderer-vrm/index.js
 export async function createRenderer(container, options) -> Renderer
 // options: { appearance, vrmUrl?, pixelRatio?, transparent? }
 
-renderer.render(pose, dt)   // 毎フレーム core から呼ばれる。dt は秒
-renderer.resize()           // container のサイズ変更時
+renderer.render(pose, dt)   // called by core every frame. dt is in seconds
+renderer.resize()           // when the size of container changes
 renderer.dispose()
 renderer.capabilities       // { expressions:[...], gestures:true, kind:'2d'|'vrm' }
 ```
 
-renderer 自身は requestAnimationFrame を回さない（ループは core が持つ）。
+A renderer does not run requestAnimationFrame itself (core owns the loop).
 
 ## Pose
 
-`src/core/pose.js` の `neutralPose()` が正本。値はすべて number。
+`neutralPose()` in `src/core/pose.js` is authoritative. All values are numbers.
 
-| key | 範囲 | 意味 |
+| key | Range | Meaning |
 |---|---|---|
-| time | 秒 | 開始からの経過 |
-| expr.happy / angry / sad / surprised / relaxed | 0..1 | 表情の重み。合計が1を超えることもある |
-| mouth.aa / ih / ou / ee / oh | 0..1 | 口形（あ・い・う・え・お） |
-| blinkL, blinkR | 0..1 | 0=開、1=閉。L/R はキャラクター自身の左右 |
-| gazeX, gazeY | -1..1 | 視線。+X=画面右、+Y=上 |
-| head.yaw / pitch / roll | rad | +yaw=画面右を向く、+pitch=うつむく、+roll=画面右へ傾げる |
-| body.yaw / lean / roll | rad | 上半身。+lean=前かがみ |
-| body.bounce | -1..1 | 上下動。1 で身長の約2% |
-| breath | 0..1 | 呼吸（胸・肩の上下） |
-| armL, armR | | キャラクター自身の左腕・右腕（armL は画面右側に見える） |
-| arm.raise | 0..1 | 0=下ろす、0.5=水平、1=真上 |
-| arm.front | 0..1 | 0=体の横、1=体の前へ |
-| arm.bend | 0..1 | 肘の曲げ。1 でほぼ折りたたむ |
-| arm.swing | -1..1 | 前腕を左右に振る（手を振る用） |
-| blush | 0..1 | 頬の赤み |
-| sweat | 0..1 | 汗マーク等の漫符（2D向け。VRMは無視可） |
-| sparkle | 0..1 | 目の輝き強調（2D向け） |
+| time | seconds | Time since the start |
+| expr.happy / angry / sad / surprised / relaxed | 0..1 | Weight of the expression. The sum may exceed 1 |
+| mouth.aa / ih / ou / ee / oh | 0..1 | Mouth shape (a, i, u, e, o) |
+| blinkL, blinkR | 0..1 | 0=open, 1=closed. L/R are the character's own left and right |
+| gazeX, gazeY | -1..1 | Gaze. +X=right of the screen, +Y=up |
+| head.yaw / pitch / roll | rad | +yaw=faces right of the screen, +pitch=looks down, +roll=tilts to the right of the screen |
+| body.yaw / lean / roll | rad | Upper body. +lean=bends forward |
+| body.bounce | -1..1 | Up and down movement. 1 is about 2% of the height |
+| breath | 0..1 | Breathing (chest and shoulders rise and fall) |
+| armL, armR | | The character's own left and right arm (armL appears on the right of the screen) |
+| arm.raise | 0..1 | 0=down, 0.5=horizontal, 1=straight up |
+| arm.front | 0..1 | 0=at the side of the body, 1=in front of the body |
+| arm.bend | 0..1 | Bend of the elbow. 1 is almost folded |
+| arm.swing | -1..1 | Swings the forearm left and right (for waving) |
+| blush | 0..1 | Redness of the cheeks |
+| sweat | 0..1 | Manga symbols such as a sweat drop (for 2D; VRM may ignore it) |
+| sparkle | 0..1 | Emphasis on the shine of the eyes (for 2D) |
 
 ## Appearance
 
-`src/core/appearance.js` の `normalizeAppearance()` が欠損を既定値で埋める。renderer は正規化後だけを受け取る。
+`normalizeAppearance()` in `src/core/appearance.js` fills in missing values with defaults. A renderer receives only the normalized form.
 
 ```jsonc
 {
-  "name": "表示名",
+  "name": "display name",
   "style": "anime",
   "skin": "#f7dcc9",
   "hair": { "color": "#4a332b", "highlight": "#7a5a4b", "style": "bob|long|short|ponytail|twintails", "bangs": "straight|side|parted" },

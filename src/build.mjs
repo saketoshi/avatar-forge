@@ -36,10 +36,10 @@ export function checkDesign(design, profile) {
   const unknown = new Set(profile.facets.filter((f) => f.tendency === "unknown").map((f) => f.id));
   const ids = new Set();
   for (const topic of design.dialogue.topics) {
-    if (ids.has(topic.id)) errors.push(`dialogue.topics: ${topic.id} が重複しています`);
+    if (ids.has(topic.id)) errors.push(`dialogue.topics: ${topic.id} is used twice`);
     ids.add(topic.id);
     for (const id of topic.facet_ids) {
-      if (unknown.has(id)) errors.push(`dialogue.topics.${topic.id}: 不明の特性 ${id} を性格として使っています`);
+      if (unknown.has(id)) errors.push(`dialogue.topics.${topic.id}: uses the unknown trait ${id} as personality`);
     }
   }
   return errors;
@@ -65,7 +65,7 @@ function pendingItems(profile, design) {
 export function buildPackage(profile, design, { approved = false, illustration = null, avatarId = randomUUID(), revision = 1, createdAt = new Date().toISOString() } = {}) {
   const errors = checkUpstream(profile);
   if (!errors.length) errors.push(...checkDesign(design, profile));
-  if (errors.length) throw Object.assign(new Error(`入力に問題があります\n- ${errors.join("\n- ")}`), { errors });
+  if (errors.length) throw Object.assign(new Error(`The input has problems\n- ${errors.join("\n- ")}`), { errors });
 
   const evidence = new Map(profile.evidence.map((e) => [e.id, e]));
   const kind = profile.subject.kind;

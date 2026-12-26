@@ -47,7 +47,7 @@ async function baseModels(cast) {
     if (docs.appearance.style.age === "elder") continue; // the base models are all young; this one stays an illustration
     const name = pickModel(docs.appearance.style);
     const path = resolve(root, "packages/avatar-view-vrm/assets/models", `${name}.vrm`);
-    if (!existsSync(path)) throw new Error(`3Dモデル ${name} がありません。先に「npm run setup:3d」を実行してください`);
+    if (!existsSync(path)) throw new Error(`the 3D model ${name} is missing. Run "npm run setup:3d" first`);
     out[name] = readFileSync(path);
   }
   return out;

@@ -3,9 +3,9 @@ import { packageId, sha256 } from "./build.mjs";
 import { PACKAGE_SCHEMAS, schemaErrors } from "./schemas.mjs";
 
 const SECRETS = [
-  [/\bsk-[A-Za-z0-9_-]{16,}/, "APIキーらしい文字列"], [/\bgh[pousr]_[A-Za-z0-9]{20,}/, "GitHubトークンらしい文字列"],
-  [/\bAKIA[0-9A-Z]{16}\b/, "AWSキーらしい文字列"], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "秘密鍵"],
-  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/, "メールアドレス"], [/(?<![\w-])0\d{1,4}-\d{1,4}-\d{4}(?![\w-])/, "電話番号らしい文字列"],
+  [/\bsk-[A-Za-z0-9_-]{16,}/, "what looks like an API key"], [/\bgh[pousr]_[A-Za-z0-9]{20,}/, "what looks like a GitHub token"],
+  [/\bAKIA[0-9A-Z]{16}\b/, "what looks like an AWS key"], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/, "an email address"], [/(?<![\w-])0\d{1,4}-\d{1,4}-\d{4}(?![\w-])/, "what looks like a phone number"],
 ];
 export const ILLUSTRATION = "assets/illustration.json";
 const PRIVATE_FILES = /(^|\/)(evidence|memory|state|events)\.jsonl?$|\.(wav|mp3|m4a|ogg|flac|webm)$/;
@@ -21,35 +21,35 @@ export function validatePackage(files, { visibility = "private" } = {}) {
   const docs = {};
   for (const name of PACKAGE_SCHEMAS) {
     const path = `${name}.json`;
-    if (!files.has(path)) { errors.push(`${path} がありません`); continue; }
-    try { docs[name] = JSON.parse(textOf(path)); } catch { errors.push(`${path} がJSONとして読めません`); continue; }
+    if (!files.has(path)) { errors.push(`${path} is missing`); continue; }
+    try { docs[name] = JSON.parse(textOf(path)); } catch { errors.push(`${path} is not readable as JSON`); continue; }
     errors.push(...schemaErrors(name, docs[name]));
   }
   if (errors.length) return { errors, warnings };
 
   const listed = new Set(docs.manifest.assets.map((a) => a.path));
-  if (listed.size !== docs.manifest.assets.length) errors.push("manifest: 同じファイルが2回載っています");
+  if (listed.size !== docs.manifest.assets.length) errors.push("manifest: the same file is listed twice");
   for (const asset of docs.manifest.assets) {
-    if (!files.has(asset.path)) { errors.push(`${asset.path} がありません`); continue; }
+    if (!files.has(asset.path)) { errors.push(`${asset.path} is missing`); continue; }
     const bytes = files.get(asset.path);
-    if (sha256(bytes) !== asset.sha256 || Buffer.byteLength(bytes) !== asset.size) errors.push(`${asset.path} の内容がmanifestと一致しません`);
+    if (sha256(bytes) !== asset.sha256 || Buffer.byteLength(bytes) !== asset.size) errors.push(`${asset.path} does not match the manifest`);
   }
   for (const path of files.keys()) {
-    if (path !== "manifest.json" && !listed.has(path)) errors.push(`${path} はmanifestに載っていません`);
-    if (PRIVATE_FILES.test(path)) errors.push(`${path} は非公開データなので、パッケージに入れられません`);
+    if (path !== "manifest.json" && !listed.has(path)) errors.push(`${path} is not listed in the manifest`);
+    if (PRIVATE_FILES.test(path)) errors.push(`${path} is private data and cannot go into a package`);
   }
-  if (packageId(docs.manifest.assets) !== docs.manifest.package_id) errors.push("manifest: package_idが内容と一致しません");
+  if (packageId(docs.manifest.assets) !== docs.manifest.package_id) errors.push("manifest: package_id does not match the content");
 
   const { persona, dialogue } = docs;
   const unknown = new Set(persona.personality.facets.filter((f) => f.tendency === "unknown").map((f) => f.id));
   for (const f of persona.personality.facets) {
-    if ((f.tendency === "unknown") !== (f.provenance === "unknown")) errors.push(`persona: ${f.id} の「不明」と由来が一致しません`);
+    if ((f.tendency === "unknown") !== (f.provenance === "unknown")) errors.push(`persona: "unknown" and the provenance of ${f.id} do not match`);
   }
   for (const [where, ids] of [...persona.core.map((c) => [`persona「${c.trait}」`, c.facet_ids]), ...persona.behaviors.map((b) => [`persona「${b.situation}」`, b.facet_ids]), ...dialogue.topics.map((t) => [`dialogue「${t.id}」`, t.facet_ids])]) {
-    for (const id of ids) if (unknown.has(id)) errors.push(`${where}: 不明の特性 ${id} を使っています`);
+    for (const id of ids) if (unknown.has(id)) errors.push(`${where}: uses the unknown trait ${id}`);
   }
   for (const [path] of files) {
-    for (const [pattern, what] of SECRETS) if (pattern.test(textOf(path))) errors.push(`${path}: ${what}が含まれています`);
+    for (const [pattern, what] of SECRETS) if (pattern.test(textOf(path))) errors.push(`${path}: contains ${what}`);
   }
 
   if (files.has(ILLUSTRATION)) {
@@ -57,15 +57,15 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     const picture = (v) => typeof v === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(v);
     const outside = (v) => (typeof v === "string" ? !picture(v) && /:|[\\/]{2}/.test(v) : v && typeof v === "object" ? Object.values(v).some(outside) : false);
     let pack = null;
-    try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} がJSONとして読めません`); }
+    try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} is not readable as JSON`); }
     const size = (v) => Number.isInteger(v) && v > 0 && v <= 4096;
     const flat = pack?.layers && typeof pack.layers === "object";
-    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: 絵のパックの形ではありません(width、height、base、landmarksと、layersかphoto3dのmeshが必要です)`);
-    if (pack && outside({ ...pack, meta: null })) errors.push(`${ILLUSTRATION}: 外部の画像や、画像でないデータを指しています`);
+    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: not in the form of an illustration pack (needs width, height, base, landmarks, and layers or a photo3d mesh)`);
+    if (pack && outside({ ...pack, meta: null })) errors.push(`${ILLUSTRATION}: points to an external image or to data that is not an image`);
   }
 
   if (persona.consent.status === "pending") {
-    const message = `確認待ちの項目: ${persona.consent.pending_items.join("、")}`;
+    const message = `items awaiting confirmation: ${persona.consent.pending_items.join(", ")}`;
     (visibility === "public" ? errors : warnings).push(message);
   }
   return { errors, warnings };

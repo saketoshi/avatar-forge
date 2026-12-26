@@ -1,12 +1,12 @@
-// avatar-view-doll: 3頭身の人形アバター（素材なし、形はすべてコードで作る）
-// createDollAvatarView(container, opts) は avatar-view / avatar-view-vrm と同じ操作を返す。
+// avatar-view-doll: doll avatar three heads tall (no material; all shapes are made in code)
+// createDollAvatarView(container, opts) returns the same operations as avatar-view / avatar-view-vrm.
 import * as THREE from 'three';
 import { outlineMaterial, addOutline } from './outline.js';
 import { toonMaterial } from './toon-shade.js';
 import { createTextVisemes, textToMorae } from './kana.js';
 
 export const DOLL_VARIANTS = {
-  // A: フェルトのぬいぐるみ人形。ワンピース、点の目、縫い目の口。
+  // A: felt soft toy. Dress, dot eyes, stitched mouth.
   felt: {
     label: 'フェルト人形',
     surface: 'felt',
@@ -16,7 +16,7 @@ export const DOLL_VARIANTS = {
     limbR: 0.185, armLen: 0.9, eye: { w: 0.12, h: 0.15, yaw: 0.37, pitch: -0.1, glint: 0.3 },
     hairStyle: 'bob', cheek: '#ff9d9d', mouthPitch: -0.36,
   },
-  // B: ねんどやソフビのような、つるっとしたおもちゃ。パーカーと半ズボン。
+  // B: smooth toy like clay or soft vinyl. Hoodie and shorts.
   clay: {
     label: 'ねんどトイ',
     surface: 'clay',
@@ -26,7 +26,7 @@ export const DOLL_VARIANTS = {
     limbR: 0.22, armLen: 0.95, eye: { w: 0.14, h: 0.2, yaw: 0.4, pitch: -0.12, glint: 0.42 },
     hairStyle: 'short', cheek: '#ff8f8f', mouthPitch: -0.4,
   },
-  // D: 日本のアニメ調。2段の影、輪郭線、ひとみのある目、束になった髪。
+  // D: Japanese anime style. Two-step shading, outlines, eyes with irises, hair in locks.
   anime: {
     label: 'アニメ調',
     surface: 'toon',
@@ -36,17 +36,17 @@ export const DOLL_VARIANTS = {
     limbR: 0.17, armLen: 0.8, eye: { w: 0.105, h: 0.21, yaw: 0.3, pitch: -0.1, glint: 0.34 }, simpleEye: true,
     hairStyle: 'bob', cheek: '#ff8a8a', mouthPitch: -0.46,
   },
-  // E: ほのぼの家庭漫画風。黒いペンの線、マーカー風の塗り、お団子髪とバイザーの店員。
+  // E: heartwarming family manga style. Black pen lines, marker-like coloring, a clerk with buns and a visor.
   manga: {
     label: 'すっきり線の人形', surface: 'toon', look: 'B', simpleEye: true,
-    shades: 'auto', outline: { screen: true, width: 0.0035 }, // 色ごとの影、画面上で一定の細い線
+    shades: 'auto', outline: { screen: true, width: 0.0035 }, // shadow per color, thin lines of constant width on screen
     bg: ['#fffdf8', '#fffaf0'],
     skin: '#ffeadb', hair: '#f08a3c', outfit: '#fff6e6', accent: '#ff9a3d', shoes: '#3a3540',
     head: [1.16, 1.04, 1.06], body: 'dress', torsoH: 1.5, legLen: 1.3, legGap: 0.3,
     limbR: 0.18, armLen: 0.8, eye: { w: 0.135, h: 0.24, yaw: 0.32, pitch: -0.13, glint: 0.42 },
     hairStyle: 'bob', cheek: '#ffb0b0', mouthPitch: -0.46,
   },
-  // F: 現代的な絵柄（本人が選んだ「細い線と2段の影」）。キャップ、切りそろえた前髪のボブとお団子、白い長袖、若草色のエプロン、ベージュのズボン。
+  // F: modern style ("thin lines and two-step shading", chosen by the owner). Cap, bob with straight bangs and buns, white long sleeves, fresh green apron, beige trousers.
   modern: {
     label: '細い線と2段の影', surface: 'toon', look: 'M', simpleEye: true, eyeColor: '#4a2e26',
     shades: 'auto', outline: { screen: true, width: 0.0042, color: '#2a2228' },
@@ -56,7 +56,7 @@ export const DOLL_VARIANTS = {
     limbR: 0.27, armLen: 1.25, eye: { w: 0.125, h: 0.215, yaw: 0.34, pitch: -0.12, glint: 0.3 },
     hairStyle: 'bob', cheek: '#ffb3a6', mouthPitch: -0.5,
   },
-  // C: あみぐるみのような、まるい体。ニット帽、手足は短い。
+  // C: round body like a crocheted toy. Knit hat, short arms and legs.
   knit: {
     label: 'まるいニット',
     surface: 'knit',
@@ -80,7 +80,7 @@ const EXPRESSIONS = {
 for (const k in EXPRESSIONS) EXPRESSIONS[k] = { ...EXPRESSIONS.neutral, tear: 0, droop: 0, puff: 0, ...EXPRESSIONS[k] };
 const EXPR_ALIAS = { joy: 'happy', fun: 'happy', smile: 'happy', sorrow: 'sad', surprise: 'surprised', think: 'thinking', calm: 'relaxed' };
 const VISEMES = { aa: [0.17, 0.2], ih: [0.2, 0.07], ou: [0.09, 0.11], ee: [0.18, 0.11], oh: [0.13, 0.18], sil: [0.1, 0] };
-/** いちばん強い口形とその値 */
+/** The strongest mouth shape and its value */
 const strongest = (mouth) => Object.entries(mouth).reduce((best, entry) => (entry[1] > best[1] ? entry : best), ['sil', 0]);
 
 function noiseTexture(kind) {
@@ -119,10 +119,10 @@ export function createDollAvatarView(container, opts = {}) {
   const V = { ...(DOLL_VARIANTS[opts.variant] || DOLL_VARIANTS.felt) };
   const ap = opts.appearance || {};
   const st = ap.style || ap;
-  // 本体の appearance.schema.json の style（skin, hair.color, outfit.color）をそのまま受け取る
+  // takes style of the main program's appearance.schema.json (skin, hair.color, outfit.color) as it is
   V.skin = pick(st, ['skin', 'skinColor'], V.skin);
   V.hair = pick(st, ['hair.color', 'hairColor'], V.hair);
-  // キャラの設定（髪型、服、小物、配色）があれば、それで描き分ける
+  // tells characters apart by their setting (hair, clothes, accessories, colors) when there is one
   const char = !!(st && (st.hair || st.outfit));
   const kind = char ? (st.outfit?.type || st.outfit?.kind || 'shirt') : null;
   const acc = char ? st.accessory?.kind : null;
@@ -140,7 +140,7 @@ export function createDollAvatarView(container, opts = {}) {
   const canvas = document.createElement('canvas');
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: opts.background === false, preserveDrawingBuffer: !!opts.preserveDrawingBuffer }); }
-  catch (e) { throw new Error('WebGLが使えません: ' + e.message); }
+  catch (e) { throw new Error('WebGL is not available: ' + e.message); }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -163,21 +163,21 @@ export function createDollAvatarView(container, opts = {}) {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.ShadowMaterial({ opacity: 0.16 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-  // ---- 質感 ----
+  // ---- materials ----
   const toon = V.surface === 'toon';
   const bump = V.surface === 'clay' || toon ? null : noiseTexture(V.surface);
   const grad = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
   const lookB = V.look === 'B', lookM = V.look === 'M';
-  const mOutline = outlineMaterial({ ...(lookB ? { color: '#4a3540', width: 0.02 } : { color: '#5a3a44', width: 0.032 }), ...(V.outline || {}) }); // V.outline: { screen: true, width: 0.004 } で画面上の太さを一定に
+  const mOutline = outlineMaterial({ ...(lookB ? { color: '#4a3540', width: 0.02 } : { color: '#5a3a44', width: 0.032 }), ...(V.outline || {}) }); // V.outline: { screen: true, width: 0.004 } keeps the width constant on screen
   let marker = null;
-  if (lookB && opts.marker) { // マーカーのむらと斜線の模様（古い漫画風。既定では使わない）
+  if (lookB && opts.marker) { // marker unevenness and hatching (old manga style; not used by default)
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
     let sd = 11; const rnd = () => ((sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
     for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(0,0,0,${0.008 + rnd() * 0.022})`; g.lineWidth = 6 + rnd() * 14; const y = rnd() * 256; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y + (rnd() - 0.5) * 30); g.stroke(); }
     for (let k = 0; k < 3; k++) { const cx = rnd() * 256, cy = rnd() * 256; g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.3; for (let j = 0; j < 7; j++) { g.beginPath(); g.moveTo(cx + j * 6, cy); g.lineTo(cx + j * 6 - 16, cy + 26 + rnd() * 8); g.stroke(); } }
     marker = new THREE.CanvasTexture(c); marker.wrapS = marker.wrapT = THREE.RepeatWrapping; marker.repeat.set(1, 1); marker.colorSpace = THREE.SRGBColorSpace; }
   const mat = (color, o = {}) => {
-    if (toon) return toonMaterial(color, { gradientMap: grad, map: marker, shade: V.shades === 'auto' ? 'auto' : undefined, ...o }); // o.shade で部品ごとの影色、V.shades: 'auto' で色ごとの影色
+    if (toon) return toonMaterial(color, { gradientMap: grad, map: marker, shade: V.shades === 'auto' ? 'auto' : undefined, ...o }); // o.shade: shadow color per part, V.shades: 'auto': shadow color per color
     if (V.surface === 'clay') return new THREE.MeshPhysicalMaterial({ color, roughness: 0.6, clearcoat: 0.22, clearcoatRoughness: 0.5, ...o });
     return new THREE.MeshStandardMaterial({ color, roughness: 1, bumpMap: bump, bumpScale: V.surface === 'knit' ? 1.6 : 0.9, ...o });
   };
@@ -190,7 +190,7 @@ export function createDollAvatarView(container, opts = {}) {
   const mWhite = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   const mesh = (geo, m, shadow = true) => { const x = new THREE.Mesh(geo, m); x.castShadow = shadow; x.receiveShadow = shadow && !toon; if (toon && shadow) addOutline(x, mOutline); return x; };
 
-  // ---- 体 ----
+  // ---- body ----
   const root = new THREE.Group(); scene.add(root);
   const hips = new THREE.Group(); hips.position.y = V.legLen; root.add(hips);
   const H = V.torsoH;
@@ -229,15 +229,15 @@ export function createDollAvatarView(container, opts = {}) {
     const fish = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd23e' })); fish.scale.set(1.5, 0.9, 0.5); fish.position.set(0.3, 0.22, 1.02); hips.add(fish);
     for (const sg of [1, -1]) { const st2 = mesh(new THREE.CapsuleGeometry(0.06, 0.45, 4, 8), mApron); st2.position.set(sg * 0.3, H - 0.22, 0.42); st2.rotation.set(-0.5, 0, sg * -0.15); hips.add(st2); }
     const neckband = mesh(new THREE.TorusGeometry(0.4, 0.1, 10, 24), mOutfit); neckband.rotation.x = Math.PI / 2; neckband.position.y = H - 0.12; hips.add(neckband);
-  } else if (V.body === 'dress' && !apron) { // えり
+  } else if (V.body === 'dress' && !apron) { // collar
     const collar = mesh(new THREE.TorusGeometry(0.4, 0.11, 12, 32), mAccent); collar.rotation.x = Math.PI / 2; collar.position.y = H - 0.14; collar.scale.set(1, 1, 0.7); hips.add(collar);
     for (const y of [H - 0.75, H - 1.2]) { const b = mesh(new THREE.SphereGeometry(0.07, 12, 12), mAccent); b.position.set(0, y, 0.98 - 0.56 * Math.pow(y / H + 0.14, 0.9) + 0.04); hips.add(b); }
   } else if (V.body === 'dress') {
   } else if (V.body === 'capsule' && char && kind !== 'hoodie') {
-  } else if (V.body === 'capsule') { // パーカーのポケットとフード
+  } else if (V.body === 'capsule') { // pocket and hood of the hoodie
     const hood = mesh(new THREE.TorusGeometry(0.5, 0.17, 12, 32), mOutfit); hood.rotation.x = Math.PI / 2 - 0.25; hood.position.set(0, H - 0.2, -0.1); hips.add(hood);
     const pocket = mesh(new THREE.SphereGeometry(0.34, 20, 12), mAccent); pocket.scale.set(1.15, 0.55, 0.25); pocket.position.set(0, 0.6, 0.62); hips.add(pocket);
-  } else { // マフラー
+  } else { // scarf
     const scarf = mesh(new THREE.TorusGeometry(0.62, 0.2, 12, 32), mAccent); scarf.rotation.x = Math.PI / 2; scarf.position.y = H - 0.38; hips.add(scarf);
     const tail = mesh(new THREE.CapsuleGeometry(0.16, 0.5, 6, 12), mAccent); tail.position.set(0.42, H - 0.8, 0.6); tail.rotation.z = 0.2; hips.add(tail);
   }
@@ -258,7 +258,7 @@ export function createDollAvatarView(container, opts = {}) {
     leg.position.set(s * V.legGap, 0.1, 0); hips.add(leg); legs.push(leg);
   }
 
-  // ---- 頭 ----
+  // ---- head ----
   const [hx, hy, hz] = V.head;
   const neck = new THREE.Group(); neck.position.y = H - 0.12; hips.add(neck);
   const head = new THREE.Group(); head.position.y = hy * 0.92; neck.add(head);
@@ -277,7 +277,7 @@ export function createDollAvatarView(container, opts = {}) {
   for (const s of [1, -1]) {
     const e = onFace(s * V.eye.yaw, V.eye.pitch);
     let ball;
-    if (toon && !V.simpleEye) { // 白目、ひとみ、瞳孔、上まつげ
+    if (toon && !V.simpleEye) { // white, iris, pupil, upper lashes
       ball = new THREE.Group(); const unit = new THREE.SphereGeometry(1, 24, 18); const part = (c, sx, sy, z, y = 0) => { const m = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ color: c })); m.scale.set(sx, sy, 0.3); m.position.set(0, y, z); ball.add(m); return m; };
       const iris = new THREE.Color(char && st.eyes?.color ? st.eyes.color : V.iris || '#c8742a');
       part('#ffffff', 1.0, 1.0, 0); part(iris.clone().multiplyScalar(0.55), 0.8, 0.9, 0.3, -0.04); part(iris, 0.68, 0.6, 0.6, -0.3); part('#2a1a1e', 0.36, 0.45, 0.9, 0.0); part('#ffffff', 0.2, 0.14, 1.3, -0.5).material.opacity = 0.6;
@@ -306,7 +306,7 @@ export function createDollAvatarView(container, opts = {}) {
   const mouthIn = mesh(toon ? new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2) : new THREE.SphereGeometry(1, 20, 14), toon ? new THREE.MeshBasicMaterial({ color: '#8f2f3a' }) : mMouthIn, false);
   if (toon) { const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: '#ff8f8f' })); tongue.scale.set(0.6, 0.38, 0.5); tongue.position.set(0, -0.72, 0.6); mouthIn.add(tongue); } mouthIn.scale.set(0.1, 0.001, 0.03); mouthG.add(mouthIn);
 
-  // 髪と帽子
+  // hair and hat
   const cap = (m, grow, theta, tilt) => { const c = mesh(new THREE.SphereGeometry(1, 48, 28, 0, Math.PI * 2, 0, theta), m); c.scale.set(hx * grow, hy * grow, hz * grow); c.rotation.x = tilt; head.add(c); return c; };
   if (V.hairStyle === 'buzz') { cap(mHair, 1.02, 1.5, -0.78); }
   else if (V.hairStyle === 'bald') { cap(mHair, 1.02, 1.15, -1.5); }
@@ -314,9 +314,9 @@ export function createDollAvatarView(container, opts = {}) {
     cap(mHair, 1.05, lookB ? 1.62 : 1.9, -0.62);
     if (V.hairStyle === 'long') { const back = mesh(new THREE.SphereGeometry(1, 24, 18), mHair); back.scale.set(hx * 0.95, 1.25, 0.5); back.position.set(0, -0.75, -0.55); head.add(back); }
     if (V.hairStyle === 'pony') { const tail = mesh(new THREE.SphereGeometry(0.36, 18, 14), mHair); tail.scale.set(0.8, 1.7, 0.8); tail.position.set(0, 0.05, -hz * 1.12); tail.rotation.x = 0.35; head.add(tail); }
-    // アニメ調の前髪は、先のとがった束を並べる
+    // anime-style bangs are a row of pointed locks
     if (toon) { const fy = hy * (lookB ? 0.46 : acc === 'bandana' ? 0.53 : 0.6);
-      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, lookB ? 0.62 : lookM ? 0.66 : 0.52), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = lookB ? 0.6 : lookM ? 0.62 : 0.52; head.add(slab); // 頭の丸みに沿った前髪
+      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, lookB ? 0.62 : lookM ? 0.66 : 0.52), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = lookB ? 0.6 : lookM ? 0.62 : 0.52; head.add(slab); // bangs that follow the curve of the head
       for (let i = -2; i <= (lookM ? -3 : 2); i++) { const f = mesh(new THREE.ConeGeometry(0.23, 0.3, 4), mHair); f.scale.set(1, 1, 0.4); f.rotation.set(0.35, Math.PI / 4, Math.PI + i * 0.09); f.position.set(i * 0.37, fy - 0.1 + (i % 2 ? 0.04 : 0) - Math.abs(i) * 0.02, hz * (0.9 - Math.abs(i) * 0.085)); head.add(f); }
       for (const s2 of lookM ? [] : [1, -1]) { const l = mesh(new THREE.SphereGeometry(0.62, 20, 16), mHair); l.scale.set(lookB ? 0.5 : 0.62, lookB ? 1.1 : 1.25, lookB ? 0.85 : 1.0); l.position.set(s2 * hx * (lookB ? 1.04 : 1.0), lookB ? -0.22 : -0.3, lookB ? -0.28 : 0.05); head.add(l);
         const tip = mesh(new THREE.ConeGeometry(0.3, 0.6, 4), mHair); tip.rotation.set(0, Math.PI / 4, Math.PI + s2 * 0.5); tip.scale.set(1, 1, 0.8); tip.position.set(s2 * hx * 1.12, lookB ? -0.8 : -0.95, lookB ? -0.25 : 0.1); head.add(tip); }
@@ -350,7 +350,7 @@ export function createDollAvatarView(container, opts = {}) {
     { const k = mesh(new THREE.SphereGeometry(0.2, 12, 10), mB); k.position.set(hx * 1.02, hy * 0.5, 0.2); head.add(k); for (const r of [0.5, -0.9]) { const e = mesh(new THREE.ConeGeometry(0.16, 0.42, 10), mB); e.position.set(hx * 1.02 + 0.2, hy * 0.5 + (r > 0 ? 0.14 : -0.2), 0.2); e.rotation.z = r > 0 ? 1.0 : 2.3; head.add(e); } }
      }
   if (acc === 'hairclip') { const c = mesh(new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), mat(pick(st, ['accessory.color'], '#ffd15c'))); c.position.set(0.62, hy * 0.52, hz * 0.72); c.rotation.z = 0.9; head.add(c); }
-  // 帽子、お団子、横の髪は、キャラの髪型と持ち物で付けるかどうかを決める
+  // hat, buns and side hair depend on the character's hair and belongings
   const capM = lookM && (!char || ['cap', 'hat', 'bandana'].includes(acc));
   const sidesM = lookM && ['bob', 'long', 'pony'].includes(V.hairStyle);
   const bunsM = lookM && (!char || st.hair?.buns === true || (st.hair?.buns !== false && V.hairStyle === 'bob' && capM));
@@ -385,10 +385,10 @@ export function createDollAvatarView(container, opts = {}) {
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null; ro && ro.observe(container); resize();
 
-  // ---- 動き ----
+  // ---- movement ----
   const S = { state: 'idle', expr: { ...EXPRESSIONS.neutral }, target: EXPRESSIONS.neutral, exprName: 'neutral', vis: [0.1, 0], visT: [0.1, 0],
     gesture: null, gT: 0, blink: 0, nextBlink: 1.5, t: 0, speaking: null, energy: ((opts.motion && opts.motion.energy) ?? 1) * 0.6, tempo: (opts.motion && opts.motion.tempo) ?? 1, expressive: (opts.motion && opts.motion.expressiveness) ?? 1,
-    // 性格の値: 手ぶりの大きさ、うつむきがちか、まばたきの多さ（どれも無ければ中くらい）
+    // values from the personality: size of gestures, tendency to look down, how often it blinks (middle when missing)
     gaze: [0, 0], gazeTo: [0, 0], glanceT: 1.2,
     talk: (opts.motion && opts.motion.talk) ?? 0.6, gazeDown: (opts.motion && opts.motion.gazeDown) ?? 0, blinkRate: (opts.motion && opts.motion.blinkRate) ?? 1 };
   const GEST = { walk: 3.0, wave: 1.8, nod: 0.9, bow: 1.4, cheer: 1.3, shake: 1.0, tilt: 1.2 };
@@ -404,11 +404,11 @@ export function createDollAvatarView(container, opts = {}) {
     const blinkK = S.blink > 0 ? 0.1 + 0.9 * Math.abs(S.blink - 0.07) / 0.07 : 1;
     const ex = S.expr, arcOn = ex.arc > 0.5 && !toon, eo = toon ? Math.max(ex.open, ex.arc) : ex.open;
     eyes.forEach((e, i) => { e.visible = !arcOn; if (e.userData.lash) e.userData.lash.visible = !arcOn && blinkK > 0.5; e.userData.gl.visible = !arcOn && blinkK > 0.5 && ex.eyeY > 0.4; e.scale.y = V.eye.h * ex.eyeY * blinkK; arcs[i].visible = arcOn; });
-    // 視線: 黒目と反射を目の中で少しずらす（単純な目のときだけ。大きさはまばたきと表情が毎フレーム書くので触らない）
+    // gaze: shifts iris and highlight slightly inside the eye (simple eyes only; the size is left alone, since blinking and expressions write it every frame)
     if (V.simpleEye) {
       S.glanceT -= dt;
       if (S.glanceT < 0) {
-        // ふだんは相手を見て、ときどき横や下へそらす。考え中は斜め上、うつむきがちな性格は下が増える
+        // usually looks at the other person and sometimes to the side or down; up at an angle when thinking, more often down for a personality that looks down
         const away = Math.random() < (S.state === 'listening' ? 0.12 : 0.35 + S.gazeDown * 0.5);
         const down = Math.random() < 0.25 + S.gazeDown;
         S.gazeTo = S.state === 'thinking' ? [0.7, 0.8] : away ? [down ? (Math.random() - 0.5) * 0.6 : (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5), down ? -0.9 : (Math.random() - 0.5) * 0.4] : [0, 0];
@@ -429,9 +429,9 @@ export function createDollAvatarView(container, opts = {}) {
     const sm = Math.max(Math.abs(ex.smile), 0.12); smile.scale.set(0.55 + sm * 0.5, sm, 1); smile.position.y = (ex.smile >= 0 ? 0.03 : -0.07) + (mouthIn.visible ? 0.02 : 0);
     if (mouthIn.visible && ex.smile > 0.8) smile.visible = false;
 
-    // 待機: 呼吸とゆれ
+    // idle: breathing and sway
     const br = Math.sin(t * 1.7);
-    // うつむきがちな性格は、頭を少し下げ、ときどきさらに目線を落とす
+    // a personality that looks down lowers the head a little and sometimes drops the gaze further
     let headX = Math.sin(t * 0.7) * 0.03 + S.gazeDown * (0.1 + 0.12 * Math.max(0, Math.sin(t * 0.31 + 1.3))), headY = Math.sin(t * 0.43) * 0.08 * E, headZ = Math.sin(t * 0.55) * 0.04 * E;
     let bodyY = br * 0.025, bodyRz = Math.sin(t * 0.85) * 0.025 * E + (toon ? (lookM ? 0.02 : 0.07) : 0), bodyRx = V.stoop || 0, sqY = 1 + br * 0.012;
     let aZ = [0.22 + br * 0.03 + (lookM ? 0.12 : toon ? 0.35 : 0), -0.22 - br * 0.03 - (lookM ? 0.12 : toon ? 0.1 : 0)], aX = [0, toon && !lookM ? -0.3 : 0], jump = 0;
@@ -439,7 +439,7 @@ export function createDollAvatarView(container, opts = {}) {
     headX += ex.droop * 0.2 - (V.stoop || 0) * 0.6; aZ[0] -= ex.droop * 0.14; aZ[1] += ex.droop * 0.14; bodyRx += ex.droop * 0.05;
     if (S.state === 'listening') { headX += 0.06 + Math.max(0, Math.sin(t * 2.2)) * 0.07; headZ += 0.1; bodyRx = 0.04; }
     if (S.state === 'thinking') { headZ -= 0.2; headY += 0.18; headX -= 0.08; aX[1] = -2.25; aZ[1] = 0.5; }
-    const talkSize = 0.35 + S.talk / 0.6 * 0.65; // 中くらい（0.6）で今までと同じ大きさ
+    const talkSize = 0.35 + S.talk / 0.6 * 0.65; // the middle (0.6) gives the same size as before
     if (S.state === 'speaking' || S.speaking) { bodyY += Math.abs(Math.sin(t * 5)) * 0.05 * (0.5 + E); headX += Math.sin(t * 5) * 0.05; headZ += Math.sin(t * 2.5) * 0.05; aX[0] = -0.35 + Math.sin(t * 2.6) * 0.25 * E * talkSize; aX[1] = -0.35 + Math.sin(t * 2.6 + 1.6) * 0.25 * E * talkSize; aZ[0] += 0.15; aZ[1] -= 0.15; }
     let walk = 0, turn = 0; const w3 = (x) => Math.min(1, Math.min(x, 1 - x) * 8);
     if (S.gesture) {
@@ -471,12 +471,12 @@ export function createDollAvatarView(container, opts = {}) {
     setState(s) { S.state = ['idle', 'listening', 'thinking', 'speaking'].includes(s) ? s : 'idle'; if (S.state === 'thinking' && S.exprName === 'neutral') S.target = EXPRESSIONS.thinking; else if (S.exprName === 'neutral') S.target = EXPRESSIONS.neutral; },
     setExpression(name, intensity = 1) { intensity *= S.expressive; const n = EXPRESSIONS[name] ? name : EXPR_ALIAS[name] || 'neutral'; S.exprName = n; const a = EXPRESSIONS.neutral, b = EXPRESSIONS[n], o = {}; for (const key in a) o[key] = key === 'arc' ? (intensity > 0.5 ? b.arc : 0) : lerp(a[key], b[key], intensity); S.target = o; },
     playGesture(name) { if (!GEST[name]) return false; S.gesture = name; S.gT = 0; return true; },
-    // 口形の名前でも、声の部品が出す { aa, ih, ou, ee, oh }（0〜1）でも受ける
+    // takes the name of a mouth shape, or the { aa, ih, ou, ee, oh } (0 to 1) that the voice component gives
     setViseme(v, weight = 1) { if (v && typeof v === 'object') { const [name, value] = strongest(v); weight *= Math.min(1, value * 1.25); v = value < 0.06 ? 'sil' : name; } const s = VISEMES[v] || VISEMES.sil; S.visT = [s[0], s[1] * weight * (0.55 + 0.45 * S.expressive)]; },
-    // speak('文字') でも、本体と同じ speak({ text, analyser, durationMs }) でも呼べる
+    // can be called as speak('text') or, like the main program, as speak({ text, analyser, durationMs })
     speak(arg, o = {}) {
       stopSpeaking(); const q = typeof arg === 'object' && arg ? arg : { text: arg, durationMs: o.duration ? o.duration * 1000 : undefined };
-      // 文字を拍に直して口形を出す（拗音、長音、促音、漢字まじりの文も kana.js が扱う）
+      // turns the text into beats and mouth shapes (kana.js also handles contracted sounds, long vowels, double consonants and text with kanji)
       const text = String(q.text || ''), count = Math.max(textToMorae(text).length, 1); const total = q.durationMs ?? count * 115; const shapes = createTextVisemes(text);
       const buf = q.analyser ? new Uint8Array(q.analyser.fftSize) : null; const t0 = performance.now();
       return new Promise((done) => {

@@ -1,11 +1,11 @@
-"""Open JTalkの辞書（naist-jdic）から、まれな語を落とし words.csv を足した小さな辞書を作る。
+"""Makes a small dictionary from the one of Open JTalk (naist-jdic): rare words are dropped and words.csv is added.
 
-python3 build-dictionary.py <open_jtalk/src/mecab-naist-jdic> <出力.bin.gz>   [all]  要: mecab-dict-index（apt install mecab）
-出力は1ファイル: 4バイトのヘッダー長(LE)、JSON [[名前, バイト数], ...]、各ファイルの中身。gzip圧縮。
+python3 build-dictionary.py <open_jtalk/src/mecab-naist-jdic> <output.bin.gz>   [all]  needs mecab-dict-index (apt install mecab)
+The output is one gzipped file: length of the header in 4 bytes (LE), JSON [[name, bytes], ...], then the content of each file.
 """
 import csv, gzip, json, pathlib, shutil, struct, subprocess, sys, tempfile
 
-LIMIT = {  # 固有名詞の生起コストの上限。これより大きい語は、ふだんの会話ではまず出ない。地名は駅や町の名前なので多めに残す
+LIMIT = {  # highest cost kept for proper nouns; words above it hardly ever come up in everyday talk. More place names are kept, since they name stations and towns
     ("名詞", "固有名詞", "地域"): 9999, ("名詞", "固有名詞", "人名"): 8400, ("名詞", "固有名詞", "一般"): 7000,
     ("名詞", "固有名詞", "組織"): 6500,
 }
@@ -17,7 +17,7 @@ def keep(row):
     if any(o in ctype for o in OLD) or cform.startswith("文語") or cform in ("体言接続特殊２", "現代基本形"):
         return False
     if pos == ("名詞", "一般", "*") and len(row[0]) >= 4 and int(row[3]) > 5200:
-        return False    # 長い複合語は、短い語に分けても同じ読みになることが多い
+        return False    # a long compound usually reads the same when it is split into short words
     return int(row[3]) <= LIMIT.get(pos, 99999)
 
 
@@ -38,7 +38,7 @@ def main(source, target, everything=None):
         if line.startswith("#") or not line.strip():
             continue
         s, ids, cost, *rest = line.strip().split(",")
-        added = s.startswith("+")     # 辞書にある同じ表記の語を残して足す
+        added = s.startswith("+")     # added without replacing the words of the same spelling in the dictionary
         s = s.lstrip("+")
         replaced |= set() if added else {s}
         left, right = context.get(ids, (ids, ids))

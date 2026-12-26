@@ -1,30 +1,30 @@
-# ADR: アバターの声は、ブラウザの中で chibi-tts に話させる
+# ADR: the avatar's voice is spoken by chibi-tts inside the browser
 
-日付: 2026-12-26
+Date: 2026-12-26
 
-## 決めたこと
+## Decision
 
-- 合成は chibi-tts（int4、3.1 MB）。読みとアクセントは chibi-yomi（6.8 MB）で作る。数字、日付、英語、文脈で変わる読みは `voice/text.mjs` で先に直す。
-- 3人の見本キャラには、録音を使わずに作った専用の声を学習させて入れる。
-- 決まったせりふを前もって録音する仕組み（`voice/tools/record-lines.py`）はあるが、見本には使わない。せりふが1人240本あって1人13 MBほど増えるうえ、その場で作る声と質が混ざるため。
-- 話し方は「性格で決まる普段の話し方」と「せりふごとの感情」を掛け合わせて決める（`voice/profile.mjs`、`voice/delivery.mjs`）。
-- 話し方は標準語。大阪のアクセントは、`dialect: "kansai"` を指定したときだけ規則から作る（`voice/kansai.mjs`）。利用者が関西弁の案を見て、どれも少し違和感があると判断したため。
+- Synthesis is chibi-tts (int4, 3.1 MB). Readings and accents are made with chibi-yomi (6.8 MB). Numbers, dates, English and readings that change with context are fixed first in `voice/text.mjs`.
+- The 3 sample characters get voices of their own, made without any recording and trained in.
+- There is a mechanism to record fixed lines beforehand (`voice/tools/record-lines.py`), but the samples do not use it. One person has 240 lines, which adds about 13 MB per person, and the quality would mix with that of the voice made on the spot.
+- How a line is said is decided by multiplying "the usual way of speaking, decided by personality" and "the emotion of each line" (`voice/profile.mjs`, `voice/delivery.mjs`).
+- Speech is in standard Japanese. The Osaka accent is made from rules only when `dialect: "kansai"` is given (`voice/kansai.mjs`). The user looked at the Kansai dialect proposals and found all of them slightly unnatural.
 
-## 比べたもの
+## What was compared
 
-同じ12文を合成し、2つの音声認識（parakeet-ja、SenseVoice）に聞き取らせて、かなの誤りの割合を出した。速さは4コアCPUでの、実時間に対する倍率。
+The same 12 sentences were synthesized and transcribed by 2 speech recognizers (parakeet-ja, SenseVoice), and the error rate in kana was computed. Speed is the multiple of real time on a 4-core CPU.
 
-| エンジン | 聞き取りの誤り | 速さ | 利用条件 | 使わなかった理由 |
+| Engine | Transcription errors | Speed | Terms of use | Why not used |
 |---|---|---|---|---|
-| chibi-tts yamato / mio | 1.1% / 1.7% | 約25〜30倍 | Apache-2.0 | 採用 |
-| VOICEVOX（4キャラ） | 0.6〜3.1% | 約3倍 | 商用可。キャラ名の表示が必要で、一部のキャラは条件が別 | アプリかサーバーが必要で、1ファイルのページに入らない |
-| Supertonic 3（2声） | 3.1〜3.7% | 約4倍 | OpenRAIL-M（用途の制限あり） | 語が抜ける文があった |
-| Irodori-TTS v5 | 声の候補12個で 0〜1.7% | 約8〜10倍 | MIT。本人の同意なく人の声をまねることを禁止 | 重いので、話すときではなく、新しい声の先生として使った |
+| chibi-tts yamato / mio | 1.1% / 1.7% | About 25–30x | Apache-2.0 | Adopted |
+| VOICEVOX (4 characters) | 0.6–3.1% | About 3x | Commercial use allowed. The character name must be shown, and some characters have separate terms | Needs an app or server and does not fit into a one-file page |
+| Supertonic 3 (2 voices) | 3.1–3.7% | About 4x | OpenRAIL-M (limits on use) | Some sentences lost words |
+| Irodori-TTS v5 | 0–1.7% over 12 candidate voices | About 8–10x | MIT. Forbids imitating a person's voice without their consent | Heavy, so it was used as the teacher of new voices rather than when speaking |
 
-読みは Open JTalk とも比べた。数字、地名、文脈で変わる語などの難しい文115本で、読みが違ったのは9か所だった。標準語では chibi-yomi のほうが句の切り方が自然で（「何を／お探しですか」を分け、「心配するな」を分けない）、ファイルも小さい。Open JTalk と辞書（13 MB）は、語ごとの情報が要る大阪のアクセントにだけ使い、指定がなければページに入れない。
+Readings were also compared with Open JTalk. In 115 hard sentences with numbers, place names and words that change with context, readings differed in 9 places. In standard Japanese chibi-yomi divides phrases more naturally (it splits 「何を／お探しですか」 and does not split 「心配するな」), and its files are smaller. Open JTalk and its dictionary (13 MB) are used only for the Osaka accent, which needs information per word, and are not put into the page unless asked for.
 
-## 確かめたことと、確かめていないこと
+## What was checked and what was not
 
-- 大阪のアクセントの指示は、実際の声の高さに出ている。標準語と高低が違う拍では、およそ4分の3が指示した向きに動いた（中央値で1.6〜2.0半音）。
-- 大阪の人が聞いて自然かどうかは確かめていない。規則は「京阪式アクセント（基礎）」（Wikibooks）と角道正佳「『聞いておぼえる関西(大阪)弁入門』のアクセント」に基づく。
-- 声の自然さを人の耳で採点していない。
+- The instructions for the Osaka accent show in the actual pitch of the voice. On moras whose pitch differs from standard Japanese, about three quarters moved in the instructed direction (median 1.6–2.0 semitones).
+- Whether it sounds natural to people from Osaka has not been checked. The rules are based on 「京阪式アクセント（基礎）」 (Keihan-type accent, basics; Wikibooks) and 角道正佳「『聞いておぼえる関西(大阪)弁入門』のアクセント」 (on the accents in an introductory listening book for the Kansai (Osaka) dialect).
+- Naturalness of the voices has not been rated by human ears.

@@ -63,33 +63,33 @@ test("evidence text of a real person is found when it is quoted", () => {
 test("broken upstream output is refused", () => {
   const broken = (change) => { const p = profile(); change(p); return checkUpstream(p).join("\n"); };
   assert.equal(broken(() => {}), "");
-  assert.match(broken((p) => { p.schema_version = "9.0.0"; }), /未対応/);
+  assert.match(broken((p) => { p.schema_version = "9.0.0"; }), /not supported/);
   assert.match(broken((p) => { p.facets.pop(); }), /C6/);
   assert.match(broken((p) => { p.facets[0].support_ids = ["EV99"]; }), /EV99/);
   assert.match(broken((p) => { p.facets.find((f) => f.id === "O6").tendency = "high"; }), /O6/);
-  assert.match(broken((p) => { p.avatar.behaviors[0].facet_ids = ["N3"]; }), /不明の特性 N3/);
-  assert.match(broken((p) => { p.subject.kind = "self"; }), /推測や創作/);
+  assert.match(broken((p) => { p.avatar.behaviors[0].facet_ids = ["N3"]; }), /unknown trait N3/);
+  assert.match(broken((p) => { p.subject.kind = "self"; }), /guesses or fiction/);
   assert.match(broken((p) => { delete p.avatar; }), /avatar/);
 });
 
 test("a design cannot use a facet nobody decided", () => {
   const d = design();
   d.dialogue.topics[0].facet_ids = ["O5"];
-  assert.throws(() => buildPackage(profile(), d, fixed), /不明の特性 O5/);
+  assert.throws(() => buildPackage(profile(), d, fixed), /unknown trait O5/);
 });
 
 test("sharing needs the user's approval", () => {
-  assert.match(validatePackage(built(), { visibility: "public" }).errors.join(), /確認待ち/);
+  assert.match(validatePackage(built(), { visibility: "public" }).errors.join(), /awaiting confirmation/);
   assert.deepEqual(validatePackage(built({ approved: true }), { visibility: "public" }), { errors: [], warnings: [] });
 });
 
 test("tampering, private files, secrets and extra permissions are caught", () => {
   const changed = built();
   changed.set("generated/system-prompt.md", "changed");
-  assert.match(validatePackage(changed).errors.join(), /一致しません/);
-  assert.match(reseal(built(), "memory.json", "{}"), /非公開データ/);
-  assert.match(reseal(built(), "assets/voice.wav", "x"), /非公開データ/);
-  assert.match(reseal(built(), "generated/note.md", "sk-abcdefghijklmnopqrstuv"), /APIキー/);
+  assert.match(validatePackage(changed).errors.join(), /does not match/);
+  assert.match(reseal(built(), "memory.json", "{}"), /private data/);
+  assert.match(reseal(built(), "assets/voice.wav", "x"), /private data/);
+  assert.match(reseal(built(), "generated/note.md", "sk-abcdefghijklmnopqrstuv"), /API key/);
   const files = built();
   const agent = doc(files, "agent");
   agent.permissions.tools = ["shell"];
@@ -101,12 +101,12 @@ test("archives round-trip, and hostile ones are refused", () => {
   const back = readZip(writeZip(files));
   assert.deepEqual(validatePackage(back).errors, []);
   assert.deepEqual([...back.keys()].sort(), [...files.keys()].sort());
-  assert.throws(() => readZip(zipSync({ "../evil.json": new Uint8Array(1) })), /ファイル名/);
-  assert.throws(() => readZip(zipSync({ "/etc/evil.json": new Uint8Array(1) })), /ファイル名/);
-  assert.throws(() => readZip(zipSync({ "bomb.json": new Uint8Array(21e6) })), /大きすぎ/);
+  assert.throws(() => readZip(zipSync({ "../evil.json": new Uint8Array(1) })), /file name/);
+  assert.throws(() => readZip(zipSync({ "/etc/evil.json": new Uint8Array(1) })), /file name/);
+  assert.throws(() => readZip(zipSync({ "bomb.json": new Uint8Array(21e6) })), /too large/);
   const dir = mkdtempSync(join(tmpdir(), "af-"));
   symlinkSync("/etc/hosts", join(dir, "a.json"));
-  assert.throws(() => readPackage(dir), /通常のファイル/);
+  assert.throws(() => readPackage(dir), /regular file/);
   rmSync(dir, { recursive: true });
 });
 
@@ -125,7 +125,7 @@ test("the agent answers in character, without actions, and admits what is undeci
 test("names and colours cannot inject markup into the portrait", () => {
   const { style } = design().appearance;
   assert.ok(!renderPortrait(style, '"><script>x</script>').includes("<script"));
-  assert.throws(() => renderPortrait({ ...style, skin: '"/><script>' }, "a"), /色の形式/);
+  assert.throws(() => renderPortrait({ ...style, skin: '"/><script>' }, "a"), /not a color/);
 });
 
 test("the character card has every field Character Card V3 requires", () => {
@@ -194,10 +194,10 @@ test("a picture pack holds pictures of a usable shape and points nowhere else", 
   const id = Object.keys(good.layers)[0];
   const layer = (image) => ({ ...good, layers: { ...good.layers, [id]: { ...good.layers[id], image } } });
   for (const address of ["https://example.com/a.png", "https:image.example/a.png", "https:\n//example.com/a.png", "//example.com/a.png", "\\\\example.com\\a.png", "data:image/svg+xml;base64,AAAA", "data:text/html,x"]) {
-    assert.match(errors(layer(address)), /外部の画像/, address);
-    assert.match(errors({ ...good, base: address }), /絵のパックの形/, address);
+    assert.match(errors(layer(address)), /external image/, address);
+    assert.match(errors({ ...good, base: address }), /form of an illustration pack/, address);
   }
-  for (const broken of ["x", [], {}, { ...good, layers: undefined }, { ...good, width: -1 }]) assert.match(errors(broken), /絵のパックの形/);
+  for (const broken of ["x", [], {}, { ...good, layers: undefined }, { ...good, width: -1 }]) assert.match(errors(broken), /form of an illustration pack/);
 });
 
 test("a voice is named, not located, and a name is one short line", () => {
@@ -231,8 +231,8 @@ test("a photo3d pack is accepted, and refused when its mesh does not add up", ()
   for (const bad of [
     { ...mesh, tris: [...mesh.tris.slice(0, -1), mesh.z.length] }, { ...mesh, xy: mesh.xy.slice(2) }, { ...mesh, masks: { ...mesh.masks, head: null } },
     { ...mesh, deltas: { ...mesh.deltas, aa: ["x"] } }, null,
-  ]) assert.match(errors({ ...good, mesh: bad }), /パックの形/);
-  assert.match(errors({ ...good, targets: { ...good.targets, aa: "https://example.com/a.webp" } }), /外部の画像/);
+  ]) assert.match(errors({ ...good, mesh: bad }), /form of an illustration pack/);
+  assert.match(errors({ ...good, targets: { ...good.targets, aa: "https://example.com/a.webp" } }), /external image/);
 });
 
 test("the evidence stays outside the package even when --out ends in a slash", () => {
