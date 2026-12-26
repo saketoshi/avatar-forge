@@ -18,25 +18,25 @@
   },
   "appearance": {
     "origin": "ai_proposal",
-    "description": "濃紺の短い髪に細い眼鏡。白衣の下に紺のシャツを着た、落ち着いた研究者。",
+    "description": "濃紺の短い髪に黒ぶちの眼鏡。白衣の下に紺のシャツを着て、灰色のズボンをはいた、落ち着いた研究者。",
     "style": {
       "hair": {
         "shape": "short",
-        "color": "#2c3350"
+        "color": "#10162b"
       },
       "eyes": {
-        "color": "#5f7fa8"
+        "color": "#939ba6"
       },
-      "skin": "#f3d8c7",
+      "skin": "#fff0e0",
       "outfit": {
         "kind": "jacket",
-        "color": "#e8edf2",
-        "inner": "#3a4a6b",
+        "color": "#ffffff",
+        "inner": "#1d284c",
         "accent": "#8fa3bd"
       },
       "accessory": {
         "kind": "glasses",
-        "color": "#2b3042"
+        "color": "#1b1514"
       },
       "scene": {
         "kind": "plain",
