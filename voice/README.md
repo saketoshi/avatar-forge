@@ -8,7 +8,8 @@ Speaks in the page itself, without a network or a key. `player.mjs` is for the p
 | personality → `voice.json` (voice, accent, speed, pitch, pauses) | `profile.mjs`, `voices.mjs` |
 | emotion and intensity of a line → how it is said | `delivery.mjs` |
 | emoji, numbers, dates, English → words that can be read | `text.mjs` |
-| words → readings and accents, standard (or Osaka on request) | `openjtalk.mjs`, `reading.mjs`, `kansai.mjs` |
+| words → readings and standard accents | chibi-yomi, in `engine.mjs` |
+| the same in the Osaka accent, only for `dialect: "kansai"` | `openjtalk.mjs`, `reading.mjs`, `kansai.mjs` |
 | speech and the shape of the mouth, a sentence at a time | `engine.mjs` (chibi-tts) |
 
 ```js
