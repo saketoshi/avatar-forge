@@ -22,7 +22,7 @@ export function hidden({ alone, empty, shown }) {
   const a = frames.at(-1), e = PNG.sync.read(empty), s = PNG.sync.read(shown);
   const { width, height } = a;
   let mask = new Uint8Array(width * height), filled = 0;
-  for (let p = 0; p < mask.length; p++) filled += mask[p] = differs(a, e, 4 * p) ? 1 : 0;
+  for (let p = 0; p < mask.length; p++) { mask[p] = differs(a, e, 4 * p) ? 1 : 0; filled += differs(a, e, 4 * p, 0) ? 1 : 0; }
   // A view that paints its own backdrop fills its box; there, what moves sharply is the person. A backdrop
   // may drift too, but it is pale, and its edges change little:
   // enough to be taken for a head at the very top, so that is not judged there.
