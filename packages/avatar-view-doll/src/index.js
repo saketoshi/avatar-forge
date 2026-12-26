@@ -216,6 +216,7 @@ export function createDollAvatarView(container, opts = {}) {
   if (lookM) {
     const top = H - 0.5, bottom = -0.7, ah = top - bottom;
     const ap = mesh(new THREE.CylinderGeometry(0.84, 1.2, ah, 24, 1, true, -1.0, 2.0), mAccent); ap.position.y = bottom + ah / 2; hips.add(ap);
+    const apLine = new THREE.Mesh(new THREE.CylinderGeometry(0.83, 1.19, ah + 0.07, 24, 1, true, -1.032, 2.064), new THREE.MeshBasicMaterial({ color: V.outline.color, side: THREE.DoubleSide })); apLine.position.y = ap.position.y; hips.add(apLine);
     for (const sg of [1, -1]) { const st2 = mesh(new THREE.CapsuleGeometry(0.05, 0.5, 4, 8), mAccent); st2.position.set(sg * 0.42, H - 0.25, 0.52); st2.rotation.set(-0.4, 0, sg * -0.12); hips.add(st2); }
     const neckband = mesh(new THREE.TorusGeometry(0.42, 0.08, 10, 24), mOutfit); neckband.rotation.x = Math.PI / 2; neckband.position.y = H - 0.1; hips.add(neckband);
   } else if (lookB) {
@@ -252,7 +253,7 @@ export function createDollAvatarView(container, opts = {}) {
     arm.position.set(s * (shoulderR + V.limbR * 0.4), shoulderY, 0); hips.add(arm); arms.push(arm);
     const leg = makeLimb(V.legLen - V.limbR * 0.9, V.limbR * 1.08, V.body === 'bean' ? mOutfit : V.body === 'capsule' ? mPants : mSkin, mShoes, [1.1, 0.8, 1.5]);
     leg.children[1].position.z = V.limbR * 0.45;
-    if (lookM) { const cuff = mesh(new THREE.TorusGeometry(V.limbR * 0.86, 0.075, 8, 18), mOutfit); cuff.rotation.x = Math.PI / 2; cuff.position.y = -V.armLen + 0.02; cuff.scale.set(1.25, 1.25, 1); arm.add(cuff); arm.children[0].scale.set(1.35, 1, 1.3); leg.children[0].material = leg.children[0].material === mSkin ? mPantsM : leg.children[0].material; leg.children[1].scale.set(1.75, 1.0, 2.5); leg.children[1].position.y += 0.02; leg.children[0].visible = false; const L = V.legLen - V.limbR * 0.9; const tr = mesh(new THREE.CylinderGeometry(V.limbR * 1.3, V.limbR * 1.62, L + 0.35, 20, 1), mPantsM); tr.position.y = -L / 2 + 0.1; tr.scale.z = 0.95; leg.add(tr); const sole = mesh(new THREE.CylinderGeometry(V.limbR * 0.92, V.limbR * 0.95, 0.07, 18), mat('#e9e9ee')); sole.scale.set(1.35, 1, 2.25); sole.position.set(0, -L - V.limbR * 0.2 - 0.16, V.limbR * 0.45); leg.add(sole); }
+    if (lookM) { const cuff = mesh(new THREE.TorusGeometry(V.limbR * 0.86, 0.075, 8, 18), mOutfit); cuff.rotation.x = Math.PI / 2; cuff.position.y = -V.armLen + 0.02; cuff.scale.set(1.25, 1.25, 1); arm.add(cuff); { const hand = arm.children[1]; hand.scale.set(1, 1.25, 0.85); hand.position.y -= 0.12; const wrist = mesh(new THREE.CylinderGeometry(V.limbR * 0.5, V.limbR * 0.55, 0.2, 12), mSkin); wrist.position.y = -V.armLen - 0.08; arm.add(wrist); const th = mesh(new THREE.SphereGeometry(V.limbR * 0.3, 10, 8), mSkin); th.scale.set(0.8, 1.5, 0.8); th.position.set(-s * V.limbR * 0.55, -V.armLen - V.limbR * 0.2 - 0.1, V.limbR * 0.35); th.rotation.z = -s * 0.5; arm.add(th); for (const k of [-1, 1]) { const fl = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.09, 2, 4), new THREE.MeshBasicMaterial({ color: '#7a5a50' })); fl.position.set(k * 0.06, -V.armLen - V.limbR * 0.2 - 0.3, V.limbR * 0.68); arm.add(fl); } } arm.children[0].scale.set(1.35, 1, 1.3); leg.children[0].material = leg.children[0].material === mSkin ? mPantsM : leg.children[0].material; leg.children[1].scale.set(1.75, 1.0, 2.5); leg.children[1].position.y += 0.02; leg.children[0].visible = false; const L = V.legLen - V.limbR * 0.9; const tr = mesh(new THREE.CylinderGeometry(V.limbR * 1.3, V.limbR * 1.62, L + 0.35, 20, 1), mPantsM); tr.position.y = -L / 2 + 0.1; tr.scale.z = 0.95; leg.add(tr); const sole = mesh(new THREE.CylinderGeometry(V.limbR * 0.92, V.limbR * 0.95, 0.07, 18), mat('#e9e9ee')); sole.scale.set(1.35, 1, 2.25); sole.position.set(0, -L - V.limbR * 0.2 - 0.16, V.limbR * 0.45); leg.add(sole); }
     if (lookB) { const sock = mesh(new THREE.CylinderGeometry(V.limbR * 1.25, V.limbR * 1.3, 0.2, 14), mat('#ffffff')); sock.position.y = -(V.legLen - V.limbR * 0.9) + 0.18; leg.add(sock); leg.children[1].scale.set(1.25, 0.95, 1.75); }
     leg.position.set(s * V.legGap, 0.1, 0); hips.add(leg); legs.push(leg);
   }
@@ -261,7 +262,9 @@ export function createDollAvatarView(container, opts = {}) {
   const [hx, hy, hz] = V.head;
   const neck = new THREE.Group(); neck.position.y = H - 0.12; hips.add(neck);
   const head = new THREE.Group(); head.position.y = hy * 0.92; neck.add(head);
-  const skull = mesh(new THREE.SphereGeometry(1, 48, 36), mSkin); skull.scale.set(hx, hy, hz); head.add(skull);
+  const skullGeo = new THREE.SphereGeometry(1, 48, 36);
+  if (lookM) { const P = skullGeo.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 0.1) { const d = 0.1 - y; const k = 1 - 0.3 * Math.pow(d / 1.1, 1.6) + 0.05 * Math.exp(-Math.pow((y + 0.25) / 0.22, 2)); const wz = Math.min(1, Math.max(0, (P.getZ(i) + 0.15) / 0.45)); P.setX(i, P.getX(i) * (1 + (k - 1) * wz)); if (P.getZ(i) > 0) P.setZ(i, P.getZ(i) * (1 + 0.04 * Math.exp(-Math.pow((y + 0.3) / 0.25, 2)))); } } }
+  const skull = mesh(skullGeo, mSkin); skull.scale.set(hx, hy, hz); head.add(skull);
   const onFace = (yaw, pitch, lift = 0.005) => {
     const p = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch) * hx, Math.sin(pitch) * hy, Math.cos(yaw) * Math.cos(pitch) * hz);
     const n = new THREE.Vector3(p.x / (hx * hx), p.y / (hy * hy), p.z / (hz * hz)).normalize();
@@ -290,7 +293,7 @@ export function createDollAvatarView(container, opts = {}) {
     const b = onFace(s * V.eye.yaw * 1.02, V.eye.pitch + (toon ? 0.36 : 0.27));
     const brow = mesh(new THREE.CapsuleGeometry(toon ? 0.032 : 0.022, toon ? 0.17 : 0.11, 4, 8), toon ? new THREE.MeshBasicMaterial({ color: lookM ? '#b5693f' : '#3a2620', depthTest: false }) : mBrow, false); if (toon) brow.renderOrder = 5; if (lookM) brow.scale.set(0.6, 0.62, 0.6); brow.rotation.z = Math.PI / 2; b.add(brow); b.userData.s = s; b.userData.y0 = b.position.y; brows.push(b);
     const c = onFace(s * (V.eye.yaw + 0.3), V.eye.pitch - 0.2, 0.004);
-    const ck = new THREE.Mesh(new THREE.CircleGeometry(toon ? 0.15 : 0.185, 24), new THREE.MeshBasicMaterial({ color: V.cheek, transparent: true, opacity: 0.55, depthWrite: false })); ck.scale.set(1.15, 0.8, 1); c.add(ck); cheeks.push(ck);
+    const ck = new THREE.Mesh(new THREE.CircleGeometry(toon ? 0.15 : 0.185, 24), new THREE.MeshBasicMaterial({ color: V.cheek, transparent: true, opacity: 0.55, depthWrite: false })); ck.scale.set(1.15, 0.8, 1); if (lookM) { ck.position.z = 0.06; ck.position.x = -s * 0.1; } c.add(ck); cheeks.push(ck);
   }
   const tears = [];
   const mTear = new THREE.MeshPhysicalMaterial({ color: '#7cc4f5', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.9 });
@@ -350,9 +353,11 @@ export function createDollAvatarView(container, opts = {}) {
   if (lookM) {
     for (const sg of [1, -1]) { const bun = mesh(new THREE.SphereGeometry(0.44, 24, 18), mHair); bun.position.set(sg * hx * 1.24, hy * 0.34, -0.2); head.add(bun);
       const shn = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4 })); shn.scale.set(0.16, 0.08, 0.02); shn.position.set(sg * hx * 1.22 - 0.14, hy * 0.3 + 0.2, 0.26); shn.rotation.z = 0.5; head.add(shn);
-      const side = mesh(new THREE.SphereGeometry(1, 18, 14), mHair); side.scale.set(0.22, 0.55, 0.5); side.position.set(sg * hx * 0.92, -0.2, 0.4); side.rotation.z = sg * 0.06; head.add(side); }
-    const mCap = mat('#5fb3e6'); const dome = mesh(new THREE.SphereGeometry(1, 40, 24), mCap); dome.scale.set(hx * 1.02, hy * 0.7, hz * 1.0); dome.position.set(0, hy * 0.84, -0.06); dome.rotation.x = -0.12; head.add(dome);
-    const brim = mesh(new THREE.SphereGeometry(1, 24, 12), mCap); brim.scale.set(0.7, 0.045, 0.36); brim.position.set(0, hy * 0.68, hz * 0.92); brim.rotation.x = 0.3;
+      const sideGeo = new THREE.SphereGeometry(1, 20, 16); { const P = sideGeo.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 0) { const k = 1 - 0.75 * Math.pow(-y, 2); P.setX(i, P.getX(i) * k - sg * 0.2 * y * y); P.setZ(i, P.getZ(i) * (1 - 0.45 * y * y)); } } }
+      const side = mesh(sideGeo, mHair); side.scale.set(0.27, 0.74, 0.56); side.position.set(sg * hx * 0.99, -0.22, 0.2); side.rotation.z = sg * 0.04; head.add(side);
+    }
+    const mCap = mat('#5fb3e6'); const dome = mesh(new THREE.SphereGeometry(1, 40, 24), mCap); dome.scale.set(hx * 0.99, hy * 0.6, hz * 0.97); dome.position.set(0, hy * 0.8, -0.08); dome.rotation.x = -0.1; head.add(dome);
+    const brim = mesh(new THREE.SphereGeometry(1, 24, 12), mCap); brim.scale.set(0.62, 0.04, 0.44); brim.position.set(0, hy * 0.62, hz * 1.1); brim.rotation.x = 0.22;
     for (const sg of [1, -1]) { const g = onFace(sg * 0.42, 0.42, 0.09); const nl = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.2, 3, 4), new THREE.MeshBasicMaterial({ color: '#b5551c' })); g.add(nl); } head.add(brim);
     const btn = mesh(new THREE.SphereGeometry(0.07, 10, 8), mCap); btn.position.set(0, hy * 1.3, -0.2); btn.visible = false; head.add(btn);
   }
