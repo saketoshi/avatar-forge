@@ -312,6 +312,7 @@ export function createDollAvatarView(container, opts = {}) {
   const S = { state: 'idle', expr: { ...EXPRESSIONS.neutral }, target: EXPRESSIONS.neutral, exprName: 'neutral', vis: [0.1, 0], visT: [0.1, 0],
     gesture: null, gT: 0, blink: 0, nextBlink: 1.5, t: 0, speaking: null, energy: ((opts.motion && opts.motion.energy) ?? 1) * 0.6, tempo: (opts.motion && opts.motion.tempo) ?? 1, expressive: (opts.motion && opts.motion.expressiveness) ?? 1,
     // 性格の値: 手ぶりの大きさ、うつむきがちか、まばたきの多さ（どれも無ければ中くらい）
+    gaze: [0, 0], gazeTo: [0, 0], glanceT: 1.2,
     talk: (opts.motion && opts.motion.talk) ?? 0.6, gazeDown: (opts.motion && opts.motion.gazeDown) ?? 0, blinkRate: (opts.motion && opts.motion.blinkRate) ?? 1 };
   const GEST = { wave: 1.8, nod: 0.9, bow: 1.4, cheer: 1.3, shake: 1.0, tilt: 1.2 };
   const lerp = (a, b, k) => a + (b - a) * k;
@@ -326,6 +327,20 @@ export function createDollAvatarView(container, opts = {}) {
     const blinkK = S.blink > 0 ? 0.1 + 0.9 * Math.abs(S.blink - 0.07) / 0.07 : 1;
     const ex = S.expr, arcOn = ex.arc > 0.5 && !toon, eo = toon ? Math.max(ex.open, ex.arc) : ex.open;
     eyes.forEach((e, i) => { e.visible = !arcOn; if (e.userData.lash) e.userData.lash.visible = !arcOn && blinkK > 0.5; e.userData.gl.visible = !arcOn && blinkK > 0.5 && ex.eyeY > 0.4; e.scale.y = V.eye.h * ex.eyeY * blinkK; arcs[i].visible = arcOn; });
+    // 視線: 黒目と反射を目の中で少しずらす（単純な目のときだけ。大きさはまばたきと表情が毎フレーム書くので触らない）
+    if (V.simpleEye) {
+      S.glanceT -= dt;
+      if (S.glanceT < 0) {
+        // ふだんは相手を見て、ときどき横や下へそらす。考え中は斜め上、うつむきがちな性格は下が増える
+        const away = Math.random() < (S.state === 'listening' ? 0.12 : 0.35 + S.gazeDown * 0.5);
+        const down = Math.random() < 0.25 + S.gazeDown;
+        S.gazeTo = S.state === 'thinking' ? [0.7, 0.8] : away ? [down ? (Math.random() - 0.5) * 0.6 : (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5), down ? -0.9 : (Math.random() - 0.5) * 0.4] : [0, 0];
+        S.glanceT = (away ? 0.5 + Math.random() * 0.9 : 1.6 + Math.random() * 2.6) / S.tempo;
+      }
+      const k = 1 - Math.exp(-14 * dt); S.gaze[0] += (S.gazeTo[0] - S.gaze[0]) * k; S.gaze[1] += (S.gazeTo[1] - S.gaze[1]) * k;
+      const gx = S.gaze[0] * V.eye.w * 0.3, gy = S.gaze[1] * V.eye.w * 0.22;
+      eyes.forEach((e) => { e.position.x = gx; e.position.y = gy; e.userData.gl.position.x = V.eye.w * 0.3 + gx; e.userData.gl.position.y = V.eye.h * 0.36 + gy; });
+    }
     brows.forEach((b) => { b.children[0].rotation.z = Math.PI / 2 - b.userData.s * ex.brow; b.position.y = b.userData.y0 + ex.browY; });
     cheeks.forEach((c) => { c.material.opacity = toon ? 0.9 : Math.min(ex.cheek * 0.7, 0.95); c.scale.set(1.15 * (1 + ex.puff * 0.35), 0.8 * (1 + ex.puff * 0.35), 1); });
     tears.forEach((d) => { d.visible = ex.tear > 0.4; d.position.y = -((t * 0.35) % 0.22); });
@@ -397,7 +412,7 @@ export function createDollAvatarView(container, opts = {}) {
     },
     stopSpeaking,
     dispose() { disposed = true; cancelAnimationFrame(raf); stopSpeaking(); ro && ro.disconnect(); renderer.dispose(); canvas.remove(); },
-    debug: { step(dt) { update(dt); renderer.render(scene, camera); }, snapshot: () => ({ state: S.state, expression: S.exprName, viseme: [...S.vis], gesture: S.gesture, heads: +(topY / (hy * 2)).toFixed(2) }) },
+    debug: { step(dt) { update(dt); renderer.render(scene, camera); }, snapshot: () => ({ gaze: [...S.gaze], state: S.state, expression: S.exprName, viseme: [...S.vis], gesture: S.gesture, heads: +(topY / (hy * 2)).toFixed(2) }) },
   };
   return api;
 }
