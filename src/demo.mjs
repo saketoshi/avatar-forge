@@ -26,7 +26,7 @@ export const inlineWasm = {
 export async function bundle(entry, extra = {}) {
   const result = await build({
     entryPoints: [resolve(web, entry)], absWorkingDir: root, bundle: true, write: false, minify: true, format: "iife", target: "es2022",
-    loader: { ".wasm": "binary" }, logLevel: "error", logOverride: { "empty-import-meta": "silent" }, plugins: [inlineWasm], ...extra,
+    loader: { ".wasm": "binary", ".vrma": "binary" }, logLevel: "error", logOverride: { "empty-import-meta": "silent" }, plugins: [inlineWasm], ...extra,
   });
   return result.outputFiles[0].text;
 }
@@ -35,7 +35,21 @@ export const script = (s) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/
 export const data = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://api.anthropic.com http://localhost:* http://127.0.0.1:*">`;
+// The 3D view reads its textures through blob: URLs, so a page with 3D may also connect to blob:.
+export const csp = (with3d) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src ${with3d ? "blob: " : ""}https://api.anthropic.com http://localhost:* http://127.0.0.1:*">`;
+
+/** The CC0 base models the cast needs, read from packages/avatar-view-vrm/assets/models (see its README). */
+async function baseModels(cast) {
+  const { pickModel } = await import("../packages/avatar-view-vrm/src/models.js");
+  const out = {};
+  for (const { docs } of cast) {
+    const name = pickModel(docs.appearance.style);
+    const path = resolve(root, "packages/avatar-view-vrm/assets/models", `${name}.vrm`);
+    if (!existsSync(path)) throw new Error(`3Dモデル ${name} がありません。先に「npm run setup:3d」を実行してください`);
+    out[name] = readFileSync(path);
+  }
+  return out;
+}
 
 /** The voice's files, which voice/ carries. */
 const VOICE_FILES = { tts: "assets/chibi-tts-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
@@ -58,16 +72,21 @@ export const textsOf = (value) => new Set(typeof value === "string" ? [value] : 
 /**
  * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
  * `cast` is [{docs, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 13 MB) in
- * the page, so that it speaks without a network. `hosted` leaves out what claude.ai provides itself.
+ * the page, so that it speaks without a network. `with3d` adds the 3D view and its base models (about 4.5 MB each); the
+ * page still opens as an illustration and switches on request. `hosted` leaves out what claude.ai provides itself.
  */
-export async function demoPage(cast, { withVoice = false, hosted = false } = {}) {
+export async function demoPage(cast, { withVoice = false, with3d = false, hosted = false } = {}) {
   const speaks = cast.some(({ docs }) => docs.voice.provider === "chibi-tts");
   const names = cast.map(({ docs }) => docs.persona.character_name ?? "名前未定");
   const models = speaks && withVoice ? voiceModels() : null;
   const files = new Map(hosted && models ? Object.entries(models).map(([key, bytes]) => [`voice-${key}.bin`, bytes]) : []);
   const carried = models && Object.fromEntries(Object.entries(models).map(([key, bytes]) => [key, hosted ? `./voice-${key}.bin` : bytes.toString("base64")]));
+  const vrms = with3d ? await baseModels(cast) : null;
+  if (hosted && vrms) for (const [name, bytes] of Object.entries(vrms)) files.set(`view-3d-${name}.bin`, bytes);
   const fill = {
-    CSP: hosted ? "" : CSP,
+    CSP: hosted ? "" : csp(with3d),
+    VRMMODELS: vrms ? data(Object.fromEntries(Object.entries(vrms).map(([name, bytes]) => [name, hosted ? `./view-3d-${name}.bin` : bytes.toString("base64")]))) : "",
+    VRMVIEW: with3d ? script(await bundle("view-vrm.mjs")) : "",
     TITLE: esc(names.join("・")),
     ABOUT: esc(`性格の違うアバター(${names.join("、")})と日本語で会話するページ。イラストのアバターが、表情と口の動きを付けて返事をする。`),
     CSS: readFileSync(resolve(web, "style.css"), "utf8"),

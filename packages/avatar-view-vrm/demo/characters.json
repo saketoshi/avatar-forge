@@ -1,0 +1,119 @@
+{
+  "kansai-clerk": {
+    "name": "ひなた（関西弁の店員）",
+    "model": "Vivi",
+    "line": "いらっしゃい!今日は何探してはるん?",
+    "appearance": {
+      "style": {
+        "hair": {
+          "shape": "bob",
+          "color": "#5a3424"
+        },
+        "eyes": {
+          "color": "#c8742a"
+        },
+        "skin": "#fbdcc4",
+        "outfit": {
+          "kind": "apron",
+          "color": "#1f5f8b",
+          "inner": "#f4d35e",
+          "accent": "#ee6352"
+        },
+        "scene": {
+          "kind": "shop",
+          "color": "#bfe3e0",
+          "accent": "#ee6352"
+        },
+        "accessory": {
+          "kind": "bandana",
+          "color": "#ee4b3a"
+        }
+      }
+    },
+    "motion": {
+      "energy": 1.4,
+      "tempo": 1.18,
+      "talk": 1.0,
+      "gazeDown": 0,
+      "blinkRate": 0.95
+    }
+  },
+  "quiet-researcher": {
+    "name": "真木（寡黙な研究者）",
+    "model": "Sakurada_Fumiriya",
+    "line": "……結論から言うと、再現性はまだ確認できていません。",
+    "appearance": {
+      "style": {
+        "hair": {
+          "shape": "short",
+          "color": "#2c3350"
+        },
+        "eyes": {
+          "color": "#5f7fa8"
+        },
+        "skin": "#f3d8c7",
+        "outfit": {
+          "kind": "jacket",
+          "color": "#e8edf2",
+          "inner": "#3a4a6b",
+          "accent": "#8fa3bd"
+        },
+        "accessory": {
+          "kind": "glasses",
+          "color": "#2b3042"
+        },
+        "scene": {
+          "kind": "plain",
+          "color": "#c3cfdb",
+          "accent": "#3a4a6b"
+        }
+      }
+    },
+    "motion": {
+      "energy": 0.55,
+      "tempo": 0.8,
+      "talk": 0.15,
+      "gazeDown": 0.1,
+      "blinkRate": 0.85
+    }
+  },
+  "caring-worrier": {
+    "name": "小春（心配性の世話焼き）",
+    "model": "Sendagaya_Shino",
+    "line": "ちゃんとご飯食べた?無理してへん…じゃなくて、無理してない?",
+    "appearance": {
+      "style": {
+        "hair": {
+          "shape": "ponytail",
+          "color": "#9a6240"
+        },
+        "eyes": {
+          "color": "#7c9a4e"
+        },
+        "skin": "#fbe0cf",
+        "outfit": {
+          "kind": "jacket",
+          "color": "#a9c28a",
+          "inner": "#fff6e3",
+          "accent": "#e7a3a0"
+        },
+        "accessory": {
+          "kind": "hairclip",
+          "color": "#ef9a9a"
+        },
+        "scene": {
+          "kind": "plain",
+          "color": "#fbe3d3",
+          "accent": "#7f9e5f"
+        }
+      }
+    },
+    "motion": {
+      "energy": 0.95,
+      "tempo": 1.0,
+      "talk": 0.6,
+      "gazeDown": 0.4,
+      "blinkRate": 1.3
+    }
+  }
+}

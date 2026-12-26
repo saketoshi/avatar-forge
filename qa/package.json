@@ -1,0 +1,23 @@
+{
+  "name": "avatar-forge-qa",
+  "version": "0.1.0",
+  "description": "Compares two builds of an avatar page with several free tools",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "qa": "node run.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "chibi-runtime": "0.6.0",
+    "html-validate": "11.30.0",
+    "lighthouse": "13.9.1",
+    "pixelmatch": "8.0.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}

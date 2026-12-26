@@ -12,11 +12,12 @@ const USAGE = `使い方:
   avatar-forge build <性格.json> <design.json> --out <フォルダ> [--approved]
   avatar-forge validate <フォルダまたはzip> [--public]
   avatar-forge chat <フォルダまたはzip> [--say <文>] [--claude | --local <URL> [--model <名前>]]
-  avatar-forge demo <フォルダまたはzip>... --out <ファイル.html> [--with-voice] [--hosted]
+  avatar-forge demo <フォルダまたはzip>... --out <ファイル.html> [--with-voice] [--with-3d] [--hosted]
   avatar-forge export <フォルダまたはzip> --out <ファイル.zip> [--public]
 
   --approved  AIが補った名前・外見・性格などを、利用者が確認して了承したときだけ付ける
   --with-voice 声のデータ(約10MB)をHTMLに入れ、通信なしで話せるようにする
+  --with-3d   3Dの姿(1体 約4.5MB)もHTMLに入れ、ページ上でイラストと切り替えられるようにする
   --hosted    claude.aiで公開するページ用に作る
   --claude    Claudeが返事を考える(ANTHROPIC_API_KEYなどの認証情報を使う)
   --local     手元のOpenAI互換サーバー(Ollamaなど)が返事を考える
@@ -24,7 +25,7 @@ const USAGE = `使い方:
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { out: { type: "string" }, say: { type: "string", multiple: true }, approved: { type: "boolean" }, public: { type: "boolean" }, "with-voice": { type: "boolean" }, hosted: { type: "boolean" }, claude: { type: "boolean" }, local: { type: "string" }, model: { type: "string" }, help: { type: "boolean", short: "h" } },
+  options: { out: { type: "string" }, say: { type: "string", multiple: true }, approved: { type: "boolean" }, public: { type: "boolean" }, "with-voice": { type: "boolean" }, "with-3d": { type: "boolean" }, hosted: { type: "boolean" }, claude: { type: "boolean" }, local: { type: "string" }, model: { type: "string" }, help: { type: "boolean", short: "h" } },
 });
 const [command, ...args] = positionals;
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -87,7 +88,7 @@ const commands = {
     const { demoPage } = await import("../src/demo.mjs");
     need(args[0], "パッケージ");
     const cast = args.map(load).map(({ docs, prompt }) => ({ docs, systemPrompt: prompt }));
-    const { html, files } = await demoPage(cast, { withVoice: opt["with-voice"], hosted: opt.hosted });
+    const { html, files } = await demoPage(cast, { withVoice: opt["with-voice"], with3d: opt["with-3d"], hosted: opt.hosted });
     write(need(opt.out, "--out"), html);
     for (const [name, bytes] of files) write(join(dirname(opt.out), name), bytes);
     console.log(`作成しました: ${opt.out}`);

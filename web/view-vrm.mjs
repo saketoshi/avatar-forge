@@ -1,0 +1,27 @@
+// The 3D view, bundled apart from the page's main script and started only when the user asks for 3D.
+import { createVrmAvatarView } from "../packages/avatar-view-vrm/src/index.js";
+import { pickModel } from "../packages/avatar-view-vrm/src/models.js";
+import { motionFromPersona } from "../packages/avatar-view-vrm/src/style.js";
+import idle from "../packages/avatar-view-vrm/assets/motions/Idle_Loop.vrma";
+import talking from "../packages/avatar-view-vrm/assets/motions/Idle_Talking_Loop.vrma";
+
+const decoded = new Map();
+async function modelBytes(models, name) {
+  if (!decoded.has(name)) {
+    const carried = models[name];
+    if (!carried) throw new Error(`3Dモデル ${name} がこのページに入っていません`);
+    decoded.set(name, carried.startsWith("./")
+      ? new Uint8Array(await (await fetch(carried)).arrayBuffer())
+      : Uint8Array.from(atob(carried), (c) => c.charCodeAt(0)));
+  }
+  return decoded.get(name);
+}
+
+globalThis.avatarForge3d = {
+  async createAvatarView(container, { appearance, name, persona, models }) {
+    const vrmData = await modelBytes(models, pickModel(appearance.style));
+    // the page paints the scene behind the avatar itself
+    // how much and how fast the body moves follows the character's personality
+    return createVrmAvatarView(container, { appearance, name, vrmData, background: false, framing: "bust", motion: motionFromPersona(persona), animations: { idle, talking } });
+  },
+};

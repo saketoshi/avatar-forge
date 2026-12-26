@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One page to listen to the voices, which opens from disk: node voice/tools/build-demo.mjs out.html
 import { readFileSync, writeFileSync } from "node:fs";
-import { bundle, CSP, data, script, textsOf, voiceLines, voiceModels } from "../../src/demo.mjs";
+import { bundle, csp, data, script, textsOf, voiceLines, voiceModels } from "../../src/demo.mjs";
 import { buildVoice } from "../profile.mjs";
 import { VOICES } from "../voices.mjs";
 
@@ -15,7 +15,7 @@ const cast = [["kansai-clerk", "ひなた"], ["quiet-researcher", "真木"], ["w
 });
 const shared = ["東京都の人口は約1400万人、GDPは世界何位？ ChatGPTとどっちが賢い？", "12/26の15:30に渋谷駅で集合ね！ 会費は¥3,500だよ😊"].map((text) => ({ text, expression: "neutral", intensity: 0.7 }));
 const fill = {
-  CSP, CREDIT: [...new Set(cast.map((c) => c.voice.license))].join("、"), DATA: data({ cast, shared }),
+  CSP: csp(false), CREDIT: [...new Set(cast.map((c) => c.voice.license))].join("、"), DATA: data({ cast, shared }),
   MODELS: data(Object.fromEntries(Object.entries(voiceModels()).map(([key, bytes]) => [key, bytes.toString("base64")]))),
   LINES: data(voiceLines(cast.map((c) => c.voice), textsOf(cast.map((c) => c.lines)))),
   WORKER: script(await bundle("../voice/worker.mjs")), APP: script(await bundle("../voice/demo/app.mjs")),
