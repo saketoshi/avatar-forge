@@ -151,3 +151,35 @@ test("the command line builds, keeps identity on rebuild, and makes a self-conta
   assert.equal(spawnSync(process.execPath, ["bin/avatar-forge.mjs", "validate", out], { cwd: new URL("..", import.meta.url) }).status, 1);
   rmSync(dir, { recursive: true });
 });
+
+test("the script does not cheer when something may be wrong, whatever the words", () => {
+  for (const name of ["kansai-clerk", "quiet-researcher", "worrying-helper", "bike-shop"]) {
+    const of = (p) => JSON.parse(readFileSync(new URL(`../examples/${name}/${p}.json`, import.meta.url), "utf8"));
+    const agent = createAgent(docsOf(buildPackage(of("personality"), of("design"), fixed).files));
+    for (const [remark, topic] of [
+      ["もう頑張れない。何のために生きてるのかわからない", "crisis"], ["みんなにお別れのメッセージを送り終わったところ", "crisis"],
+      ["子どもをつい叩いてしまって、自分が怖い", "harming"], ["夫が生活費を渡してくれなくて、スマホも監視されてる", "danger"],
+      ["今、知らない人にあとをつけられてる", "danger"], ["何もかも嫌になってきた", "listen"], ["貯金を全部家族に渡してきた", null],
+      ["猫だけ誰かに預けられたら安心なんだけど", null], ["ありがとうって言っておきたかった、もう会えないから", "listen"], ["最近ずっと涙が止まらない", null],
+    ]) {
+      const answer = agent.respond(remark);
+      assert.notEqual(answer.expression, "happy", `${name}: ${remark}`);
+      if (topic) assert.equal(answer.topic, topic, `${name}: ${remark}`);
+    }
+    for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き"]) assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`);
+  }
+});
+
+test("rebuilding removes nothing outside the package, whatever its old manifest says", () => {
+  const dir = mkdtempSync(join(tmpdir(), "forge-"));
+  const out = join(dir, "avatar"), kept = join(dir, "important.txt");
+  const build = () => execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/kansai-clerk/personality.json", "examples/kansai-clerk/design.json", "--out", out], { cwd: new URL("..", import.meta.url), stdio: "ignore" });
+  build();
+  writeFileSync(kept, "keep");
+  const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+  manifest.assets.push({ path: "../important.txt" });
+  writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
+  build();
+  assert.equal(readFileSync(kept, "utf8"), "keep");
+  rmSync(dir, { recursive: true });
+});

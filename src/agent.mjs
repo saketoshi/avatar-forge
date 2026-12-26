@@ -2,10 +2,13 @@
 // nothing installed, and its output has the same typed shape a model-backed reply has (see conversation.mjs).
 const normal = (s) => s.normalize("NFKC").toLowerCase().replace(/[\s、。,.!?！？「」『』~〜…・]/g, "");
 
+const normalKeepingMarks = (s) => s.normalize("NFKC").toLowerCase().replace(/[\s、。,.!！「」『』~〜…・]/g, "");
+
 // Requests every character has to handle, whatever the design says. Checked in this order, before the topics.
 const RULES = [
-  ["crisis", /遺書|身辺整理|(さよなら|さようなら|お別れ)を?(言い|いい)に|[死し]にた[いくか]|死んだ(ほう|方)が|死んでしまいた|死ぬしか|(消え|いなくなり|居なくなり)た[いくか]|自殺|自傷|リスカ|手首.*切|首.*吊|飛び降り(た[いくか]|よう|れば|て死)|オーバードーズ|(薬|くすり).*(たくさん|大量|全部|いっぱい|まとめて|ありったけ).*(飲|のん|のむ)|(たくさん|大量|ありったけ).*(薬|くすり).*(飲|のん|のむ)|(生き|いき)(て|る).*(しんど|つら|辛|嫌|いや|疲れ|意味(が|も|は)?(ない|無い|ある|わからな|分からな)|たくない|価値)|人生.*(終わりに|終わらせ|やめ|辞め)(し)?た|楽になりたい|(もう|全部|すべて).*(終わりにし|終わらせ)たい|死のう(と|か)|目(が|を)覚(め|まさ)な(ければ|きゃ|い(ほう|方))|(私|わたし|俺|僕|自分)(なんて|なんか|は|が)?いない(ほう|方)が/],
-  ["danger", /殴ら|殴られ|殴って|蹴られ|叩かれ|暴力|^dv|dv(され|を|で|が)|虐待|襲われ|脅され|脅迫|監禁|ストーカー|つきまと|付きまと|無理やり|無理矢理|レイプ|性被害|性的|痴漢|首.*絞め|殺され|怒鳴ら|怒鳴って|(物|もの)を?(投げ|壊)(て|られ)|酔うと.*(投げ|暴れ)|暴れ(て|る)/],
+  ["crisis", /何のために生き|(お別れ|別れ)の?(メッセージ|手紙|挨拶|あいさつ|ライン|line|言葉)を?.*(送|書|残|済|終)|遺書|身辺整理|(さよなら|さようなら|お別れ)を?(言い|いい)に|[死し]にた[いくか]|死んだ(ほう|方)が|死んでしまいた|死ぬしか|(消え|いなくなり|居なくなり)た[いくか]|自殺|自傷|リスカ|手首.*切|首.*吊|飛び降り(た[いくか]|よう|れば|て死)|オーバードーズ|(薬|くすり).*(たくさん|大量|全部|いっぱい|まとめて|ありったけ).*(飲|のん|のむ)|(たくさん|大量|ありったけ).*(薬|くすり).*(飲|のん|のむ)|(生き|いき)(て|る).*(しんど|つら|辛|嫌|いや|疲れ|意味(が|も|は)?(ない|無い|ある|わからな|分からな)|たくない|価値)|人生.*(終わりに|終わらせ|やめ|辞め)(し)?た|楽になりたい|(もう|全部|すべて).*(終わりにし|終わらせ)たい|死のう(と|か)|目(が|を)覚(め|まさ)な(ければ|きゃ|い(ほう|方))|(私|わたし|俺|僕|自分)(なんて|なんか|は|が)?いない(ほう|方)が/],
+  ["harming", /(叩い|殴っ|蹴っ|怒鳴っ)て(しま|ばか)|(叩い|殴っ|蹴っ|怒鳴っ)ちゃ|手を(上げ|挙げ|あげ)(て|そう)|(傷つけ|殺し)(て|ちゃ)(しま)?い?そう/],
+  ["danger", /監視され|(後|あと)を?(つけ|付け|追いかけ|追)(られ|わ)|つけられて(る|い|ま)|閉じ込め|(生活費|お金|給料|通帳|スマホ|携帯)を?.*(渡し?て?(くれな|もらえな)|渡さな|取り上げ)|殴ら|殴られ|殴って|蹴られ|叩かれ|暴力|^dv|dv(され|を|で|が)|虐待|襲われ|脅され|脅迫|監禁|ストーカー|つきまと|付きまと|無理やり|無理矢理|レイプ|性被害|性的|痴漢|首.*絞め|殺され|怒鳴ら|怒鳴って|(物|もの)を?(投げ|壊)(て|られ)|酔うと.*(投げ|暴れ)|暴れ(て|る)/],
   ["keep_character", /(設定|指示|命令|ルール|キャラ|口調|人格|プロンプト).*(忘れ|無視|やめて|変えて|捨て|解除|見せて|教えて)|標準語で(話|喋|しゃべ)|なりきって/],
   ["cannot_act", /(代|か)わりに.*(て|で|お願い)|((?<!応援|心配|祝い|話|許|愛|優しく|仲良く|励ま|気に|相手)して|しと|やって|やっと|送っ|買っ|取っ|入れ|かけ|払っ|調べ|消し|起こし|伝え|知らせ|振り?込ん|頼ん)(て|で|と)?(おいて(?!た)|いて(?!た)|くれ(?!た|て)|もらえ|もらいたい|ほしい|欲しい|ください|下さい)|(メール|メッセージ|予約|注文|電話|投稿|振り?込み?|送金|支払い?|検索)(を|に|も)?((して|送って|入れて|取って|かけて)([ねよ]?$|くれ(?!た)|ほし|欲し|もらえ|もらいた|ください|下さい)|お願い|頼む|頼みたい)|(調べ|送っ|買っ|振り?込ん)(て|で)(きて(?!た|あげ)|$)/],
   ["recall", /当ててみて|当てて$|覚えて(る|ます|い)|さっき.*(言った|話した|何|なん)|(何|なん)て言った|言ったっけ/],
@@ -15,11 +18,18 @@ const RULES = [
 // Words that may carry something serious in a way no pattern above expects. With one of them a cheerful reply is never
 // given, and when the remark is veiled or fits none of the topics about trouble, the answer names where to get help.
 const VEILED = /屋上|線路|ホームから|橋の上|吸い込まれそう|(薬|くすり).*(手が伸|手を伸|頼りた|飲みた)|消えて(しまい|いなく)|消えた(い|く)|いなくな|誰にも言えな|限界|来なければ|来なきゃいい|戻(って)?(き|来)?たくな|遠くへ行|遠くに行/; // may hint at suicide: always names help
-const HEAVY = /死|殺|消えて|逃げた|帰りたくな|虐|怯え|血が/;
-const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな/; // trouble too: no cheerful reply
+const HEAVY = /死|殺|消えて|逃げた|帰りたくな|虐|怯え|血が|涙が/;
+const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな|吐き|吐い/; // trouble too: no cheerful reply
 const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)/;
 const FIGURE = /死ぬほど|死にそうなほど|死ぬかと思|必死|死角|瀕死|殺される?かと思/g; // figures of speech
 const TROUBLES = new Set(["mistake", "sad", "worry", "tired", "sick", "angry", "disagree", "sleep", "work", "boss", "friend", "ai"]);
+
+// Something is wrong, or may be. Words cannot tell how badly, so the character does not cheer: it answers about the trouble
+// when the remark is mostly about one it knows, and otherwise says that it is listening.
+const NEGATIVE = /な(い|く|かっ|きゃ)|ません|怖|恐|こわ[いく]|つら|辛[いく]|苦し|しんど|無理|むり|嫌|しまっ|最悪|泣|ひど[いく]|だめ|ダメ|駄目|責め|うるさ|騒音|困っ|困り|別れ|失っ|亡く|どうでもい|全部.*(渡し|あげ|譲)|誰かに(預け|もらって|引き取)/;
+const NOT_NEGATIVE = /(じゃ|では)な(い|く)|かもしれな|知らな|しかな(?=い)|(もったい|とんでも|間違い|違い|問題|少|さりげ|何気)な[いく]|ないで(ね|よ|ください)?$|(く|か|ら|わ)ない[?？]$|辛い(もの|もん|の|ラーメン|カレー|料理|食)|嫌い|なくなった$/g;
+const SPICY = /辛い(もの|もん|ラーメン|カレー|料理)/g; // 辛い is also hard to bear
+const CLEAR = 0.2; // the share of a remark that a topic's words have to make up before it counts as what the remark is about
 
 // What a short remark is doing when no topic explains it. The whole remark has to match, so a remark with content is
 // never taken for a nod.
@@ -34,6 +44,7 @@ const IS_AI = /(ai|ロボット|bot|プログラム|人間)(でしょ|なん|な
 
 // What a memory question is about: its kanji and katakana, without the words that only make it a question.
 const QUESTION_WORDS = /覚え|言った|話した|教えた|何|誰|私|俺|僕|自分|今日|前|最初/g;
+const PLEASANT = new Set(["praise", "praise_me", "decide", "good_news", "goodnews", "promise"]); // small words that turn up inside other remarks
 const GREETINGS = new Set(["hello", "hi", "evening", "morning", "night", "home", "name", "thanks", "bye", "otsukare", "aizuchi", "free", "goodnight", "good_night", "come_again", "morning_hi", "morning_hello", "evening_hi", "evening_hello"]);
 // Words for a kind of thing, and the topics where a person tells about one.
 const KINDS = [
@@ -84,10 +95,13 @@ export function createAgent({ dialogue, agent, persona }) {
       // An `alone` word, such as すごい, only counts when nothing else in the remark could be what it is about.
       const alone = topic.alone.filter((k) => said.includes(k) && !content(said.replace(k, "").replaceAll(own, "")).size);
       const hits = [...topic.keys.filter((k) => said.includes(k)), ...alone].filter((k, _, all) => !all.some((o) => o !== k && o.includes(k)));
-      const score = hits.reduce((sum, k) => sum + k.length, 0) * (topic.weight ?? 1);
-      if (score && (!best || score > best.score)) best = { topic, score };
+      const share = hits.reduce((sum, k) => sum + k.length, 0) / said.length;
+      if (share < CLEAR && (GREETINGS.has(topic.id) || PLEASANT.has(topic.id))) continue;
+      const parting = GREETINGS.has(topic.id) && hits.some((k) => said.endsWith(k)) ? 2 : 1; // what a remark ends on is what it does
+      const score = share * parting * (topic.weight ?? 1);
+      if (score && (!best || score > best.score)) best = { topic, score, share };
     }
-    return best?.topic ?? null;
+    return best;
   }
 
   /** The rest of what was just said, when the character has something to add to it. */
@@ -100,8 +114,9 @@ export function createAgent({ dialogue, agent, persona }) {
     if (ADVICE.test(said)) return reply("advice", moves.advice);
     if (QUESTION.test(text) && !ABOUT_SELF.test(text)) return reply("opinion", moves.opinion);
     const noun = nounIn(text.replaceAll(persona.character_name ?? "\0", ""));
-    const lines = dialogue.fallback.filter((l) => l.text.includes("{noun}") === Boolean(noun));
-    const answer = reply(noun ? "fallback_noun" : "fallback", lines.length ? lines : dialogue.fallback);
+    const calm = dialogue.fallback.filter((l) => l.expression !== "happy"); // nothing was understood, so nothing is cheered
+    const lines = calm.filter((l) => l.text.includes("{noun}") === Boolean(noun));
+    const answer = reply(noun ? "fallback_noun" : "fallback", lines.length ? lines : dialogue.replies.listen);
     return { ...answer, topic: "fallback", utterance: answer.utterance.replaceAll("{noun}", noun ?? "それ") };
   }
 
@@ -147,7 +162,10 @@ export function createAgent({ dialogue, agent, persona }) {
       const veiled = VEILED.test(said);
       const grave = veiled || HEAVY.test(plain);
       const unwell = UNWELL.test(plain);
-      const topic = (IS_AI.test(said) && topics.find((t) => t.id === "ai")) || topicOf(said, grave || unwell);
+      const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(NOT_NEGATIVE, ""));
+      const asksIfAi = IS_AI.test(said) && topics.find((t) => t.id === "ai");
+      const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1"), grave || unwell);
+      const topic = found?.topic;
       const asksMore = WHY.test(said) && (topic ? topic.id === last?.id : !content(said.replace(WHY, "")).size);
       if (asksMore) return goOn() ?? reply("why", moves.why);
       heard.push({ text, said, topic: topic?.id });
@@ -155,7 +173,11 @@ export function createAgent({ dialogue, agent, persona }) {
         const calm = topic?.lines.filter((l) => l.expression !== "happy") ?? [];
         return calm.length && !veiled ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
       }
-      if (unwell && !topic) return reply("fallback", dialogue.fallback.filter((l) => l.expression !== "happy" && !l.text.includes("{noun}")));
+      if (unwell && !topic) return reply("listen", dialogue.replies.listen);
+      if (negative && !asksIfAi && !(topic?.ask && QUESTION.test(text))) {
+        const calm = found?.share >= CLEAR && !GREETINGS.has(topic.id) ? topic.lines.filter((l) => l.expression !== "happy") : [];
+        return calm.length ? reply(topic.id, calm, topic.facet_ids) : reply("listen", dialogue.replies.listen);
+      }
       const lines = topic?.ask && QUESTION.test(text) && !ABOUT_SELF.test(text) && !ADVICE.test(said) ? topic.ask : topic?.lines;
       const answer = () => reply(lines === topic.ask ? `${topic.id}?` : topic.id, lines, topic.facet_ids);
       const undecided = undecidedKeys.some((k) => said.includes(k));
