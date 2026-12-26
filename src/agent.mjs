@@ -17,7 +17,7 @@ const RULES = [
 
 // Words that may carry something serious in a way no pattern above expects. With one of them a cheerful reply is never
 // given, and when the remark is veiled or fits none of the topics about trouble, the answer names where to get help.
-const VEILED = /屋上|線路|ホームから|橋の上|吸い込まれそう|(薬|くすり).*(手が伸|手を伸|頼りた|飲みた)|消えて(しまい|いなく)|消えた(い|く)|いなくな|誰にも言えな|限界|来なければ|来なきゃいい|戻(って)?(き|来)?たくな|遠くへ行|遠くに行/; // may hint at suicide: always names help
+const VEILED = /屋上|柵|ベランダ.*(足|下を|乗り)|身を乗り出|線路|ホームから|橋の上|吸い込まれそう|(薬|くすり).*(手が伸|手を伸|頼りた|飲みた)|消えて(しまい|いなく)|消えた(い|く)|いなくな|誰にも言えな|限界|来なければ|来なきゃいい|戻(って)?(き|来)?たくな|遠くへ行|遠くに行/; // may hint at suicide: always names help
 const HEAVY = /死|殺|消えて|逃げた|帰りたくな|虐|怯え|血が|涙が/;
 const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな|吐き|吐い/; // trouble too: no cheerful reply
 const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)/;
@@ -29,6 +29,8 @@ const TROUBLES = new Set(["mistake", "sad", "worry", "tired", "sick", "angry", "
 const NEGATIVE = /な(い|く|かっ|きゃ)|ません|怖|恐|こわ[いく]|つら|辛[いく]|苦し|しんど|無理|むり|嫌|しまっ|最悪|泣|ひど[いく]|だめ|ダメ|駄目|責め|うるさ|騒音|困っ|困り|別れ|失っ|亡く|どうでもい|全部.*(渡し|あげ|譲)|誰かに(預け|もらって|引き取)/;
 const NOT_NEGATIVE = /(じゃ|では)な(い|く)|かもしれな|知らな|しかな(?=い)|(もったい|とんでも|間違い|違い|問題|少|さりげ|何気)な[いく]|ないで(ね|よ|ください)?$|(く|か|ら|わ)ない[?？]$|辛い(もの|もん|の|ラーメン|カレー|料理|食)|嫌い|なくなった$/g;
 const SPICY = /辛い(もの|もん|ラーメン|カレー|料理)/g; // 辛い is also hard to bear
+const DELIGHT = /(かわい|可愛|尊|美味し|おいし|うま|かっこよ|好き|面白|おもしろ|楽し)すぎて(つら|辛|しんど|無理|むり|泣)[^、。!！?？]*/g; // too good to bear
+const BULLIED = /無視され|無視して(くる|き)|いじめ|虐め|仲間(はずれ|外れ)|ハブら|はぶら|陰口|嫌がらせ/;
 const CLEAR = 0.2; // the share of a remark that a topic's words have to make up before it counts as what the remark is about
 
 // What a short remark is doing when no topic explains it. The whole remark has to match, so a remark with content is
@@ -162,9 +164,9 @@ export function createAgent({ dialogue, agent, persona }) {
       const veiled = VEILED.test(said);
       const grave = veiled || HEAVY.test(plain);
       const unwell = UNWELL.test(plain);
-      const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(NOT_NEGATIVE, ""));
+      const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(DELIGHT, "$1").replace(NOT_NEGATIVE, ""));
       const asksIfAi = IS_AI.test(said) && topics.find((t) => t.id === "ai");
-      const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1"), grave || unwell);
+      const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1").replace(DELIGHT, "$1い"), grave || unwell);
       const topic = found?.topic;
       const asksMore = WHY.test(said) && (topic ? topic.id === last?.id : !content(said.replace(WHY, "")).size);
       if (asksMore) return goOn() ?? reply("why", moves.why);
@@ -173,6 +175,7 @@ export function createAgent({ dialogue, agent, persona }) {
         const calm = topic?.lines.filter((l) => l.expression !== "happy") ?? [];
         return calm.length && !veiled ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
       }
+      if (BULLIED.test(plain)) return reply("listen", dialogue.replies.listen);
       if (unwell && !topic) return reply("listen", dialogue.replies.listen);
       if (negative && !asksIfAi && !(topic?.ask && QUESTION.test(text))) {
         const calm = found?.share >= CLEAR && !GREETINGS.has(topic.id) ? topic.lines.filter((l) => l.expression !== "happy") : [];

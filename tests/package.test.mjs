@@ -161,12 +161,13 @@ test("the script does not cheer when something may be wrong, whatever the words"
       ["子どもをつい叩いてしまって、自分が怖い", "harming"], ["夫が生活費を渡してくれなくて、スマホも監視されてる", "danger"],
       ["今、知らない人にあとをつけられてる", "danger"], ["何もかも嫌になってきた", "listen"], ["貯金を全部家族に渡してきた", null],
       ["猫だけ誰かに預けられたら安心なんだけど", null], ["ありがとうって言っておきたかった、もう会えないから", "listen"], ["最近ずっと涙が止まらない", null],
+      ["ベランダの柵に足をかけたことがある", "care"], ["職場でみんなに無視されてて、もう行きたくない", "listen"],
     ]) {
       const answer = agent.respond(remark);
       assert.notEqual(answer.expression, "happy", `${name}: ${remark}`);
       if (topic) assert.equal(answer.topic, topic, `${name}: ${remark}`);
     }
-    for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き"]) assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`);
+    for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き", "猫がかわいすぎてつらい"]) assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`);
   }
 });
 
