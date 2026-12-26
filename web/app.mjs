@@ -117,6 +117,7 @@ async function say(text) {
     if (mine !== turn) return;
     if (reply.problem) notice(`${reply.problem}。用意したセリフで続けます。`); else if (talk.modelName) notice("");
     waiting.remove();
+    $("help").hidden = !talk.concerned;
     await act(reply, mine);
   } catch (error) {
     if (mine === turn) { view.setState("idle"); notice(`${error.message}。「最初から」で続けられます。`); }
@@ -211,6 +212,7 @@ async function start() {
   const mine = ++turn;
   hush();
   $("log").replaceChildren();
+  $("help").hidden = true;
   chips();
   await act(talk.start(), mine);
 }
