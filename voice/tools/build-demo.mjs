@@ -9,7 +9,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 const line = (text, expression = "neutral", intensity = 0.8) => ({ text, expression, intensity });
 // A voice said by the personality it was made for; the others in their plain manner.
 const CAST = [
-  ["haru", "明るい店員", "kansai-clerk", [line("いらっしゃいませ! 今日は何をお探しですか?", "happy"), line("それ、とってもお似合いですよ!", "happy"), line("えっ、もう売り切れたんですか?", "surprised")]],
+  ["haru", "明るい店員", "bright-clerk", [line("いらっしゃいませ! 今日は何をお探しですか?", "happy"), line("それ、とってもお似合いですよ!", "happy"), line("えっ、もう売り切れたんですか?", "surprised")]],
   ["mofu", "かわいい人形", null, [line("こんにちは! きょうは、いっしょに何して遊ぶ?", "happy"), line("わあ、すごい! もう一回見せて!", "surprised"), line("ちょっとさみしいけど、また明日ね。", "sad")]],
   ["sora", "自然な大人", null, [line("こんにちは。今日はどうされましたか?", "relaxed"), line("それは大変でしたね。順番に、一緒に考えていきましょう。", "worried"), line("よかったです。うまくいきましたね。", "happy")]],
   ["nagomi", "気づかう友だち", "worrying-helper", [line("来てくれたんだ、よかった。今日はどうだった?", "happy"), line("無理しないでね。話したくなったら、いつでも聞くよ。", "worried"), line("そっか……それは、つらかったね。", "sad")]],

@@ -9,7 +9,7 @@ import { createTextVisemes, textToMorae } from "../packages/avatar-view-vrm/src/
 import { motionFromPersona, NEUTRAL_MOTION } from "../packages/avatar-view-vrm/src/style.js";
 import { readFileSync } from "node:fs";
 
-const example = (file) => JSON.parse(readFileSync(new URL(`../examples/kansai-clerk/${file}`, import.meta.url), "utf8"));
+const example = (file) => JSON.parse(readFileSync(new URL(`../examples/bright-clerk/${file}`, import.meta.url), "utf8"));
 const cast = () => {
   const { files } = buildPackage(example("personality.json"), example("design.json"));
   const text = (name) => { const v = files.get(name); return typeof v === "string" ? v : new TextDecoder().decode(v); };
