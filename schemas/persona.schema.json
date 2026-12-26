@@ -432,6 +432,12 @@
         "pending_items"
       ],
       "additionalProperties": false
+    },
+    "request": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [
@@ -449,7 +455,8 @@
     "boundaries",
     "source_scope",
     "limitations",
-    "consent"
+    "consent",
+    "request"
   ],
   "additionalProperties": false
 }

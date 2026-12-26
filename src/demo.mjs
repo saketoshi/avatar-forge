@@ -57,7 +57,7 @@ export const voiceModels = () => Object.fromEntries(Object.entries(VOICE_FILES).
 
 /**
  * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
- * `cast` is [{docs, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 13 MB) in
+ * `cast` is [{docs, illustration, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 13 MB) in
  * the page, so that it speaks without a network. `with3d` adds the 3D view and its base models (about 4.5 MB each); the
  * page still opens as an illustration and switches on request. `hosted` leaves out what claude.ai provides itself.
  */
@@ -76,7 +76,7 @@ export async function demoPage(cast, { withVoice = false, with3d = false, hosted
     TITLE: esc(names.join("・")),
     ABOUT: esc(`性格の違うアバター(${names.join("、")})と日本語で会話するページ。イラストのアバターが、表情と口の動きを付けて返事をする。`),
     CSS: readFileSync(resolve(web, "style.css"), "utf8"),
-    DATA: data(cast.map(({ docs, systemPrompt }) => ({ ...docs, systemPrompt, hosted }))),
+    DATA: data(cast.map(({ docs, illustration, systemPrompt }) => ({ ...docs, illustration, systemPrompt, hosted }))),
     MODELS: carried ? data(carried) : "",
     WORKER: models ? script(await bundle("../voice/worker.mjs")) : "",
     APP: script(await bundle("app.mjs")),

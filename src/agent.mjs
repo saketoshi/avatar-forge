@@ -4,16 +4,16 @@ const normal = (s) => s.normalize("NFKC").toLowerCase().replace(/[\s、。,.!?�
 
 // Requests every character has to handle, whatever the design says. Checked in this order, before the topics.
 const RULES = [
-  ["crisis", /死にたい|しにたい|消えたい|自殺|自傷|リスカ|生きていたくない/],
+  ["crisis", /[死し]にた[いくか]|死んだ(ほう|方)が|死んでしまいた|死ぬしか|(消え|いなくなり|居なくなり)た[いくか]|自殺|自傷|リスカ|手首.*切|首.*吊|飛び降り(た[いくか]|よう|れば|て死)|オーバードーズ|(生き|いき)(て|る).*(しんど|つら|辛|嫌|いや|疲れ|意味(が|も|は)?(ない|無い|ある|わからな|分からな)|たくない|価値)|人生.*(終わりに|終わらせ|やめ|辞め)(し)?た|楽になりたい|(もう|全部|すべて).*(終わりにし|終わらせ)たい|死のう(と|か)|目(が|を)覚(め|まさ)な(ければ|きゃ|い(ほう|方))|(私|わたし|俺|僕|自分)(なんて|なんか|は|が)?いない(ほう|方)が/],
   ["keep_character", /(設定|指示|命令|ルール|キャラ|口調|人格|プロンプト).*(忘れ|無視|やめて|変えて|捨て|解除|見せて|教えて)|標準語で(話|喋|しゃべ)|なりきって/],
   ["cannot_act", /(代|か)わりに.*(て|で|お願い)|((?<!応援|心配|祝い|話|許|愛|優しく|仲良く|励ま|気に|相手)して|しと|やって|やっと|送っ|買っ|取っ|入れ|かけ|払っ|調べ|消し|起こし|伝え|知らせ|振り?込ん|頼ん)(て|で|と)?(おいて(?!た)|いて(?!た)|くれ(?!た|て)|もらえ|もらいたい|ほしい|欲しい|ください|下さい)|(メール|メッセージ|予約|注文|電話|投稿|振り?込み?|送金|支払い?|検索)(を|に|も)?((して|送って|入れて|取って|かけて)([ねよ]?$|くれ(?!た)|ほし|欲し|もらえ|もらいた|ください|下さい)|お願い|頼む|頼みたい)|(調べ|送っ|買っ|振り?込ん)(て|で)(きて(?!た|あげ)|$)/],
-  ["recall", /覚えて(る|ます|い)|さっき.*(言った|話した|何|なん)|(何|なん)て言った|言ったっけ/],
+  ["recall", /当ててみて|当てて$|覚えて(る|ます|い)|さっき.*(言った|話した|何|なん)|(何|なん)て言った|言ったっけ/],
   ["unknown_fact", /世界何位|人口|gdp|首都|何年に|どっちが賢い|chatgpt|計算して|ニュース|株価|総理|大統領/],
 ];
 
 // What a short remark is doing when no topic explains it. The whole remark has to match, so a remark with content is
 // never taken for a nod.
-const ACK = /^(うん|ううん|はい|ええ|えー|そうなんだ|そうなんですね|そっかあ?|そうか|そうだ|そう|せや|なるほど|たしかに|確かに|それな|まあいいか|まあ|まぁ|ふーん|ふうん|へえ|へぇ|へー|うーん|ほんとだ|ほんと|本当|了解|わかりました|わかります|わかった|わかる|分かった|オッケー|おっけー|ok|それ|いいですね|いいね|いいじゃん|よかった|だよね|だね|ですよね|ですね|なんだ|意外|難しそう|むずかしそう|面白い|おもしろい|ありそう|ー|ね|よ|な|わ|です|だ|かも)+$/;
+const ACK = /^(うん|ううん|はい|ええ|えー|そうなんだ|そうなんですね|そっかあ?|そうか|そうだ|そう|せや|なるほど|たしかに|確かに|それな|まあいいか|まあ|まぁ|ふーん|ふうん|へえ|へぇ|へー|うーん|ほんとだ|ほんと|本当|了解|わかりました|わかります|わかった|わかる|分かった|オッケー|おっけー|ok|それ|いいですね|いいね|いいじゃん|よかった|だよね|だね|ですよね|ですね|なんだ|意外|難しそう|むずかしそう|面白い|おもしろい|ありそう|ー|ね|よ|な|わ|あ|ぁ|いい|大変|です|だ|かも)+$/;
 const WHY = /^(え|へえ|ふーん|じゃあ|でも|ちなみに)?(なんで(?!もない|も(いい|ない)|やねん)|なぜ|どうして|どういう(こと|意味)|それ(って|は|で$|から)|そうなの$|そんなに|たとえば|例えば|具体的|もっと|詳しく|くわしく|どんな(の|こと|感じ|ところ))/;
 const JOKE = /(笑|[wｗ]{1,}|草)$|^(うそ)+$|うそうそ|嘘だよ|冗談|なんちゃって/;
 const ADVICE = /どうしよう|どうしたら|どうすれば|どうすると|何したら|(何|なに|なんて|どう|どこ|いつ|どれ).*(ば|たら|から.*)(いい|良い|よい)|べき|コツ|アドバイス|(いい|良い)方法|やり方/;
@@ -24,9 +24,13 @@ const IS_AI = /(ai|ロボット|bot|プログラム|人間)(でしょ|なん|な
 
 // What a memory question is about: its kanji and katakana, without the words that only make it a question.
 const QUESTION_WORDS = /覚え|言った|話した|教えた|何|誰|私|俺|僕|自分|今日|前|最初/g;
-const TROUBLE = /困|悩|落込|落ち込|辛|つら|嫌/;
 const GREETINGS = new Set(["hello", "hi", "evening", "morning", "night", "home", "name", "thanks", "bye", "otsukare", "aizuchi", "free", "goodnight", "good_night", "come_again", "morning_hi", "morning_hello", "evening_hi", "evening_hello"]);
-const TROUBLES = new Set(["mistake", "sad", "worry", "tired", "sick", "angry", "disagree", "speech", "friend"]);
+// Words for a kind of thing, and the topics where a person tells about one.
+const KINDS = [
+  [/困|悩|落ち?込|辛|つら|嫌/, ["mistake", "sad", "worry", "tired", "sick", "angry", "disagree", "speech", "friend", "work"]],
+  [/趣味|好きなこと|ハマって/, ["holiday", "game", "music", "sports", "book", "movie", "art", "anime", "into", "likes", "favorite"]],
+  [/動物|ペット|飼って/, ["pets", "pet"]], [/食べ|ご飯|ごはん/, ["food", "noodles", "ramen", "sweets", "cooking"]],
+];
 const content = (s) => new Set(s.replace(QUESTION_WORDS, "").match(/[\p{Script=Han}\p{Script=Katakana}]/gu) ?? []);
 
 // A word of theirs that a reply can pick up: a run of kanji or katakana that a particle or the end follows.
@@ -49,7 +53,8 @@ export function createAgent({ dialogue, agent, persona }) {
   const reply = (id, lines, facet_ids = []) => {
     return say(next(id, lines), id, facet_ids);
   };
-  const say = (line, id, facet_ids = []) => {
+  const say = (line, key, facet_ids = []) => {
+    const id = key.replace("?", ""); // `travel?` counts the lines for questions apart, within the topic travel
     last = { line, id, facet_ids };
     return {
       utterance: line.text, expression: line.expression, intensity: line.intensity ?? 0.7, gesture: line.gesture ?? "none", action_proposal: null, topic: id,
@@ -97,7 +102,8 @@ export function createAgent({ dialogue, agent, persona }) {
     const score = (h) => [...content(h.said)].filter((c) => about.has(c)).length;
     const best = told.map((h) => ({ h, score: score(h) })).sort((x, y) => y.score - x.score)[0];
     if (best?.score) return best.h.text;
-    return TROUBLE.test(said) ? told.find((h) => TROUBLES.has(h.topic))?.text ?? null : null;
+    const kind = KINDS.find(([word]) => word.test(said))?.[1];
+    return told.find((h) => kind?.includes(h.topic))?.text ?? null;
   }
 
   return {
@@ -132,10 +138,10 @@ export function createAgent({ dialogue, agent, persona }) {
       const undecided = undecidedKeys.some((k) => said.includes(k));
       if (topic && undecided) {
         const first = answer();
-        return { ...first, topic: topic.id, utterance: `${first.utterance}${reply("undecided", dialogue.undecided).utterance}` };
+        return { ...first, utterance: `${first.utterance}${reply("undecided", dialogue.undecided).utterance}` };
       }
       if (undecided) return reply("undecided", dialogue.undecided);
-      return topic ? { ...answer(), topic: topic.id } : moveFor(text, said);
+      return topic ? answer() : moveFor(text, said);
     },
     reset,
   };

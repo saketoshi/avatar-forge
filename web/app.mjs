@@ -41,12 +41,12 @@ async function makeView() {
     }
   }
   $("figure").dataset.view = "2d";
-  return createAvatarView($("figure"), options);
+  return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, pack: pkg.illustration ?? undefined });
 }
 
 function labelView() {
   $("view-mode").hidden = !has3d;
-  $("view-mode").textContent = viewMode === "3d" ? "2Dにする" : "3Dにする";
+  $("view-mode").textContent = viewMode === "3d" ? "2D" : "3D";
   $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
 }
 

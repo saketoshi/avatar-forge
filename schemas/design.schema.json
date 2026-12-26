@@ -82,6 +82,13 @@
                 "color": {
                   "type": "string",
                   "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "bangs": {
+                  "enum": [
+                    "straight",
+                    "side",
+                    "parted"
+                  ]
                 }
               },
               "required": [
@@ -96,6 +103,22 @@
                 "color": {
                   "type": "string",
                   "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "shape": {
+                  "enum": [
+                    "round",
+                    "tsurime",
+                    "tareme",
+                    "narrow"
+                  ]
+                },
+                "brows": {
+                  "enum": [
+                    "soft",
+                    "straight",
+                    "arched",
+                    "thick"
+                  ]
                 }
               },
               "required": [
@@ -129,6 +152,16 @@
                 "accent": {
                   "type": "string",
                   "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "type": {
+                  "enum": [
+                    "apron",
+                    "hoodie",
+                    "blazer",
+                    "tshirt",
+                    "labcoat",
+                    "cardigan"
+                  ]
                 }
               },
               "required": [
@@ -185,6 +218,20 @@
                 "accent"
               ],
               "additionalProperties": false
+            },
+            "face": {
+              "enum": [
+                "round",
+                "oval",
+                "sharp"
+              ]
+            },
+            "impression": {
+              "enum": [
+                "bright",
+                "cool",
+                "gentle"
+              ]
             }
           },
           "required": [
