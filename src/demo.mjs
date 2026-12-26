@@ -59,7 +59,7 @@ export const voiceModels = () => Object.fromEntries(Object.entries(VOICE_FILES).
  * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
  * `cast` is [{docs, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 13 MB) in
  * the page, so that it speaks without a network. `with3d` adds the 3D view and its base models (about 4.5 MB each); the
- * page then opens in 3D and can switch to the illustration. `hosted` leaves out what claude.ai provides itself.
+ * page still opens as an illustration and switches on request. `hosted` leaves out what claude.ai provides itself.
  */
 export async function demoPage(cast, { withVoice = false, with3d = false, hosted = false } = {}) {
   const speaks = cast.some(({ docs }) => docs.voice.provider === "chibi-tts");

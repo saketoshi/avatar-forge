@@ -13,7 +13,7 @@ const has3d = Boolean($("view-3d").textContent);
 
 let pkg, talk, view, voice, model = null;
 let voiceOn = false, showTraits = false, turn = 0, abort = null;
-let viewMode = has3d ? "3d" : "2d", kit3d = null;
+let viewMode = "2d", kit3d = null;
 
 // The 3D view is a second script kept as text in the page; it runs the first time 3D is asked for.
 async function load3d() {
@@ -46,7 +46,7 @@ async function makeView() {
 
 function labelView() {
   $("view-mode").hidden = !has3d;
-  $("view-mode").textContent = viewMode === "3d" ? "2D" : "3D";
+  $("view-mode").textContent = viewMode === "3d" ? "2Dにする" : "3Dにする";
   $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
 }
 
