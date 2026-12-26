@@ -5,7 +5,7 @@
 
 rig-spec.json, in picture pixels (screen sides: armScrL is the arm on the left of the picture):
   {"head": [[x,y],...],                       polygon around the head (face, hair, hat); the neck stays with the body
-   "armScrL": {"poly": [[x,y],...], "shoulder": [x,y], "elbow": [x,y], "r": 30},
+   "armScrL": {"poly": [[x,y],...], "shoulder": [x,y], "elbow": [x,y], "r": 30, "image": "optional separately painted arm.png"},
    "armScrR": {...}}       # or "mirror": <x of the symmetry axis> to mirror armScrL
 --body is the picture of the body with head and arms removed and the hidden parts painted in (same size, cut out, RGBA).
 Without it the body is the base picture with the head and arm polygons erased (holes show when the parts move: test only).
@@ -27,7 +27,7 @@ def mask(size, poly, blur=0.8):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('pack'); ap.add_argument('spec'); ap.add_argument('--body')
+    ap.add_argument('pack'); ap.add_argument('spec'); ap.add_argument('--body'); ap.add_argument('--parts', help='folder of the arm pictures named in the spec')
     a = ap.parse_args()
     pack = json.load(open(a.pack, encoding='utf-8'))
     spec = json.load(open(a.spec, encoding='utf-8'))
@@ -46,7 +46,11 @@ def main():
     for k in ('armScrL', 'armScrR'):
         s = spec[k]; m = mask(size, s['poly'])
         erased.paste(255, (0, 0), m)
-        part = base.copy(); al = part.getchannel('A'); part.putalpha(Image.composite(al, Image.new('L', size, 0), m))
+        if s.get('image'):   # a separately painted arm (same canvas as the base); the polygon only says what to erase from the body
+            part = Image.open(os.path.join(a.parts or os.path.dirname(a.spec), s['image'])).convert('RGBA')
+            if part.size != size: raise SystemExit('arm picture size differs from the base')
+        else:
+            part = base.copy(); al = part.getchannel('A'); part.putalpha(Image.composite(al, Image.new('L', size, 0), m))
         box = part.getbbox()
         rig[k] = {'src': uri(part.crop(box)), 'x': box[0], 'y': box[1], 'shoulder': s['shoulder'], 'elbow': s['elbow'], 'r': s.get('r', 30)}
     if a.body:

@@ -249,29 +249,37 @@ export async function createRenderer(container, options = {}) {
 
   let lagX = 0, lagY = 0, lagVX = 0, lagVY = 0, lagPX = 0, lagPY = 0, lagInit = false;
   const armPose = (arm) => (arm.side > 0 ? P.armR : P.armL);   // the character's right arm is on screen left
-  const armInFront = (arm) => { const q = armPose(arm); return q.front > 0.45 && q.raise > 0.15; };
-  /** Half plane on one side of the elbow (dir = +1 towards the hand) plus a disc at the elbow, as a clip. */
-  function elbowClip(arm, dir) {
-    const [sx, sy] = arm.shoulder, [ex, ey] = arm.elbow;
-    let dx = ex - sx, dy = ey - sy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-    const nx = -dy, ny = dx, R = 900;
-    ctx.beginPath();
-    ctx.moveTo(ex + nx * R, ey + ny * R); ctx.lineTo(ex - nx * R, ey - ny * R);
-    ctx.lineTo(ex - nx * R + dx * R * dir, ey - ny * R + dy * R * dir); ctx.lineTo(ex + nx * R + dx * R * dir, ey + ny * R + dy * R * dir);
-    ctx.closePath();
-    ctx.moveTo(ex + arm.r, ey); ctx.arc(ex, ey, arm.r, 0, Math.PI * 2);
-    ctx.clip();
-  }
-  /** Draws one arm in body space: upper arm about the shoulder, forearm about the elbow. */
+  const armInFront = (arm) => { const q = armPose(arm); return (q.front > 0.45 && q.raise > 0.15) || q.raise > 0.5; };
+  /**
+   * Draws one arm in body space. The arm picture is one piece: it turns about the shoulder and is bent like a soft tube,
+   * in thin slices across its axis whose angle grows gradually around the elbow, so the sleeve outline never breaks.
+   */
   function drawArm(arm) {
     const q = armPose(arm);
-    const a1 = arm.side * (Math.max(0, q.raise - 0.06) * 2.6 * (1 - 0.8 * q.front) + q.swing * 0.3 + q.front * 0.12), a2 = arm.side * q.bend * 2.35;
+    const a1 = arm.side * (Math.max(0, q.raise - 0.06) * 2.6 * (1 - 0.8 * q.front) + q.swing * 0.3 + q.front * 0.12), a2 = arm.side * q.bend * 2.2;
     const [sx, sy] = arm.shoulder, [ex, ey] = arm.elbow;
+    let dx = ex - sx, dy = ey - sy; const eLen = Math.hypot(dx, dy) || 1; dx /= eLen; dy /= eLen;
+    const nx = -dy, ny = dx, R = 400;
+    if (!arm.len) {   // furthest point of the arm picture along the axis
+      let m = eLen;
+      for (const [cx2, cy2] of [[arm.x, arm.y], [arm.x + arm.img.width, arm.y], [arm.x, arm.y + arm.img.height], [arm.x + arm.img.width, arm.y + arm.img.height]]) m = Math.max(m, (cx2 - sx) * dx + (cy2 - sy) * dy);
+      arm.len = m; arm.back = -Math.min(0, ...[[arm.x, arm.y], [arm.x + arm.img.width, arm.y], [arm.x, arm.y + arm.img.height], [arm.x + arm.img.width, arm.y + arm.img.height]].map(([cx2, cy2]) => (cx2 - sx) * dx + (cy2 - sy) * dy));
+    }
+    const slab = (s0, s1) => {
+      ctx.beginPath();
+      ctx.moveTo(sx + dx * s0 + nx * R, sy + dy * s0 + ny * R); ctx.lineTo(sx + dx * s0 - nx * R, sy + dy * s0 - ny * R);
+      ctx.lineTo(sx + dx * s1 - nx * R, sy + dy * s1 - ny * R); ctx.lineTo(sx + dx * s1 + nx * R, sy + dy * s1 + ny * R);
+      ctx.closePath(); ctx.clip();
+    };
     ctx.save();
     useM(Mb); ctx.translate(sx, sy); ctx.rotate(a1); ctx.translate(-sx, -sy);
-    ctx.save(); elbowClip(arm, -1); ctx.drawImage(arm.img, arm.x, arm.y); ctx.restore();
-    ctx.translate(ex, ey); ctx.rotate(a2); ctx.translate(-ex, -ey);
-    elbowClip(arm, 1); ctx.drawImage(arm.img, arm.x, arm.y);
+    const bent = Math.abs(a2) > 0.01, spread = eLen * 0.42, e0 = eLen - spread, e1 = eLen + spread, STEP = bent ? 4 : arm.len + arm.back + 4;
+    const w = (x) => smooth(e0, e1, x);
+    for (let s0 = -arm.back - 2; s0 < arm.len + 2; s0 += STEP) {
+      const s1 = s0 + STEP, d = a2 * (w(s1) - w(s0));
+      if (d !== 0) { const px = sx + dx * s0, py = sy + dy * s0; ctx.translate(px, py); ctx.rotate(d); ctx.translate(-px, -py); }
+      ctx.save(); slab(s0 - (Math.abs(d) * arm.r + 0.8), s1 + 0.8); ctx.drawImage(arm.img, arm.x, arm.y); ctx.restore();
+    }
     ctx.restore();
   }
 
