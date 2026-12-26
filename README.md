@@ -14,6 +14,14 @@ No runtime has been implemented or validated. Use only consensual self-reflectio
 
 - [2040年の長期ビジョン](VISION_2040.md)
 - [全体ロードマップ・リポジトリ責務](PORTFOLIO_ROADMAP.md)
-- [新規リポジトリ向け研究・開発指示書（準備中）](planning/handoffs/)
+- [初期引継ぎ資料（アーカイブ）](planning/handoffs/)
+
+### Related repositories
+
+- [avatar-genome](https://github.com/saketoshi/avatar-genome) — [研究・開発指示書](https://github.com/saketoshi/avatar-genome/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-runtime](https://github.com/saketoshi/avatar-runtime) — [研究・開発指示書](https://github.com/saketoshi/avatar-runtime/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-world](https://github.com/saketoshi/avatar-world) — [研究・開発指示書](https://github.com/saketoshi/avatar-world/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-protocol](https://github.com/saketoshi/avatar-protocol) — [研究・開発指示書](https://github.com/saketoshi/avatar-protocol/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-market](https://github.com/saketoshi/avatar-market) — [研究・開発指示書](https://github.com/saketoshi/avatar-market/blob/main/IMPLEMENTATION_PLAN.md)
 
 Genome research is the first priority; Forge embodiment can proceed in parallel with synthetic fixtures.
