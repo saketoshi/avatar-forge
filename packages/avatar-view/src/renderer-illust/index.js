@@ -123,6 +123,9 @@ export async function createRenderer(container, options = {}) {
     P.head.yaw = clamp(num(h.yaw) * 1.9, -0.45, 0.45); P.head.pitch = clamp(num(h.pitch) * 1.6, -0.4, 0.4); P.head.roll = clamp(num(h.roll) * 2.1, -0.24, 0.24);
     P.body.yaw = clamp(num(b.yaw) * 2.2, -0.4, 0.4); P.body.lean = clamp(num(b.lean) * 1.5, -0.4, 0.5); P.body.roll = clamp(num(b.roll) * 2.4, -0.2, 0.2);
     P.body.bounce = clamp(num(b.bounce), -1, 1);
+    if (photoreal) { // hair and shoulders are one picture: a wide tilt drags them apart, which shows on a photo
+      P.head.yaw *= 0.5; P.head.pitch *= 0.5; P.head.roll *= 0.4; P.body.yaw *= 0.5; P.body.roll *= 0.4;
+    }
     P.breath = c01(p.breath); P.blush = c01(p.blush); P.sweat = c01(p.sweat); P.sparkle = c01(p.sparkle);
     P.time = num(p.time);
   }

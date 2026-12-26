@@ -17,7 +17,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]{1,40}$"
         },
         "origin": {
           "enum": [
@@ -309,7 +310,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^[a-z0-9_-]{1,40}$"
         },
         "speed": {
           "type": "number",
