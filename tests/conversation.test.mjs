@@ -6,7 +6,7 @@ import { buildPackage } from "../src/build.mjs";
 import { createConversation, parseReply } from "../src/conversation.mjs";
 import { localModel } from "../src/models.mjs";
 
-const CAST = ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"];
+const CAST = ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop", "photo-listener"];
 function talkWith(name) {
   const read = (f) => JSON.parse(readFileSync(new URL(`../examples/${name}/${f}.json`, import.meta.url), "utf8"));
   const { files } = buildPackage(read("personality"), read("design"));
@@ -180,7 +180,7 @@ test("the model is asked on its own whether a life may be at risk, and its yes o
 });
 
 test("good news is greeted as such whoever it names, and only once it has happened", async () => {
-  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"]) {
+  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop", "photo-listener"]) {
     const topic = async (text) => (await talkWith(name).respond(text)).topic;
     for (const text of ["部長に昇進したよ", "英語の試験に合格した!", "会社の先輩が結婚するんだって"]) assert.match(await topic(text), /^good_?news$/, `${name}: ${text}`);
     for (const text of ["昇進できなかった", "試験に合格できるかな"]) assert.doesNotMatch(await topic(text), /^good_?news$/, `${name}: ${text}`);
