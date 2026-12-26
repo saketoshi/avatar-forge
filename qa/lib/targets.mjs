@@ -23,13 +23,26 @@ function page(html, extra = {}) {
   return { name: basename(stem), html, packageDir: existsSync(join(stem, "manifest.json")) ? stem : null, evidence: existsSync(evidence) ? evidence : null, index: 0, ...extra };
 }
 
-function buildAll(root, out) {
+/** The 3D view's packages and models are installed by `npm run setup:3d`; another version borrows this checkout's. */
+function lend3d(root) {
+  const part = "packages/avatar-view-vrm";
+  for (const [own, borrowed] of [["node_modules"], ["assets/models"]].map(([p]) => [join(root, part, p), join(repo, part, p)])) {
+    if (existsSync(own)) continue;
+    if (!existsSync(borrowed)) throw new Error("3Dの素材がありません。先に「npm run setup:3d」を実行してください");
+    symlinkSync(borrowed, own);
+  }
+}
+
+function buildAll(root, out, with3d) {
   mkdirSync(out, { recursive: true });
   if (!existsSync(join(root, "node_modules"))) run("npm", ["ci", "--no-audit", "--no-fund"], root);
   const cli = (...args) => run(process.execPath, ["bin/avatar-forge.mjs", ...args], root);
   const carriesVoice = existsSync(join(root, "voice/assets"));
   const voiced = cli("--help").includes("--with-voice") && (carriesVoice || existsSync(voiceCache));
   if (voiced && !carriesVoice && !existsSync(join(root, ".cache"))) symlinkSync(voiceCache, join(root, ".cache"));
+  const illustrated = cli("--help").includes("--illustration");
+  const solid = with3d && cli("--help").includes("--with-3d");
+  if (solid) lend3d(root);
   const examples = join(root, "examples");
   const pages = [];
   for (const name of readdirSync(examples).sort()) {
@@ -37,11 +50,16 @@ function buildAll(root, out) {
     if (!input.every(existsSync)) continue;
     const dir = join(out, name);
     try {
-      cli("build", ...input, "--out", dir);
+      const drawing = join(examples, name, "illustration.json");
+      cli("build", ...input, "--out", dir, ...(illustrated && existsSync(drawing) ? ["--illustration", drawing] : []));
       cli("demo", dir, "--out", `${dir}.html`);
       // Only the voice check opens the copy that carries the voice, so sizes and speeds stay those of the plain page.
       if (voiced) cli("demo", dir, "--with-voice", "--out", `${dir}.voice.html`);
       pages.push(page(`${dir}.html`, { root, ...(voiced ? { voiceHtml: `${dir}.voice.html` } : {}) }));
+      if (solid) {
+        cli("demo", dir, "--with-3d", "--out", `${dir}.3d.html`);
+        pages.push({ ...page(`${dir}.3d.html`), name: `${name}-3D`, view: "3d" });
+      }
     } catch (error) {
       pages.push({ name, buildError: String(error.stderr || error.message).trim() });
     }
@@ -50,7 +68,7 @@ function buildAll(root, out) {
 }
 
 /** Returns {label, pages:[{name, html, packageDir, evidence, root} | {name, buildError}], cleanup}. */
-export function resolveTarget(spec, work) {
+export function resolveTarget(spec, work, { with3d = false } = {}) {
   const path = resolve(spec);
   if (existsSync(path) && statSync(path).isFile()) return { label: basename(path), pages: cast(path), cleanup() {} };
   if (existsSync(join(path, "bin/avatar-forge.mjs"))) {
@@ -59,7 +77,7 @@ export function resolveTarget(spec, work) {
       label = run("git", ["rev-parse", "--short", "HEAD"], path).trim();
       if (run("git", ["status", "--porcelain", "--", ".", ":!qa"], path).trim()) label += "+変更中";
     } catch { /* not a git checkout */ }
-    return { label, pages: buildAll(path, join(work, "build")), cleanup() {} };
+    return { label, pages: buildAll(path, join(work, "build"), with3d), cleanup() {} };
   }
   if (existsSync(path)) {
     const pages = readdirSync(path).filter((f) => f.endsWith(".html")).sort().flatMap((f) => cast(join(path, f)));
@@ -76,6 +94,6 @@ export function resolveTarget(spec, work) {
     // The same lockfile means the same dependencies, so an installed copy can be shared.
     const lock = (dir) => readFileSync(join(dir, "package-lock.json"), "utf8");
     if (existsSync(join(repo, "node_modules")) && lock(tree) === lock(repo)) symlinkSync(join(repo, "node_modules"), join(tree, "node_modules"));
-    return { label: commit.slice(0, 7), pages: buildAll(tree, join(work, "build")), cleanup };
+    return { label: commit.slice(0, 7), pages: buildAll(tree, join(work, "build"), with3d), cleanup };
   } catch (error) { cleanup(); throw error; }
 }

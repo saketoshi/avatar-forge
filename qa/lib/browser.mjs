@@ -23,7 +23,7 @@ export const chromiumPath = () => process.env.QA_CHROMIUM || (existsSync("/opt/p
 export const launch = (args = []) => chromium.launch({ executablePath: chromiumPath(), args: ["--autoplay-policy=no-user-gesture-required", ...args] });
 
 /** Opens the page with every outside request refused and recorded. `frozen` puts time and chance under the test's control. */
-async function open(browser, { html, index }, { viewport = VIEWPORTS.desktop, frozen = false, reducedMotion = "no-preference" } = {}) {
+async function open(browser, { html, index, view }, { viewport = VIEWPORTS.desktop, frozen = false, reducedMotion = "no-preference" } = {}) {
   const context = await browser.newContext({ viewport: { width: viewport[0], height: viewport[1] }, reducedMotion, locale: "ja-JP" });
   const page = await context.newPage();
   const log = { errors: [], outside: [] };
@@ -42,6 +42,7 @@ async function open(browser, { html, index }, { viewport = VIEWPORTS.desktop, fr
   }
   await page.goto(pathToFileURL(html).href);
   await meet(page, index, frozen ? advanceUntilReply : waitReply);
+  if (view === "3d") await turn3d(page, frozen);
   return { context, page, log };
 }
 
@@ -244,6 +245,16 @@ async function face(browser, target, line, options, figure) {
     await runTo(page, FACE_AT);
     return await figure(page);
   } finally { await context.close(); }
+}
+
+async function turn3d(page, frozen) {
+  await page.click("#view-mode");
+  for (let i = 0; i < 600; i++) {
+    if (await page.evaluate(() => document.querySelector("#figure").dataset.view === "3d" && !document.querySelector("#view-mode").disabled)) return;
+    if (frozen) await page.clock.runFor(20);
+    await sleep(50);
+  }
+  throw new Error("3Dに切り替わりません");
 }
 
 /** Compares the avatar as people see it with the avatar alone, by hiding it and everything drawn around it in turn. */

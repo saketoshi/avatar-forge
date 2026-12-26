@@ -12,19 +12,20 @@ import { staticChecks } from "./lib/static.mjs";
 import { resolveTarget, voiceCache } from "./lib/targets.mjs";
 
 const USAGE = `使い方:
-  node run.mjs [--new <対象>] [--old <対象>] [--out <フォルダ>] [--only <キャラ>] [--quick]
+  node run.mjs [--new <対象>] [--old <対象>] [--out <フォルダ>] [--only <キャラ>] [--quick] [--3d]
                [--audio-new <フォルダ>] [--audio-old <フォルダ>] [--asr-model <ファイル>]
 
   対象はHTMLファイル、HTMLの入ったフォルダ、avatar-forgeのフォルダ、gitの版(ブランチ名やコミット)のどれか。
   --new を省くと、いま手元にあるコードを調べます。--old を省くと、比較なしで調べます。
   --asr-model は聞き取りに使う chibi-asr の .gguf です。省くと .cache の中を探し、なければ読み誤りは調べません。
+  --3d は3D表示も調べます(先に npm run setup:3d)。GPUのない環境では遅いので、3Dの速度は計りません。
   速度は先頭の1キャラだけで計ります。--quick は速度の計測とLighthouseを省きます。
 
 終了コード: 0 新しい問題なし / 1 新しい問題あり / 2 検査を動かせない`;
 
 const { values: opt } = parseArgs({ options: {
   new: { type: "string", default: resolve(import.meta.dirname, "..") }, old: { type: "string" }, out: { type: "string", default: "out/latest" }, only: { type: "string" },
-  quick: { type: "boolean" }, "audio-new": { type: "string" }, "audio-old": { type: "string" }, "asr-model": { type: "string" }, help: { type: "boolean", short: "h" },
+  quick: { type: "boolean" }, "3d": { type: "boolean" }, "audio-new": { type: "string" }, "audio-old": { type: "string" }, "asr-model": { type: "string" }, help: { type: "boolean", short: "h" },
 } });
 
 // chibi-asr's file under the name chibi-runtime 0.6.0 pins it by, where the build keeps the voice files too.
@@ -48,11 +49,11 @@ async function main() {
   const work = mkdtempSync(join(tmpdir(), "avatar-qa-"));
   const targets = [];
   try {
-    const now = resolveTarget(opt.new, join(work, "new")); targets.push(now);
-    const before = opt.old ? resolveTarget(opt.old, join(work, "old")) : null; if (before) targets.push(before);
+    const now = resolveTarget(opt.new, join(work, "new"), { with3d: opt["3d"] }); targets.push(now);
+    const before = opt.old ? resolveTarget(opt.old, join(work, "old"), { with3d: opt["3d"] }) : null; if (before) targets.push(before);
     // A single file against a single file is compared whatever the two are called.
     const pair = (page) => (before?.pages.length === 1 && now.pages.length === 1 ? before.pages[0] : before?.pages.find((p) => p.name === page.name)) ?? null;
-    const wanted = now.pages.filter((p) => !opt.only || p.name === opt.only);
+    const wanted = now.pages.filter((p) => !opt.only || p.name.replace(/-3D$/, "") === opt.only);
     if (!wanted.length) throw new Error("調べるキャラがありません");
 
     const sides = wanted.flatMap((page) => [{ page }, ...(pair(page) ? [{ page: pair(page) }] : [])]);
@@ -75,13 +76,17 @@ async function main() {
     const browser = await browserChecks.launch();
     try {
       const { behaviour, looks, accessibility, quiet, motion } = browserChecks;
-      await each(live.flatMap((s) => [
+      await each(live.flatMap((s) => (s.page.view === "3d" ? [
+        () => guard(s.result, "操作", () => behaviour(browser, s.page, s.shots)),
+        () => guard(s.result, "見た目", () => looks(browser, s.page, s.shots)),
+        () => guard(s.result, "動き", () => motion(browser, s.page)),
+      ] : [
         () => guard(s.result, "操作", () => behaviour(browser, s.page, s.shots)),
         () => guard(s.result, "見た目", () => looks(browser, s.page, s.shots)),
         () => guard(s.result, "アクセシビリティ", () => accessibility(browser, s.page)),
         () => guard(s.result, "外部通信", () => quiet(browser, s.page)),
         () => guard(s.result, "動き", () => motion(browser, s.page)),
-      ]), Math.max(2, Math.min(4, availableParallelism())));
+      ])), Math.max(2, Math.min(4, availableParallelism())));
       say("声を録って確認中");
       const record = (s) => guard(s.result, "声", async () => {
         const folder = join(work, `voice${live.indexOf(s)}`);
@@ -92,7 +97,7 @@ async function main() {
         return timed.includes(s) && !opt.quick ? { ...r, voice_ready_ms, voice_first_ms } : r;
       });
       await each(timed.map((s) => () => record(s)), 1);
-      await each(live.filter((s) => !timed.includes(s)).map((s) => () => record(s)), 4);
+      await each(live.filter((s) => !timed.includes(s) && s.page.view !== "3d").map((s) => () => record(s)), 4);
       await each(live.filter((s) => s.recordings).map((s) => () => guard(s.result, "声の検査", () => audioChecks(s.recordings, asrModel))), 4);
     } finally { await browser.close(); }
 
