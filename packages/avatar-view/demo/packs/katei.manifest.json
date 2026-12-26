@@ -4,7 +4,16 @@
   "roles": {
     "base": "/mnt/project-files/tool-research/anime-style/B_立ち姿_基準.png",
     "cutout": "/tmp/gen/katei/cut.png",
-    "eyes_closed": "/tmp/gen/katei/closed.png"
+    "eyes_closed": "/mnt/project-files/tool-research/anime-style/B_立ち姿_目閉じ.png",
+    "mouth_aa": "/mnt/project-files/tool-research/anime-style/B_立ち姿_口_あ.png",
+    "mouth_ih": "/mnt/project-files/tool-research/anime-style/B_立ち姿_口_い.png",
+    "mouth_ou": "/mnt/project-files/tool-research/anime-style/B_立ち姿_口_う.png",
+    "mouth_ee": "/mnt/project-files/tool-research/anime-style/B_立ち姿_口_え.png",
+    "mouth_oh": "/mnt/project-files/tool-research/anime-style/B_立ち姿_口_お.png",
+    "expr_happy": "/mnt/project-files/tool-research/anime-style/B_立ち姿_喜び.png",
+    "expr_sad": "/mnt/project-files/tool-research/anime-style/B_立ち姿_悲しみ.png",
+    "expr_angry": "/mnt/project-files/tool-research/anime-style/B_立ち姿_怒り.png",
+    "expr_surprised": "/mnt/project-files/tool-research/anime-style/B_立ち姿_驚き.png"
   },
   "meta": {
     "model": "FLUX.2 klein 4B (Apache-2.0), images by the tool research thread",

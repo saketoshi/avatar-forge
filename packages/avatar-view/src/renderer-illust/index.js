@@ -259,7 +259,7 @@ export async function createRenderer(container, options = {}) {
     const yaw = clamp(h.yaw + b.yaw * 0.5, -0.7, 0.7), pitch = clamp(h.pitch + b.lean * 0.3, -0.6, 0.6);
     const hs = bs * (1 + b.lean * 0.03);
     setAffine(Mh, pivotX, pivotY, h.roll + bRoll, hs * (1 - (DEPTH ? 0.08 : 0.22) * (1 - Math.cos(yaw))), hs * (1 - 0.1 * (1 - Math.cos(pitch * 1.5))),
-      npx + Math.sin(yaw) * faceD * (DEPTH ? 0.26 : 0.52), npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
+      npx + Math.sin(yaw) * faceD * (DEPTH ? 0.3 : 0.52), npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
 
     // body block
     useM(Mb);
@@ -280,16 +280,23 @@ export async function createRenderer(container, options = {}) {
     if (DEPTH) {
       // Pseudo depth: the head is drawn in narrow columns. Columns near the middle of the head slide further sideways than
       // the ones at its edges (as the front of a ball does when it turns), and the outermost columns (side hair, buns) follow a spring.
-      const hc = headRect.x + headRect.w / 2, hw = headRect.w / 2, amp = Math.sin(yaw) * faceD * 0.42;
+      const hc = headRect.x + headRect.w / 2, hw = headRect.w / 2, amp = Math.sin(yaw) * faceD * 0.62;
       // spring target: the sides stay behind when the head moves
       const hx = Mh[4], hy = Mh[5];
       if (lagInit) { lagVX += ((hx - lagPX) * -0.9 - lagX) * 0.16 - lagVX * 0.22; lagVY += ((hy - lagPY) * -0.9 - lagY) * 0.16 - lagVY * 0.22; lagX = clamp(lagX + lagVX, -9, 9); lagY = clamp(lagY + lagVY, -9, 9); }
       lagPX = hx; lagPY = hy; lagInit = true;
-      const f = (x) => { const u = clamp((x - hc) / hw, -1, 1), e = smooth(0.62, 1, Math.abs(u)); return [x + amp * (1 - u * u) + lagX * e, lagY * e + Math.sin(pitch) * faceD * 0.1 * (1 - u * u)]; };
-      const COL = 6, h1 = bandTop + 1.5;
+      const f = (x, k) => { const u = clamp((x - hc) / hw, -1, 1), e = smooth(0.62, 1, Math.abs(u)); return [x + (amp * (1 - u * u) + lagX * e) * k, (lagY * e + Math.sin(pitch) * faceD * 0.1 * (1 - u * u)) * k]; };
+      // the shift fades out over the lowest part of the head block so that it meets the neck and shoulders without a step
+      const COL = 6, h1 = bandTop + 1.5, FADE = Math.min(56, bandTop * 0.3), yF = bandTop - FADE, ROW = 7;
       for (let x0 = 0; x0 < PW; x0 += COL) {
-        const x1 = Math.min(PW, x0 + COL), a = f(x0), b2 = f(x1);
-        ctx.drawImage(shown, x0, 0, x1 - x0, h1, a[0], (a[1] + b2[1]) / 2, b2[0] - a[0] + 0.6, h1);
+        const x1 = Math.min(PW, x0 + COL);
+        const a = f(x0, 1), b2 = f(x1, 1);
+        ctx.drawImage(shown, x0, 0, x1 - x0, yF + 1, a[0], (a[1] + b2[1]) / 2, b2[0] - a[0] + 0.6, yF + 1);
+        for (let y0 = yF; y0 < h1; y0 += ROW) {
+          const y1 = Math.min(h1, y0 + ROW), k = 1 - smooth(yF, bandTop, (y0 + y1) / 2);
+          const c = f(x0, k), d = f(x1, k);
+          ctx.drawImage(shown, x0, y0, x1 - x0, y1 - y0, c[0], y0 + (c[1] + d[1]) / 2, d[0] - c[0] + 0.6, y1 - y0 + 1);
+        }
       }
     } else
     ctx.drawImage(shown, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);

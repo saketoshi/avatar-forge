@@ -2,7 +2,7 @@
 # Rebuilds the family-manga pack from whatever variants exist; uses a hand-made closed-eye image until the real one arrives.
 A=/mnt/project-files/tool-research/anime-style/; T=/tmp/gen/katei; mkdir -p $T
 cd /home/user/avatar-forge/packages/avatar-view
-[ -f $T/cut.png ] || python3 -I /tmp/gen/cut.py "${A}B_立ち姿_基準.png" $T/cut.png $T/cut_check.jpg | tail -1
+cp "${A}B_立ち姿_基準_透過.png" $T/cut.png
 EC="${A}B_立ち姿_目閉じ.png"; [ -f "$EC" ] || EC=$T/closed.png
 python3 - "$EC" <<'PY'
 import json,sys,os
