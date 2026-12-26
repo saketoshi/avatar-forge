@@ -29,7 +29,7 @@ const FACE_PARTS = {
   happy: { BRW_Joy: 1, EYE_Joy: 1, MTH_Joy: 1 },
   relaxed: { BRW_Fun: 1, EYE_Joy: 0.2, MTH_Fun: 1 },
   sad: { BRW_Sorrow: 1, EYE_Sorrow: 0.75, MTH_Sorrow: 0.35, MTH_Down: 0.65 },
-  angry: { BRW_Angry: 1, EYE_Angry: 1, MTH_Down: 0.85, MTH_Angry: 0.1 },
+  angry: { BRW_Angry: 1.7, EYE_Angry: 1.1, MTH_Down: 0.9, MTH_Angry: 0.22 },
   surprised: { BRW_Surprised: 1, EYE_Surprised: 1, MTH_Surprised: 0.85 },
   worried: { BRW_Sorrow: 0.85, EYE_Surprised: 0.3, MTH_Down: 0.5, MTH_Sorrow: 0.15 },
 };
@@ -251,9 +251,9 @@ export async function createVrmAvatarView(container, options = {}) {
   };
   // the camera eases back while an arm gesture plays, so the hand stays in the picture
   const aim = () => {
-    const y = shotY - 0.05 * pull;
-    camera.position.set(0, y + 0.02, shotDistance * (1 + 0.3 * pull));
-    camera.lookAt(0, y, 0);
+    const y = shotY - 0.05 * pull, x = -0.07 * pull; // towards the avatar's right hand, the one that gestures
+    camera.position.set(x, y + 0.02, shotDistance * (1 + 0.38 * pull));
+    camera.lookAt(x, y, 0);
   };
   const resizeObserver = new ResizeObserver(() => { frame(); if (manualClock) draw(); });
   resizeObserver.observe(container);
@@ -394,7 +394,7 @@ export async function createVrmAvatarView(container, options = {}) {
 
     // emotions show in the whole upper body, not only the face
     const { happy, sad, angry, surprised, worried } = emotion;
-    add("head", 0.06 * sad - 0.07 * surprised - 0.03 * happy + 0.06 * angry + 0.02 * worried, 0, 0.08 * sad + 0.07 * worried + 0.05 * happy * Math.sin(t * 1.9));
+    add("head", 0.06 * sad - 0.07 * surprised - 0.03 * happy + 0.1 * angry + 0.02 * worried, 0, 0.08 * sad + 0.07 * worried + 0.05 * happy * Math.sin(t * 1.9));
     add("neck", 0.03 * sad + 0.03 * angry, 0, 0.03 * sad + 0.02 * worried);
     add("spine", 0.03 * sad - 0.04 * surprised + 0.04 * angry + 0.02 * worried, 0, 0);
     add("chest", 0.03 * sad - 0.03 * surprised - 0.02 * happy, 0, 0);
@@ -430,12 +430,17 @@ export async function createVrmAvatarView(container, options = {}) {
     // the feeling's mouth gives way while the mouth is talking; brows and eyes keep it
     const giveWay = 1 - 0.7 * clamp(talking * 1.5);
     let eyesClosed = 0;
+    // a reserved character shows the same feeling with a smaller face, and smiles with the mouth closed
+    const show = clamp(motion.expressiveness, 0.3, 1), openSmile = clamp((show - 0.6) / 0.35);
     if (fineFace) {
       const totals = Object.fromEntries(partNames.map((name) => [name, 0]));
       for (const name of EMOTIONS) {
-        for (const [part, weight] of Object.entries(FACE_PARTS[name])) if (part in totals) totals[part] += weight * emotion[name] * (part.startsWith("MTH") ? giveWay : 1);
+        const amount = emotion[name] * (name === "angry" || name === "sad" ? 0.5 + 0.5 * show : show);
+        for (const [part, weight] of Object.entries(FACE_PARTS[name])) if (part in totals) totals[part] += weight * amount * (part.startsWith("MTH") ? giveWay : 1);
       }
-      for (const name of partNames) for (const [mesh, index] of faceParts.get(name)) mesh.morphTargetInfluences[index] = clamp(totals[name]);
+      if ("MTH_Joy" in totals && "MTH_Fun" in totals) { const joy = totals.MTH_Joy; totals.MTH_Joy = joy * openSmile; totals.MTH_Fun += joy * (1 - openSmile); }
+      // brows may go past the sculpted shape; anger needs it to read at a glance
+      for (const name of partNames) for (const [mesh, index] of faceParts.get(name)) mesh.morphTargetInfluences[index] = clamp(totals[name], 0, name.startsWith("BRW") ? 1.7 : 1.1);
       eyesClosed = clamp(totals.EYE_Joy ?? 0) * 0.95;
       lids = 0;
     } else {
@@ -443,7 +448,7 @@ export async function createVrmAvatarView(container, options = {}) {
       for (const [name, mix] of Object.entries(PRESET_MIX)) for (const [to, weight] of Object.entries(mix)) presets[to] += weight * emotion[name];
       for (const name of EMOTIONS) {
         const target = expressionName(name);
-        if (target) expressions.setValue(target, clamp(presets[name]) * (0.45 + 0.55 * giveWay));
+        if (target) expressions.setValue(target, clamp(presets[name]) * (0.45 + 0.55 * giveWay) * show);
       }
       eyesClosed = presets.happy * 0.9 + presets.relaxed * 0.4;
       lids = clamp(0.12 * presets.sad + 0.18 * presets.angry);
