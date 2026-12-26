@@ -1,0 +1,19 @@
+{
+  "name": "kansai-clerk",
+  "dir": "/mnt/project-files/tool-research/2d/",
+  "roles": {
+    "base": "店員_立ち絵_FLUX2klein.png",
+    "cutout": "店員_背景透過.png",
+    "eyes_closed": "店員_目閉じ.png",
+    "mouth_closed": "店員_口閉じ.png",
+    "mouth_aa": "店員_口_あ.png",
+    "mouth_ih": "店員_口_い.png",
+    "mouth_ou": "店員_口_う.png",
+    "mouth_ee": "店員_口_え.png",
+    "mouth_oh": "店員_口_お.png",
+    "expr_sad": "店員_悲しみ.png",
+    "expr_surprised": "店員_驚き.png",
+    "expr_happy": "店員_喜び.png"
+  },
+  "meta": { "model": "FLUX.2 klein", "license": "Apache-2.0 (model); generated images" }
+}

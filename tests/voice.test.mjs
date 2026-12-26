@@ -43,20 +43,20 @@ test("the personality moves the delivery, and says which facets did", () => {
   assert.ok(lively.speed > quiet.speed && lively.delivery.range > quiet.delivery.range && lively.delivery.pause < quiet.delivery.pause);
   assert.notEqual(lively.voice_id, quiet.voice_id);
   assert.ok(lively.basis_facet_ids.includes("E4"));
-  const unknown = buildVoice({ facets: [] }, { voice_id: "mio" });
+  const unknown = buildVoice({ facets: [] }, { voice_id: "haru" });
   assert.deepEqual([unknown.speed, unknown.delivery.range, unknown.basis_facet_ids], [1, 1, []]);
 });
 
 test("every emotion is spoken, and sounds different from the others", () => {
-  const voice = buildVoice(profile("worrying-helper"), { voice_id: "mio" });
+  const voice = buildVoice(profile("worrying-helper"), { voice_id: "haru" });
   const lengths = EMOTION_NAMES.map((emotion) => whole(engine, "今日はここまでにしておきますね。", voice, { emotion, intensity: 1 }).audio.length);
   assert.ok(lengths[EMOTION_NAMES.indexOf("sad")] > lengths[0] && lengths[EMOTION_NAMES.indexOf("angry")] < lengths[0]);
   assert.deepEqual(delivery(voice, "happy", 0), delivery(voice, "neutral"));
 });
 
 test("the mouth follows the words and closes at the end and for m, b and p", () => {
-  const { parts, how } = engine.plan("ママ。", { voice_id: "mio" });
-  const { mouth, audio, sampleRate } = engine.sentence(parts[0], { voice_id: "mio" }, how);
+  const { parts, how } = engine.plan("ママ。", { voice_id: "haru" });
+  const { mouth, audio, sampleRate } = engine.sentence(parts[0], { voice_id: "haru" }, how);
   const opening = Array.from({ length: 200 }, (_, i) => mouthAt(mouth, (i / 200) * audio.length / sampleRate).aa);
   const turns = opening.filter((v, i) => i && v > 0.5 !== opening[i - 1] > 0.5).length;
   assert.equal(turns, 4);

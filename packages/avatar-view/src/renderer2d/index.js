@@ -11,8 +11,12 @@ const EXPRESSIONS = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
 const VISEMES = ['aa', 'ih', 'ou', 'ee', 'oh'];
 
 // Design-space box that must always be visible (head centre = origin).
-const VIEW_W = 500, VIEW_TOP = -182, VIEW_H = 556;
+// Default framing is a bust-up: head + shoulders + upper chest. When an arm is raised the view eases out
+// just enough to keep the hand in frame (camera only; no pose values are changed).
+const CLOSE_HALF_W = 178, CLOSE_TOP = -184, CLOSE_BOTTOM = 286, HAND_PAD_X = 62, HAND_PAD_Y = 80;
 const NECK_PIVOT = 86, BODY_PIVOT = 440;
+// the head is drawn a little smaller than its design size and lifted, for a more natural bust proportion (longer neck)
+const HEAD_SCALE = 0.9, HEAD_LIFT = 13;
 
 const num = (v, d = 0) => (typeof v === 'number' && v === v ? v : d);
 const c01 = (v) => clamp(num(v), 0, 1);
@@ -94,9 +98,48 @@ export async function createRenderer(container, options = {}) {
 
   const pose = blankPose();
   const hairSpring = makeSpring(52, 6.2, 26), lightSpring = makeSpring(120, 7.5, 30);
+  const sturdy = A.build === 'sturdy', slim = A.build === 'slim', masc = A.presentation === 'masculine';
+  // body width factor, head scale factor and neck width factor per build / presentation (all 1 for the default look)
+  const BW = (sturdy ? 1.17 : slim ? 0.94 : 1) * (masc ? 1.05 : 1);
+  const HK = sturdy ? 0.93 : slim ? 1.02 : 1;
+  const NK = (sturdy ? 1.3 : slim ? 0.94 : 1) * (masc ? 1.14 : 1);
   const S = { pose, lagHair: hairSpring.lag, lagLight: lightSpring.lag, headRoll: 0 };
   let W = 0, Hh = 0, dpr = 1, base = [1, 0, 0, 1, 0, 0];
   let disposed = false, drawn = false;
+  // camera box in design units: extents to screen-left / screen-right of the head centre, and the top edge
+  const cam = { l: CLOSE_HALF_W, r: CLOSE_HALF_W, top: CLOSE_TOP, ready: false };
+  const probe = { raise: 0, front: 0, bend: 0, swing: 0 };
+
+  function setBase() {
+    const s = Math.min(W / (cam.l + cam.r), Hh / (CLOSE_BOTTOM - cam.top));
+    const spare = Hh / s - (CLOSE_BOTTOM - cam.top);
+    base = [s, 0, 0, s, W / 2 - ((cam.r - cam.l) / 2) * s, (-cam.top + spare * 0.3) * s];
+  }
+
+  /** Eases the camera box towards what the current arm pose needs (zooms out / shifts a little for raised hands). */
+  function updateCamera(dt) {
+    let l = CLOSE_HALF_W, r = CLOSE_HALF_W, top = CLOSE_TOP;
+    for (const side of [-1, 1]) {
+      const a = side > 0 ? pose.armL : pose.armR;
+      const act = clamp((Math.max(a.raise, a.front) - 0.06) / 0.14, 0, 1);
+      if (act <= 0) continue;
+      // outward swing extreme, so the view does not pump while waving
+      probe.raise = a.raise; probe.front = a.front; probe.bend = a.bend; probe.swing = side;
+      const k = solveArm(side, probe);
+      const kx = Math.max(k.wx * BW * side + HAND_PAD_X, k.ex * BW * side + 30), ky = Math.min(k.wy - HAND_PAD_Y, k.ey - 30) - Math.abs(pose.body.bounce) * 11;
+      const need = CLOSE_HALF_W + Math.max(0, kx - CLOSE_HALF_W) * act;
+      if (side > 0) r = need; else l = need;
+      top = Math.min(top, CLOSE_TOP + Math.min(0, ky - CLOSE_TOP) * act);
+    }
+    // a one-sided gesture may crop a little of the opposite shoulder instead of zooming out further
+    if (r > CLOSE_HALF_W && l === CLOSE_HALF_W) l -= Math.min(26, (r - CLOSE_HALF_W) * 0.4);
+    else if (l > CLOSE_HALF_W && r === CLOSE_HALF_W) r -= Math.min(26, (l - CLOSE_HALF_W) * 0.4);
+    // never shrink the character much: on narrow screens a raised hand may leave the frame instead
+    l = Math.min(l, CLOSE_HALF_W * 1.28); r = Math.min(r, CLOSE_HALF_W * 1.28); top = Math.max(top, CLOSE_TOP - 70);
+    const f = cam.ready && dt > 0 ? 1 - Math.exp(-Math.min(dt, 0.1) / 0.16) : 1;
+    cam.l += (l - cam.l) * f; cam.r += (r - cam.r) * f; cam.top += (top - cam.top) * f; cam.ready = true;
+    setBase();
+  }
 
   function resize() {
     if (disposed) return;
@@ -107,10 +150,11 @@ export async function createRenderer(container, options = {}) {
     if (cw * ch * r * r > maxPx) r = Math.sqrt(maxPx / (cw * ch));
     dpr = r; W = Math.max(1, Math.round(cw * r)); Hh = Math.max(1, Math.round(ch * r));
     canvas.width = W; canvas.height = Hh;
-    const s = Math.min(W / VIEW_W, Hh / VIEW_H);
-    const spare = Hh - VIEW_H * s;
-    const ox = W / 2, oy = -VIEW_TOP * s + spare * 0.42;
-    base = [s, 0, 0, s, ox, oy];
+    // the background is painted once for the resting (bust-up) frame
+    const keep = [cam.l, cam.r, cam.top];
+    cam.l = cam.r = CLOSE_HALF_W; cam.top = CLOSE_TOP; setBase();
+    const s = base[0], ox = base[4], oy = base[5];
+    cam.l = keep[0]; cam.r = keep[1]; cam.top = keep[2]; setBase();
     if (bgCanvas) {
       bgCanvas.width = W; bgCanvas.height = Hh;
       paintBackground(bgCanvas, A.background, W, Hh, { cx: ox, cy: oy, s });
@@ -127,15 +171,15 @@ export async function createRenderer(container, options = {}) {
 
     // ---- rig
     const lean = p.body.lean;
-    const Bm = matMul(matMul(matMul(matT(0, -p.body.bounce * 11 + BODY_PIVOT), matR(p.body.roll)), matS(1, 1 - 0.13 * lean)), matT(0, -BODY_PIVOT));
+    const Bm = matMul(matMul(matMul(matT(0, -p.body.bounce * 11 + BODY_PIVOT), matR(p.body.roll)), matS(BW, 1 - 0.13 * lean)), matT(0, -BODY_PIVOT));
     const yaw = clamp(p.head.yaw + p.body.yaw * 0.6, -0.62, 0.62);
     const pitch = clamp(p.head.pitch + lean * 0.35, -0.55, 0.55);
     const roll = p.head.roll + p.body.roll;
     setHeadProjection(yaw, pitch);
     setBodyProjection(p.body.yaw, p.breath);
     const sy = Math.sin(yaw), sbY = Math.sin(p.body.yaw);
-    const hp = matApply(Bm, sbY * 10, NECK_PIVOT - p.breath * 1.6);
-    const hs = 1 + 0.12 * lean;
+    const hp = matApply(Bm, sbY * 10 / BW, NECK_PIVOT - HEAD_LIFT - p.breath * 1.6);
+    const hs = (1 + 0.12 * lean) * HEAD_SCALE * HK;
     const Hm = matMul(matMul(matMul(matT(hp[0], hp[1]), matR(roll)), matS(hs, hs)), matT(0, -NECK_PIVOT));
     S.headRoll = roll;
 
@@ -144,8 +188,9 @@ export async function createRenderer(container, options = {}) {
     use(Bm); drawBodyBack(ctx, Bd);
     drawTorsoBase(ctx, Bd, S);
     use([1, 0, 0, 1, 0, 0]);
-    const nb0 = matApply(Bm, -27 + sbY * 12, 138), nb1 = matApply(Bm, 27 + sbY * 12, 138);
-    const nh0 = matApply(Hm, -23 - sy * 5, 82), nh1 = matApply(Hm, 23 - sy * 5, 82);
+    const nw = NK / BW;
+    const nb0 = matApply(Bm, -27 * nw + sbY * 12 / BW, 138), nb1 = matApply(Bm, 27 * nw + sbY * 12 / BW, 138);
+    const nh0 = matApply(Hm, -23 * NK - sy * 5, 82), nh1 = matApply(Hm, 23 * NK - sy * 5, 82);
     const chin = matApply(Hm, sy * 40, 100);
     drawNeck(ctx, Bd, [nb0[0], nb0[1], nb1[0], nb1[1]], [nh0[0], nh0[1], nh1[0], nh1[1]], chin);
     use(Bm); drawTorsoDetail(ctx, Bd, S);
@@ -168,6 +213,7 @@ export async function createRenderer(container, options = {}) {
     const tx = Math.sin(pose.head.yaw + pose.body.yaw * 0.6) * 55 + (pose.head.roll + pose.body.roll) * 90 + Math.sin(pose.body.yaw) * 20;
     const ty = -pose.body.bounce * 11 + pose.head.pitch * 30 + pose.body.lean * 40;
     if (d > 0 || !hairSpring.ready) { hairSpring.step(tx, ty, d); lightSpring.step(tx, ty, d); }
+    updateCamera(d);
     draw();
   }
 

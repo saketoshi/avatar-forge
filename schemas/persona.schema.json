@@ -432,6 +432,21 @@
         "pending_items"
       ],
       "additionalProperties": false
+    },
+    "request": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "speech_notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 6
     }
   },
   "required": [
@@ -449,7 +464,9 @@
     "boundaries",
     "source_scope",
     "limitations",
-    "consent"
+    "consent",
+    "request",
+    "speech_notes"
   ],
   "additionalProperties": false
 }

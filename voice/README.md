@@ -19,6 +19,10 @@ const sound = await voice.speak("ほな、また来てな!", { expression: "happ
 await sound?.done;                                          // null when it was stopped before it was heard
 ```
 
+Lines that never change can be spoken beforehand by a better, slower engine in the same voice
+(`tools/record-lines.py` → `lines/<voice>.json`); `speak` plays those and makes every other text on the spot. `{live: true}`
+always makes it.
+
 `speak` stops what is being said; `{queue: true}` waits for it instead. `voice.as(other)` changes the character.
 
 ```

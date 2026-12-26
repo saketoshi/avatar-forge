@@ -1,9 +1,10 @@
 // Public entry: createAvatarView(container, options) -> view
-import { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES } from './core/controller.js';
+import { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES, DEFAULT_MOTION, motionFromPersonality } from './core/controller.js';
 import { adaptAppearance } from './core/adapt.js';
 import { createRenderer as create2d } from './renderer2d/index.js';
+import { createRenderer as createIllust } from './renderer-illust/index.js';
 
-export { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES, adaptAppearance };
+export { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES, DEFAULT_MOTION, motionFromPersonality, adaptAppearance };
 export { normalizeAppearance, APPEARANCE_OPTIONS, DEFAULT_APPEARANCE } from './core/appearance.js';
 export { neutralPose } from './core/pose.js';
 export { textToUnits } from './core/lipsync.js';
@@ -14,17 +15,20 @@ export { textToUnits } from './core/lipsync.js';
  * @param {object} [options.appearance] avatar-forge appearance.json (with `style`) or this package's own shape
  * @param {string} [options.name]
  * @param {(container: HTMLElement, o: object) => Promise<object>} [options.createRenderer] another renderer with the same contract (e.g. VRM)
+ * @param {object} [options.pack] illustration pack (tools/build_illust_pack.py); when given, the generated illustration is animated instead of the procedural drawing
  * @param {boolean} [options.transparent] no background
  * @param {boolean} [options.followPointer] eyes follow the pointer (default true)
  * @param {boolean} [options.autoStart] run the frame loop (default true); false = call view.step(dt) yourself
+ * @param {object} [options.motion] motion profile (see DEFAULT_MOTION), or
+ * @param {Array} [options.personality] personality-insight `domains`; converted with motionFromPersonality
  * @param {number} [options.seed] fixes the random timing (tests)
  */
 export async function createAvatarView(container, options = {}) {
   const appearance = adaptAppearance(options.appearance, options.name);
   const reduced = options.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const controller = new AvatarController({ seed: options.seed, reducedMotion: reduced, thinkingPose: options.thinkingPose });
-  const make = options.createRenderer || create2d;
-  const renderer = await make(container, { appearance, transparent: !!options.transparent, pixelRatio: options.pixelRatio, vrmUrl: options.vrmUrl });
+  const controller = new AvatarController({ seed: options.seed, reducedMotion: reduced, thinkingPose: options.thinkingPose, motion: options.motion || (options.personality ? motionFromPersonality(options.personality) : undefined) });
+  const make = options.createRenderer || (options.pack ? createIllust : create2d);
+  const renderer = await make(container, { appearance, transparent: !!options.transparent, pixelRatio: options.pixelRatio, vrmUrl: options.vrmUrl, pack: options.pack });
 
   let raf = 0;
   let last = 0;
@@ -80,6 +84,7 @@ export async function createAvatarView(container, options = {}) {
     speak: (req) => controller.speak(req),
     stopSpeaking: () => controller.stopSpeaking(),
     setViseme: (v) => controller.setViseme(v),
+    setMotionProfile: (m) => controller.setMotionProfile(m),
     lookAt: (x, y, hold) => controller.lookAt(x, y, hold),
     wink: (side) => controller.wink(side),
     step,

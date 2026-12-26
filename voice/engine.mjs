@@ -35,9 +35,14 @@ export function mouthShapes(symbols, frames, frameSeconds) {
   return out;
 }
 
-/** Longer or shorter pauses, and a last ン or vowel long enough to be heard (〜やねん。). */
-function timing({ symbols, frames }, pause) {
-  const out = frames.map((n, i) => (symbols[i] === "_" ? Math.round(n * pause) : n));
+/** Longer or shorter pauses, longer still for … (、、 in `sentence`), and a last ン or vowel long enough to be heard (〜やねん。). */
+function timing({ sentence, symbols, frames }, pause) {
+  const commas = sentence.match(/、+/g) ?? [], breaks = symbols.flatMap((s, i) => (s === "_" ? [i] : []));
+  const out = frames.map((n, i) => {
+    if (symbols[i] !== "_") return n;
+    const hesitates = commas.length >= breaks.length - 1 && commas[breaks.indexOf(i)]?.length > 1;
+    return Math.round((hesitates ? Math.max(n * 1.6, 30) : n) * pause);
+  });
   let last = symbols.length - 1;
   while (last > 0 && !/^[a-zA-Z]+$/.test(symbols[last])) last -= 1;
   if (symbols[last] === "N") out[last] = Math.max(out[last], 12);
@@ -84,7 +89,7 @@ export class VoiceEngine {
       const symbols = utterance.ids.map((id) => speaker.symbols[id]);
       let frames;
       const chunk = speaker.synthesizer.synthesize(Uint32Array.from(utterance.ids), Uint32Array.from(utterance.stress), index, how.speed, how.pitch, how.range, 0,
-        new Float32Array(0), new Float32Array(0), (chosen) => (frames = Uint32Array.from(timing({ symbols, frames: Array.from(chosen) }, how.pause))));
+        new Float32Array(0), new Float32Array(0), (chosen) => (frames = Uint32Array.from(timing({ sentence: utterance.sentence, symbols, frames: Array.from(chosen) }, how.pause))));
       const from = samples / speaker.sampleRate;
       for (const [t, shape, open] of mouthShapes(symbols, frames, speaker.frameMs / 1000)) mouth.push([from + t, shape, open]);
       chunks.push(chunk);

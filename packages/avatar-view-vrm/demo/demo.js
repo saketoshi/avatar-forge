@@ -29,6 +29,41 @@ async function show(id) {
   window.avatarReady = true;
 }
 
+// ?compare: the three characters side by side, saying the same line, to see how personality changes the movement
+if (params.has("compare")) {
+  document.body.classList.add("afv3-compare");
+  const row = document.createElement("div");
+  row.className = "afv3-row3";
+  $("#afv3-stage").replaceWith(row);
+  const views = [];
+  window.avatarViews = views;
+  const made = Object.values(CHARACTERS).map(async (character) => {
+    const cell = document.createElement("figure");
+    const stage = document.createElement("div");
+    stage.className = "afv3-stage3";
+    const m = character.motion;
+    cell.append(stage, Object.assign(document.createElement("figcaption"), { textContent: `${character.name}　動きの大きさ ${m.energy} / 速さ ${m.tempo} / 手ぶり ${m.talk} / 視線を落とす ${m.gazeDown}` }));
+    row.append(cell);
+    views.push(await createVrmAvatarView(stage, { appearance: character.appearance, name: character.name, vrmData: MODELS[character.model], manualClock: manual, motion: character.motion, animations: MOTIONS }));
+  });
+  const all = (act) => () => views.forEach(act);
+  for (const button of document.querySelectorAll("[data-expression]")) button.onclick = all((v) => v.setExpression(button.dataset.expression, 1));
+  for (const button of document.querySelectorAll("[data-gesture]")) button.onclick = all((v) => v.playGesture(button.dataset.gesture));
+  for (const button of document.querySelectorAll("[data-state]")) button.onclick = all((v) => v.setState(button.dataset.state));
+  $("#afv3-character").parentElement.hidden = true;
+  window.speakAll = (text = $("#afv3-text").value || "こんにちは。今日はいい天気ですね、どこかへ出かけましたか?") => {
+    const durationMs = Math.max(600, text.length * 110);
+    views.forEach((v) => { v.setState("speaking"); v.speak({ text, durationMs }); });
+    setTimeout(all((v) => v.setState("idle")), durationMs);
+    return durationMs;
+  };
+  $("#afv3-speak").onclick = () => window.speakAll();
+  await Promise.all(made);
+  $("#afv3-status").textContent = "3体が同じ台詞を同時に話します。「話す」を押してください。";
+  window.avatarReady = true;
+  await new Promise(() => {});
+}
+
 const select = $("#afv3-character");
 for (const [id, c] of Object.entries(CHARACTERS)) select.add(new Option(c.name, id));
 select.value = params.get("character") ?? Object.keys(CHARACTERS)[0];

@@ -5,8 +5,8 @@ python3 build-dictionary.py <open_jtalk/src/mecab-naist-jdic> <出力.bin.gz>   
 """
 import csv, gzip, json, pathlib, shutil, struct, subprocess, sys, tempfile
 
-LIMIT = {  # 固有名詞の生起コストの上限。これより大きい語は、ふだんの会話ではまず出ない
-    ("名詞", "固有名詞", "地域"): 7600, ("名詞", "固有名詞", "人名"): 7300, ("名詞", "固有名詞", "一般"): 7000,
+LIMIT = {  # 固有名詞の生起コストの上限。これより大きい語は、ふだんの会話ではまず出ない。地名は駅や町の名前なので多めに残す
+    ("名詞", "固有名詞", "地域"): 9999, ("名詞", "固有名詞", "人名"): 8400, ("名詞", "固有名詞", "一般"): 7000,
     ("名詞", "固有名詞", "組織"): 6500,
 }
 OLD = ("文語", "四段", "上二", "下二", "ラ変")
@@ -14,7 +14,7 @@ OLD = ("文語", "四段", "上二", "下二", "ラ変")
 
 def keep(row):
     pos, ctype, cform = tuple(row[4:7]), row[8], row[9]
-    if any(o in ctype for o in OLD) or cform.startswith("文語") or cform in ("ガル接続", "体言接続特殊２", "現代基本形"):
+    if any(o in ctype for o in OLD) or cform.startswith("文語") or cform in ("体言接続特殊２", "現代基本形"):
         return False
     if pos == ("名詞", "一般", "*") and len(row[0]) >= 4 and int(row[3]) > 5200:
         return False    # 長い複合語は、短い語に分けても同じ読みになることが多い
@@ -33,16 +33,18 @@ def main(source, target, everything=None):
             context["POS:助詞接続"] = (row[1], row[2])
         if everything or keep(row):
             kept.append(row)
-    ours = []
+    ours, replaced = [], set()
     for line in open(pathlib.Path(__file__).with_name("words.csv"), encoding="utf-8"):
         if line.startswith("#") or not line.strip():
             continue
         s, ids, cost, *rest = line.strip().split(",")
+        added = s.startswith("+")     # 辞書にある同じ表記の語を残して足す
+        s = s.lstrip("+")
+        replaced |= set() if added else {s}
         left, right = context.get(ids, (ids, ids))
         pos, p1, p2, ctype, cform, orig, read, pron, acc, chain = rest
         ours.append([s, left, right, cost, pos, p1, p2, "*", ctype, cform, orig, read, pron, acc, chain])
-    mine = {r[0] for r in ours}
-    kept = [r[:15] for r in kept if r[0] not in mine] + ours
+    kept = [r[:15] for r in kept if r[0] not in replaced] + ours
     with tempfile.TemporaryDirectory() as tmp:
         work, out = pathlib.Path(tmp, "work"), pathlib.Path(tmp, "out")
         work.mkdir(), out.mkdir()

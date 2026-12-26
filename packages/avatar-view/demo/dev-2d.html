@@ -15,7 +15,10 @@
 // Private test page for the 2D renderer: renders on demand so scripts can set a pose and take a screenshot.
 import { createRenderer } from '../src/renderer2d/index.js';
 import { neutralPose } from '../src/core/pose.js';
-import { normalizeAppearance } from '../src/core/appearance.js';
+import { adaptAppearance } from '../src/core/adapt.js';
+import { PRESETS } from './presets.js';
+const normalizeAppearance = (a) => adaptAppearance(a);
+window.__presets = PRESETS;
 
 const stage = document.getElementById('stage');
 const q = new URLSearchParams(location.search);
