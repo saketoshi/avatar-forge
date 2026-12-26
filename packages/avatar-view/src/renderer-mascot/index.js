@@ -357,7 +357,8 @@ export async function createRenderer(container, options = {}) {
     const sur = e.surprised * (1 - cl);
     const curve = (hp * -1 + rl * 0.8) * (1 - blink * 0.7) ;
     const gx = p.gazeX * 3.2 * (1 - cl), gy = -p.gazeY * 2.6 * (1 - cl);
-    const rx = 5.6 + sur * 1.6, ry = (7.2 + sur * 1.8) * (1 - cl);
+    const bold = A.ink === 'bold';
+    const rx = (bold ? 7.6 : 5.6) + sur * 1.6, ry = ((bold ? 11.2 : 7.2) + sur * 1.8) * (1 - cl);
     if (sur > 0.02) { ctx.globalAlpha = sur; ell(x, y, rx + 4.5, ry + 4.5 * (1 - cl)); ctx.fillStyle = C.white; ctx.fill(); ink(2.4); ctx.stroke(); ctx.globalAlpha = 1; }
     if (cl > 0.5) {
       const w = 9 + hp * 1.5;
@@ -367,8 +368,16 @@ export async function createRenderer(container, options = {}) {
     }
     if (ry > 0.9) {
       ctx.globalAlpha = 1 - sstep(0.75, 0.95, cl);
-      ell(x + gx, y + gy, rx, ry); ctx.fillStyle = '#3a2a24'; ctx.fill();
+      ell(x + gx, y + gy, rx, ry); ctx.fillStyle = bold ? '#17110f' : '#3a2a24'; ctx.fill();
+      if (bold) {
+        // classic look: big glossy highlight, small second light, a firm upper lash stroke that flicks outwards
+        ctx.fillStyle = C.white; ell(x + gx - 2.2, y + gy - ry * 0.36, 3.3, Math.min(4.2, ry * 0.42), -0.25); ctx.fill();
+        ell(x + gx + 2.6, y + gy + ry * 0.42, 1.5, Math.min(1.5, ry * 0.2)); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - side * (rx + 1), y + gy - ry * 0.55); ctx.quadraticCurveTo(x, y + gy - ry - 3.2, x + side * (rx + 4.5), y + gy - ry * 0.62);
+        ctx.strokeStyle = C.line; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.stroke();
+      } else {
       ctx.fillStyle = C.white; ell(x + gx - 1.8, y + gy - ry * 0.38, 2.1, Math.min(2.1, ry * 0.4)); ctx.fill();
+      }
       if (p.sparkle > 0.05) { ctx.globalAlpha *= p.sparkle; ell(x + gx + 2, y + gy + ry * 0.35, 1.3, Math.min(1.3, ry * 0.3)); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
@@ -376,7 +385,7 @@ export async function createRenderer(container, options = {}) {
     const base = elder ? 0.9 : (A.eyes && A.eyes.brows === 'thick') ? 0.8 : 0;
     const ba = Math.max(base, sstep(0.1, 0.5, e.angry), sstep(0.1, 0.5, e.sad), sstep(0.2, 0.6, e.surprised));
     if (ba > 0.02) {
-      const tilt = e.sad * 5 - e.angry * 5.5, by = y - 17 - e.surprised * 5 + e.angry * 3;
+      const tilt = e.sad * 5 - e.angry * 5.5, by = y - (A.ink === 'bold' ? 21 : 17) - e.surprised * 5 + e.angry * 3;
       ctx.globalAlpha = ba;
       ctx.beginPath(); ctx.moveTo(x - side * 8, by - tilt * 0.6); ctx.lineTo(x + side * 7, by + tilt);
       // (side = +1 on screen right: inner end is at x - side*8)
