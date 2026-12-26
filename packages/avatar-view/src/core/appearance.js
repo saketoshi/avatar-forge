@@ -11,11 +11,20 @@ export const DEFAULT_APPEARANCE = Object.freeze({
   outfit: { type: 'hoodie', primary: '#5b8def', secondary: '#f4f6fb', accent: '#ffc857' },
   accessories: [],
   accessoryColor: '',
+  age: 'young',
+  build: 'standard',
+  presentation: 'feminine',
+  facialHair: 'none',
+  facialHairColor: '',
   background: { kind: 'sparkle', top: '#eef4ff', bottom: '#d5e3ff', accent: '#a9c4ff' },
   vrm: { url: '' },
 });
 
-const HAIR_STYLES = ['bob', 'long', 'short', 'ponytail', 'twintails'];
+const HAIR_STYLES = ['bob', 'long', 'short', 'ponytail', 'twintails', 'buzz', 'balding'];
+const AGES = ['young', 'adult', 'elder'];
+const BUILDS = ['slim', 'standard', 'sturdy'];
+const PRESENTATIONS = ['feminine', 'masculine', 'neutral'];
+const FACIAL_HAIR = ['none', 'mustache', 'beard', 'stubble'];
 const BANGS = ['straight', 'side', 'parted'];
 const EYE_SHAPES = ['round', 'tsurime', 'tareme', 'narrow'];
 const BROWS = ['soft', 'straight', 'arched', 'thick'];
@@ -54,6 +63,7 @@ export function normalizeAppearance(input) {
       highlight: color(hair.highlight, d.hair.highlight),
       style: oneOf(hair.style, HAIR_STYLES, d.hair.style),
       bangs: oneOf(hair.bangs, BANGS, d.hair.bangs),
+      receding: hair.receding === true,
     },
     eyes: {
       color: color(eyes.color, d.eyes.color),
@@ -72,6 +82,11 @@ export function normalizeAppearance(input) {
       ? [...new Set(a.accessories.filter((x) => ACCESSORIES.includes(x)))]
       : [],
     accessoryColor: color(a.accessoryColor, ''),
+    age: oneOf(a.age, AGES, d.age),
+    build: oneOf(a.build, BUILDS, d.build),
+    presentation: oneOf(a.presentation, PRESENTATIONS, d.presentation),
+    facialHair: oneOf(a.facialHair, FACIAL_HAIR, d.facialHair),
+    facialHairColor: color(a.facialHairColor, ''),
     background: {
       kind: oneOf(bg.kind, SCENES, d.background.kind),
       top: color(bg.top, d.background.top),
@@ -82,4 +97,4 @@ export function normalizeAppearance(input) {
   };
 }
 
-export const APPEARANCE_OPTIONS = { HAIR_STYLES, BANGS, EYE_SHAPES, BROWS, FACES, IMPRESSIONS, OUTFITS, ACCESSORIES, SCENES };
+export const APPEARANCE_OPTIONS = { HAIR_STYLES, BANGS, EYE_SHAPES, BROWS, FACES, IMPRESSIONS, OUTFITS, ACCESSORIES, SCENES, AGES, BUILDS, PRESENTATIONS, FACIAL_HAIR };

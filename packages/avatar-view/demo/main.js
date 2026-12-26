@@ -1,8 +1,6 @@
 import { createAvatarView, STATES, EXPRESSION_NAMES, GESTURE_NAMES } from '../src/index.js';
 import { PRESETS } from './presets.js';
-import clerkPack from './packs/kansai-clerk.js';
-
-const PACKS = { hinata: clerkPack };
+import { PACKS } from './packs/index.js';
 let useIllust = new URLSearchParams(location.search).has('illust');
 
 const $ = (id) => document.getElementById(id);
@@ -38,7 +36,7 @@ async function load(preset) {
   view = await createAvatarView($('afv-figure'), {
     appearance: preset.appearance,
     personality: preset.personality,
-    pack: useIllust ? PACKS[preset.id] || clerkPack : undefined,
+    pack: useIllust ? PACKS[preset.id] : undefined,
     seed: q.has('seed') ? Number(q.get('seed')) : undefined,
     autoStart: !q.has('manual'),
     followPointer: !q.has('manual'),
@@ -89,7 +87,7 @@ $('afv-stop').addEventListener('click', () => { clearTimeout(autoTimer); view.st
 $('afv-auto').addEventListener('click', () => runAuto(0));
 setInterval(() => { if (view) $('afv-hud').textContent = `${view.stats.fps.toFixed(0)} fps / 描画 ${view.stats.lastFrameMs.toFixed(1)} ms`; }, 500);
 
-$('afv-mode').addEventListener('click', () => { useIllust = !useIllust; $('afv-mode').setAttribute('aria-pressed', String(useIllust)); load(useIllust ? PRESETS[0] : current); });
+$('afv-mode').addEventListener('click', () => { useIllust = !useIllust; $('afv-mode').setAttribute('aria-pressed', String(useIllust)); load(useIllust && !PACKS[current.id] ? PRESETS[0] : current); });
 $('afv-mode').setAttribute('aria-pressed', String(useIllust));
 await load(current);
 window.__presets = PRESETS;

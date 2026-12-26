@@ -12,7 +12,8 @@
     "mouth_ee": "店員_口_え.png",
     "mouth_oh": "店員_口_お.png",
     "expr_sad": "店員_悲しみ.png",
-    "expr_surprised": "店員_驚き.png"
+    "expr_surprised": "店員_驚き.png",
+    "expr_happy": "店員_喜び.png"
   },
   "meta": { "model": "FLUX.2 klein", "license": "Apache-2.0 (model); generated images" }
 }

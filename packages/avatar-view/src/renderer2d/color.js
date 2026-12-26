@@ -90,7 +90,11 @@ export function buildPalette(a) {
   const o = a.outfit;
   const set = (c) => ({ base: c, light: tone(c, 0, 0, 0.07), shade: shadow(c, 0.13), deep: shadow(c, 0.26), line: lineOf(c) });
   const hairLum = luminance(hair);
-  return {
+  const hrgb = hexToRgb(hair);
+  // grey / white hair: neutral cool-grey shades instead of the hue-derived (brownish) ones
+  const greyHair = hairLum > 0.5 && (Math.max(...hrgb) - Math.min(...hrgb)) / 255 < 0.05;
+  const elderPale = a.age === 'elder' && hairLum > 0.6;
+  const C = {
     skin,
     skinShade: tone(skin, -5, -0.02, -0.085),
     skinDeep: tone(skin, -10, 0.05, -0.17),
@@ -120,4 +124,13 @@ export function buildPalette(a) {
     tongue: '#f38a93',
     white: '#fffdfa',
   };
+  if (greyHair) {
+    C.hairShade = mix(hair, '#8088a0', 0.3); C.hairDeep = mix(hair, '#6a7088', 0.5); C.hairLine = mix(hair, '#4a4f62', 0.82);
+    C.hairLight = mix(hair, '#ffffff', 0.35);
+  }
+  if (elderPale) C.brow = mix(hair, '#6d7080', 0.32);
+  C.facial = a.facialHairColor || (greyHair ? mix(hair, '#ffffff', 0.15) : hair);
+  C.facialLine = a.facialHairColor ? lineOf(a.facialHairColor) : C.hairLine;
+  C.facialShade = a.facialHairColor ? shadow(a.facialHairColor, 0.14) : C.hairShade;
+  return C;
 }

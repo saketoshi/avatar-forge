@@ -40,13 +40,18 @@ export function adaptAppearance(input, name) {
   const out = {
     name: name || src.name || '',
     skin: s.skin,
-    hair: { style: hair.style || hair.shape, bangs: hair.bangs, color: hair.color, highlight: hair.highlight },
+    hair: { style: hair.style || hair.shape, bangs: hair.bangs, color: hair.color, highlight: hair.highlight, receding: hair.receding },
     eyes: { color: s.eyes && s.eyes.color, shape: s.eyes && s.eyes.shape, brows: s.eyes && s.eyes.brows },
     face: s.face,
     impression: s.impression,
     outfit: { type: outfitType(outfit), primary: outfit.primary || outfit.color, secondary: outfit.secondary || outfit.inner, accent: outfit.accent },
     accessories: [],
     accessoryColor: s.accessoryColor || acc.color,
+    age: s.age,
+    build: s.build,
+    presentation: s.presentation,
+    facialHair: s.facialHair,
+    facialHairColor: s.facialHairColor,
   };
   if (hex(hair.color) && !hex(hair.highlight)) out.hair.highlight = mix(hair.color, '#ffffff', 0.28);
   const list = Array.isArray(s.accessories) ? s.accessories : [acc.kind];
