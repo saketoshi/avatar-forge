@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const run = (...args) => execFileSync(process.execPath, ["bin/avatar-forge.mjs", ...args], { cwd: fileURLToPath(new URL("..", import.meta.url)), stdio: "inherit" });
-const names = ["kansai-clerk", "quiet-researcher", "worrying-helper"];
+const names = ["kansai-clerk", "quiet-researcher", "worrying-helper", "bike-shop"];
 for (const n of names) {
   const pack = `examples/${n}/illustration.json`;
   const drawn = existsSync(new URL(`../${pack}`, import.meta.url)) ? ["--illustration", pack] : [];

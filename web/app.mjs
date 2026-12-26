@@ -28,7 +28,7 @@ async function load3d() {
 
 async function makeView() {
   const options = { appearance: pkg.appearance, name: nameOf(pkg), persona: pkg.persona };
-  if (viewMode === "3d") {
+  if (viewMode === "3d" && can3d()) {
     try {
       const kit = await load3d();
       const made = await kit.createAvatarView($("figure"), { ...options, models: kit.models });
@@ -44,8 +44,10 @@ async function makeView() {
   return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, pack: pkg.illustration ?? undefined });
 }
 
+const can3d = () => has3d && pkg.appearance.style.age !== "elder"; // no base model looks old
+
 function labelView() {
-  $("view-mode").hidden = !has3d;
+  $("view-mode").hidden = !can3d();
   $("view-mode").textContent = viewMode === "3d" ? "2D" : "3D";
   $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
 }

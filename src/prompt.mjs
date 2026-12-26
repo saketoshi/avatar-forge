@@ -50,7 +50,7 @@ ${traits}${section("話し方", [...speech, ...persona.speech_notes])}${section(
 `;
 }
 
-const SHAPE = { bob: "ボブ", short: "ショート", long: "ロング", ponytail: "ポニーテール" };
+const SHAPE = { bob: "ボブ", short: "ショート", long: "ロング", ponytail: "ポニーテール", buzz: "ごく短い髪", balding: "薄くなった髪" };
 const OUTFIT = { apron: "エプロン", shirt: "シャツ", hoodie: "パーカー", jacket: "ジャケット" };
 const ACCESSORY = { none: "なし", hairclip: "ヘアピン", glasses: "眼鏡", bandana: "バンダナ" };
 

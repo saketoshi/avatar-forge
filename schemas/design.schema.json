@@ -76,7 +76,9 @@
                     "bob",
                     "short",
                     "long",
-                    "ponytail"
+                    "ponytail",
+                    "buzz",
+                    "balding"
                   ]
                 },
                 "color": {
@@ -89,6 +91,9 @@
                     "side",
                     "parted"
                   ]
+                },
+                "receding": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -232,6 +237,39 @@
                 "cool",
                 "gentle"
               ]
+            },
+            "age": {
+              "enum": [
+                "young",
+                "adult",
+                "elder"
+              ]
+            },
+            "build": {
+              "enum": [
+                "standard",
+                "slim",
+                "sturdy"
+              ]
+            },
+            "presentation": {
+              "enum": [
+                "feminine",
+                "masculine",
+                "neutral"
+              ]
+            },
+            "facialHair": {
+              "enum": [
+                "none",
+                "mustache",
+                "beard",
+                "stubble"
+              ]
+            },
+            "facialHairColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
             }
           },
           "required": [

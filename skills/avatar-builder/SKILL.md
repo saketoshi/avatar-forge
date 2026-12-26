@@ -26,7 +26,7 @@ description: Use when someone wants a talking avatar or character made from a pe
 ## 守ること
 
 - 性格データで `unknown` の特性を、会話や外見の根拠に使わない。年齢、家族、過去を作らない。
-- 2Dの標準の絵は若い人にしか見えない。年配、ひげ、体格などが要る人物では、先に利用者に伝え、絵を用意して `build --illustration` で渡す方法を示す。
+- 年配の人や体格は `style` の `age`、`build`、`presentation`、`facialHair` で描く([bike-shop](../../examples/bike-shop/design.json) が手本)。3Dの素体は若い人だけなので、`age` が `elder` の人物は2Dだけになる。絵を用意できるなら `build --illustration` で渡す。
 - 性格から外見を導いたと言わない。外見は案として示す。
 - 証拠の原文は `<出力先>.private/` に分かれる。共有しない。
 - 実行していないこと(3D、声、AI接続)を、できたと報告しない。

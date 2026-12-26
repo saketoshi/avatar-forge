@@ -43,6 +43,7 @@ async function baseModels(cast) {
   const { pickModel } = await import("../packages/avatar-view-vrm/src/models.js");
   const out = {};
   for (const { docs } of cast) {
+    if (docs.appearance.style.age === "elder") continue; // the base models are all young; this one stays an illustration
     const name = pickModel(docs.appearance.style);
     const path = resolve(root, "packages/avatar-view-vrm/assets/models", `${name}.vrm`);
     if (!existsSync(path)) throw new Error(`3Dモデル ${name} がありません。先に「npm run setup:3d」を実行してください`);

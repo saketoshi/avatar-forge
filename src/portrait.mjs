@@ -93,7 +93,7 @@ export function renderPortrait(style, name, expression = "relaxed") {
   const curve = (x, d) => `<path d="M${x - 19} ${254 + d}Q${x} ${254 - d * 2.4} ${x + 19} ${254 + d}" fill="none" stroke="${line}" stroke-width="6" stroke-linecap="round"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 70 400 540" role="img" aria-label="${esc(name ?? "アバター")}" class="avatar" data-expression="${esc(expression)}">
 <style>${STYLE}</style>
-<g class="head-back"><path d="${HAIR_BACK[hair.shape]}" fill="${shade(hair.color, -0.2)}"/></g>
+<g class="head-back"><path d="${(HAIR_BACK[hair.shape] ?? HAIR_BACK.short)}" fill="${shade(hair.color, -0.2)}"/></g>
 <g class="torso">
 <path d="M206 330V418Q240 462 274 418V330Z" fill="${skinDark}"/>
 ${OUTFIT[outfit.kind](outfit)}

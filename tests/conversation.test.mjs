@@ -6,7 +6,7 @@ import { buildPackage } from "../src/build.mjs";
 import { createConversation, parseReply } from "../src/conversation.mjs";
 import { localModel } from "../src/models.mjs";
 
-const CAST = ["kansai-clerk", "quiet-researcher", "worrying-helper"];
+const CAST = ["kansai-clerk", "quiet-researcher", "worrying-helper", "bike-shop"];
 function talkWith(name) {
   const read = (f) => JSON.parse(readFileSync(new URL(`../examples/${name}/${f}.json`, import.meta.url), "utf8"));
   const { files } = buildPackage(read("personality"), read("design"));
