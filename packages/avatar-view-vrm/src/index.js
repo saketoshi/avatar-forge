@@ -15,13 +15,26 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { VRMAnimationLoaderPlugin, VRMLookAtQuaternionProxy, createVRMAnimationClip } from "@pixiv/three-vrm-animation";
-import { addAccessory } from "./accessories.js";
+import { addAccessory, addEmotionMarks, addLabCoatProps } from "./accessories.js";
 import { NEUTRAL_MOTION } from "./style.js";
 import { createTextVisemes } from "./kana.js";
 import { tintVrm } from "./tint.js";
 
 const VISEMES = ["aa", "ih", "ou", "ee", "oh"];
-const EMOTIONS = ["happy", "angry", "sad", "relaxed", "surprised"];
+const EMOTIONS = ["happy", "angry", "sad", "relaxed", "surprised", "worried"];
+// VRoid models carry separate brow, eye and mouth shapes besides the whole-face presets. Driving the parts gives
+// expressions the presets cannot: a worried face that is not a sad one, anger without bared teeth, and brows and eyes
+// that keep their feeling while the mouth is busy talking.
+const FACE_PARTS = {
+  happy: { BRW_Joy: 1, EYE_Joy: 1, MTH_Joy: 1 },
+  relaxed: { BRW_Fun: 1, EYE_Joy: 0.2, MTH_Fun: 1 },
+  sad: { BRW_Sorrow: 1, EYE_Sorrow: 0.75, MTH_Sorrow: 0.35, MTH_Down: 0.65 },
+  angry: { BRW_Angry: 1.7, EYE_Angry: 1.1, MTH_Down: 1.1, MTH_Angry: 0.3 },
+  surprised: { BRW_Surprised: 1, EYE_Surprised: 1, MTH_Surprised: 0.85 },
+  worried: { BRW_Sorrow: 0.85, EYE_Surprised: 0.3, MTH_Down: 0.5, MTH_Sorrow: 0.15 },
+};
+// without those parts, "worried" is mixed from the presets
+const PRESET_MIX = { worried: { sad: 0.55, surprised: 0.15 } };
 // expression name -> emotion weights at intensity 1
 const EXPRESSIONS = {
   neutral: {},
@@ -30,7 +43,7 @@ const EXPRESSIONS = {
   sad: { sad: 1 },
   surprised: { surprised: 1 },
   relaxed: { relaxed: 0.8 },
-  worried: { sad: 0.55, surprised: 0.15 },
+  worried: { worried: 1 },
 };
 const FRAMING = {
   face: { height: 0.42, drop: 0.03 },
@@ -43,6 +56,12 @@ const CSS = `.afv3-root{position:relative;overflow:hidden}.afv3-canvas{display:b
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => t * t * (3 - 2 * t);
+/** A white or near-white jacket is read as a lab coat. */
+const isLabCoat = (outfit) => {
+  if (outfit?.kind !== "jacket" || !/^#[0-9a-f]{6}$/i.test(outfit.color ?? "")) return false;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(outfit.color.slice(i, i + 2), 16));
+  return Math.min(r, g, b) >= 215 && Math.max(r, g, b) - Math.min(r, g, b) <= 24;
+};
 const bump = (t) => Math.sin(Math.PI * clamp(t)); // 0 -> 1 -> 0
 const hold = (t, rise = 0.25, fall = 0.25) => (t < rise ? smooth(t / rise) : t > 1 - fall ? smooth((1 - t) / fall) : 1);
 // layered sines with unrelated periods: smooth, and does not visibly repeat
@@ -88,10 +107,28 @@ async function loadVrm({ vrmData, vrmUrl }) {
   const gltf = await loader.parseAsync(buffer, "");
   const vrm = gltf.userData.vrm;
   if (!vrm) throw new Error("the file has no VRM data");
+  // VRM 0.x keeps the names of its face shapes on the primitives, where three.js does not look for them
+  for (const mesh of gltf.parser.json.meshes ?? []) {
+    const names = mesh.extras?.targetNames ?? mesh.primitives?.[0]?.extras?.targetNames;
+    if (!names?.length) continue;
+    const base = THREE.PropertyBinding.sanitizeNodeName(mesh.name ?? "");
+    gltf.scene.traverse((object) => {
+      if (!object.isMesh || object.morphTargetInfluences?.length !== names.length) return;
+      if (object.name !== base && !object.name.startsWith(`${base}_`)) return;
+      object.morphTargetDictionary = Object.fromEntries(names.map((name, index) => [name, index]));
+    });
+  }
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.combineSkeletons(gltf.scene);
   VRMUtils.rotateVRM0(vrm);
-  vrm.scene.traverse((object) => { object.frustumCulled = false; });
+  vrm.scene.traverse((object) => {
+    object.frustumCulled = false;
+    // a skirt's waistband sits just under the hem of the top and pokes through when the body bends,
+    // so the top is drawn as if a few millimetres nearer
+    for (const material of object.isMesh ? [object.material].flat() : []) {
+      if (/Tops/i.test(material.name) && !material.isOutline) { material.polygonOffset = true; material.polygonOffsetFactor = -2; material.polygonOffsetUnits = -2500; }
+    }
+  });
   return vrm;
 }
 
@@ -139,6 +176,8 @@ export async function createVrmAvatarView(container, options = {}) {
 
   const vrm = await loadVrm(options);
   const accessory = addAccessory(vrm, style.accessory);
+  const props = options.props !== false && isLabCoat(style.outfit) ? addLabCoatProps(vrm) : null;
+  const marks = options.marks === false ? null : addEmotionMarks(vrm);
   const clips = await loadClips(vrm, options.animations);
   const tinted = tint ? tintVrm(vrm, {
     hair: style.hair?.color, brow: style.hair?.color, eyes: style.eyes?.color, skin: style.skin,
@@ -192,12 +231,25 @@ export async function createVrmAvatarView(container, options = {}) {
   const surprisedName = has("surprised") ? "surprised" : has("Surprised") ? "Surprised" : null;
   const expressionName = (emotion) => (emotion === "surprised" ? surprisedName : has(emotion) ? emotion : null);
 
+  const faceParts = new Map();
+  vrm.scene.traverse((object) => {
+    for (const [key, index] of Object.entries(object.morphTargetDictionary ?? {})) {
+      const part = key.match(/_(BRW|EYE|MTH)_(\w+)$/);
+      if (!part) continue;
+      const name = `${part[1]}_${part[2]}`;
+      if (!faceParts.has(name)) faceParts.set(name, []);
+      faceParts.get(name).push([object, index]);
+    }
+  });
+  const fineFace = options.fineFace !== false && ["BRW_Angry", "BRW_Sorrow", "EYE_Joy", "MTH_Down"].every((name) => faceParts.has(name));
+  const partNames = [...new Set(Object.values(FACE_PARTS).flatMap(Object.keys))].filter((name) => faceParts.has(name));
+
   vrm.update(0);
   const headRest = new THREE.Vector3();
   (bone("head") ?? vrm.scene).getWorldPosition(headRest);
   const eyeHeight = headRest.y + 0.07;
 
-  let width = 0, height = 0, quality = 1;
+  let width = 0, height = 0, quality = 1, shotDistance = 1.5, shotY = 1.3, pull = 0;
   const frame = (force) => {
     const w = container.clientWidth || 320, h = container.clientHeight || 400;
     if (w === width && h === height && force !== true) return;
@@ -207,11 +259,16 @@ export async function createVrmAvatarView(container, options = {}) {
     camera.aspect = w / h;
     const shot = FRAMING[framing] ?? FRAMING.upper;
     const tall = Math.max(shot.height, 0.56 / camera.aspect); // keep both shoulders in a narrow container
-    const distance = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const lookY = eyeHeight - shot.drop - (tall - shot.height) * 0.3;
-    camera.position.set(0, lookY + 0.02, distance);
-    camera.lookAt(0, lookY, 0);
+    shotDistance = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    shotY = eyeHeight - shot.drop - (tall - shot.height) * 0.3;
     camera.updateProjectionMatrix();
+    aim();
+  };
+  // the camera eases back while an arm gesture plays, so the hand stays in the picture
+  const aim = () => {
+    const y = shotY - 0.05 * pull, x = -0.07 * pull; // towards the avatar's right hand, the one that gestures
+    camera.position.set(x, y + 0.02, shotDistance * (1 + 0.38 * pull));
+    camera.lookAt(x, y, 0);
   };
   const resizeObserver = new ResizeObserver(() => { frame(); if (manualClock) draw(); });
   resizeObserver.observe(container);
@@ -228,7 +285,7 @@ export async function createVrmAvatarView(container, options = {}) {
   let blink = { next: 1.2 + Math.random() * 2, start: -1, double: false }, blinkValue = 0, lids = 0;
   let glance = { x: 0, y: 0, until: 0, next: 2 + Math.random() * 3 };
   const gaze = new THREE.Vector2(), pointer = new THREE.Vector2(), pointerSeen = { at: -10 };
-  let gesture = null, poseOverride = null, talkWeight = 0;
+  let gesture = null, poseOverride = null, talkWeight = 0, pullTarget = 0;
   let alive = true, raf = 0, visible = true, frames = 0, lastFrameMs = 0;
 
   const onPointer = (event) => {
@@ -258,13 +315,13 @@ export async function createVrmAvatarView(container, options = {}) {
       const far = Math.random() < away;
       const down = far && state !== "thinking" && Math.random() < motion.gazeDown + emotion.sad * 0.6;
       glance.x = far ? (Math.random() < 0.5 ? -1 : 1) * (down ? 0.1 + Math.random() * 0.25 : 0.25 + Math.random() * 0.5) : (Math.random() - 0.5) * 0.12;
-      glance.y = down ? -0.3 - Math.random() * 0.25 : far ? (state === "thinking" ? 0.25 + Math.random() * 0.3 : (Math.random() - 0.6) * 0.3) : (Math.random() - 0.5) * 0.06;
+      glance.y = down ? -0.18 - Math.random() * 0.14 : far ? (state === "thinking" ? 0.25 + Math.random() * 0.3 : (Math.random() - 0.6) * 0.3) : (Math.random() - 0.5) * 0.06;
       glance.until = t + (far ? 0.5 + Math.random() * 1.3 : 1.2 + Math.random() * 2.4);
       glance.next = glance.until + (far ? 0.3 : 0);
       if (far && Math.random() < 0.5 && blink.start < 0) blink.next = Math.min(blink.next, t + 0.05); // people blink when the eyes jump
     }
     const follow = t - pointerSeen.at < 4 ? 0.45 : 0;
-    const tx = glance.x + pointer.x * follow, ty = glance.y + pointer.y * follow * 0.6 - 0.12 * emotion.sad + 0.05 * emotion.angry;
+    const tx = glance.x + pointer.x * follow, ty = glance.y + pointer.y * follow * 0.6 - 0.1 * emotion.sad - 0.04 * emotion.worried + 0.05 * emotion.angry;
     gaze.x = damp(gaze.x, tx, 14, dt); gaze.y = damp(gaze.y, ty, 14, dt);
     gazeTarget.position.set(camera.position.x + gaze.x * 1.1, eyeHeight + gaze.y * 0.8, camera.position.z);
   }
@@ -351,21 +408,25 @@ export async function createVrmAvatarView(container, options = {}) {
     add("chest", 0.012 * beat, 0, 0);
 
     // emotions show in the whole upper body, not only the face
-    const { happy, sad, angry, surprised } = emotion;
-    add("head", 0.11 * sad - 0.07 * surprised - 0.03 * happy + 0.07 * angry, 0, 0.07 * sad + 0.05 * happy * Math.sin(t * 1.9));
-    add("neck", 0.04 * sad + 0.04 * angry, 0, 0.03 * sad);
-    add("spine", 0.05 * sad - 0.04 * surprised + 0.04 * angry, 0, 0);
-    add("chest", 0.04 * sad - 0.03 * surprised - 0.02 * happy, 0, 0);
-    add("leftShoulder", 0, 0, 0.07 * sad - 0.1 * surprised - 0.07 * angry); add("rightShoulder", 0, 0, -0.07 * sad + 0.1 * surprised + 0.07 * angry);
+    const { happy, sad, angry, surprised, worried } = emotion;
+    add("head", 0.06 * sad - 0.07 * surprised - 0.03 * happy + 0.1 * angry + 0.02 * worried, 0, 0.08 * sad + 0.07 * worried + 0.05 * happy * Math.sin(t * 1.9));
+    add("neck", 0.03 * sad + 0.03 * angry, 0, 0.03 * sad + 0.02 * worried);
+    add("spine", 0.03 * sad - 0.04 * surprised + 0.04 * angry + 0.02 * worried, 0, 0);
+    add("chest", 0.03 * sad - 0.03 * surprised - 0.02 * happy, 0, 0);
+    const shrug = 0.07 * sad - 0.1 * surprised - 0.07 * angry - 0.06 * worried;
+    add("leftShoulder", 0, 0, shrug); add("rightShoulder", 0, 0, -shrug);
     if (!authored) { add("leftUpperArm", 0, 0, 0.05 * angry - 0.05 * sad); add("rightUpperArm", 0, 0, -0.05 * angry + 0.05 * sad); }
+    // the face must stay readable: never bow the head past where the eyes can be seen
+    pose.head[0] = clamp(pose.head[0], -0.3, 0.17); pose.neck[0] = clamp(pose.neck[0], -0.15, 0.08);
 
     let arm = null, armWeight = 0;
     if (gesture) {
       const p = (t - gesture.start) / gesture.seconds;
-      if (p >= 1) gesture = null;
+      if (p >= 1) { gesture = null; pullTarget = 0; }
       else {
         const { weight = 0, arm: armPose, ...offsets } = gesture.pose(p);
         arm = armPose; armWeight = weight;
+        pullTarget = armPose ? weight : 0;
         for (const [name, [x, y, z]] of Object.entries(offsets)) add(name, x, y, z);
       }
     }
@@ -379,23 +440,38 @@ export async function createVrmAvatarView(container, options = {}) {
   }
 
   function updateFace(t, dt) {
-    const talking = VISEMES.reduce((s, v) => s + mouth[v], 0);
+    const talking = VISEMES.reduce((sum, v) => sum + mouth[v], 0);
     for (const name of EMOTIONS) emotion[name] = damp(emotion[name], emotionTarget[name] ?? 0, 7, dt);
-    // emotion presets also move the mouth, so they give way while the mouth is talking
-    const giveWay = 1 - 0.55 * clamp(talking * 1.5);
-    let eyesClosedByEmotion = 0;
-    for (const name of EMOTIONS) {
-      const target = expressionName(name);
-      if (!target) continue;
-      expressions.setValue(target, emotion[name] * giveWay);
-      if (name === "happy") eyesClosedByEmotion += emotion[name] * 0.9;
-      if (name === "relaxed") eyesClosedByEmotion += emotion[name] * 0.4;
+    // the feeling's mouth gives way while the mouth is talking; brows and eyes keep it
+    const giveWay = 1 - 0.7 * clamp(talking * 1.5);
+    let eyesClosed = 0;
+    // a reserved character shows the same feeling with a smaller face, and smiles with the mouth closed
+    const show = clamp(motion.expressiveness, 0.3, 1), openSmile = clamp((show - 0.6) / 0.35);
+    if (fineFace) {
+      const totals = Object.fromEntries(partNames.map((name) => [name, 0]));
+      for (const name of EMOTIONS) {
+        const amount = emotion[name] * (name === "angry" || name === "sad" ? 0.5 + 0.5 * show : show);
+        for (const [part, weight] of Object.entries(FACE_PARTS[name])) if (part in totals) totals[part] += weight * amount * (part.startsWith("MTH") ? giveWay : 1);
+      }
+      if ("MTH_Joy" in totals && "MTH_Fun" in totals) { const joy = totals.MTH_Joy; totals.MTH_Joy = joy * openSmile; totals.MTH_Fun += joy * (1 - openSmile); }
+      // brows may go past the sculpted shape; anger needs it to read at a glance
+      for (const name of partNames) for (const [mesh, index] of faceParts.get(name)) mesh.morphTargetInfluences[index] = clamp(totals[name], 0, name.startsWith("BRW") ? 1.7 : 1.1);
+      eyesClosed = clamp(totals.EYE_Joy ?? 0) * 0.95;
+      lids = 0.2 * emotion.angry; // narrowed eyes
+    } else {
+      const presets = Object.fromEntries(EMOTIONS.map((name) => [name, emotion[name]]));
+      for (const [name, mix] of Object.entries(PRESET_MIX)) for (const [to, weight] of Object.entries(mix)) presets[to] += weight * emotion[name];
+      for (const name of EMOTIONS) {
+        const target = expressionName(name);
+        if (target) expressions.setValue(target, clamp(presets[name]) * (0.45 + 0.55 * giveWay) * show);
+      }
+      eyesClosed = presets.happy * 0.9 + presets.relaxed * 0.4;
+      lids = clamp(0.12 * presets.sad + 0.18 * presets.angry);
     }
     for (const v of VISEMES) if (has(v)) expressions.setValue(v, mouth[v] * (1 - 0.3 * emotion.happy));
+    marks?.update({ angry: emotion.angry * show, worried: emotion.worried * show, size: 0.5 + 0.5 * show }, t);
     blinkValue = updateBlink(t);
-    // heavy lids for sadness, narrowed eyes for anger
-    lids = clamp(0.32 * emotion.sad + 0.22 * emotion.angry) * giveWay;
-    if (has("blink")) expressions.setValue("blink", Math.max(blinkValue, lids) * clamp(1 - eyesClosedByEmotion));
+    if (has("blink")) expressions.setValue("blink", Math.max(blinkValue, lids) * clamp(1 - eyesClosed));
   }
 
   function step(dt) {
@@ -405,6 +481,7 @@ export async function createVrmAvatarView(container, options = {}) {
     updateSpeech(now.t, dt);
     updatePose(now.t, dt);
     updateFace(now.t, dt);
+    if (Math.abs(pull - pullTarget) > 0.001) { pull = damp(pull, pullTarget, 6, dt); aim(); }
     vrm.update(dt);
   }
   function draw() {
@@ -447,7 +524,7 @@ export async function createVrmAvatarView(container, options = {}) {
   return {
     kind: "vrm",
     license: vrmLicense(vrm),
-    tinted, accessory, motion,
+    tinted, accessory, props, motion, fineFace,
     setState(next) { state = next; container.dataset.state = next; },
     setExpression(name, intensity = 1) {
       const weights = EXPRESSIONS[name] ?? {};
