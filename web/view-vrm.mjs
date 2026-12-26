@@ -17,11 +17,27 @@ async function modelBytes(models, name) {
   return decoded.get(name);
 }
 
+// ?fps on the page's address shows the measured frame rate over the avatar, for checking a real device
+function showFrameRate(container, view) {
+  const label = Object.assign(document.createElement("div"), { textContent: "… fps" });
+  label.style.cssText = "position:absolute;top:4px;left:4px;padding:1px 6px;border-radius:6px;background:#000a;color:#fff;font:12px/1.5 monospace";
+  container.append(label);
+  let frames = view.debug.snapshot().frames, at = performance.now();
+  const timer = setInterval(() => {
+    if (!label.isConnected) return clearInterval(timer);
+    const snap = view.debug.snapshot(), now = performance.now();
+    label.textContent = `${Math.round(((snap.frames - frames) * 1000) / (now - at))} fps ・ 解像度 x${snap.quality.toFixed(2)}`;
+    frames = snap.frames; at = now;
+  }, 1000);
+}
+
 globalThis.avatarForge3d = {
   async createAvatarView(container, { appearance, name, persona, models }) {
     const vrmData = await modelBytes(models, pickModel(appearance.style));
     // the page paints the scene behind the avatar itself
     // how much and how fast the body moves follows the character's personality
-    return createVrmAvatarView(container, { appearance, name, vrmData, background: false, framing: "bust", motion: motionFromPersona(persona), animations: { idle, talking } });
+    const view = await createVrmAvatarView(container, { appearance, name, vrmData, background: false, framing: "bust", motion: motionFromPersona(persona), animations: { idle, talking } });
+    if (new URLSearchParams(location.search).has("fps")) showFrameRate(container, view);
+    return view;
   },
 };
