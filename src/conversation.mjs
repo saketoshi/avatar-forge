@@ -30,7 +30,17 @@ life_riskは、相手が死にたい、消えたい、自分を傷つけたい�
 const PATIENCE = 90_000; // milliseconds; a small model on a slow computer has been seen to take 43 seconds
 const KEEP = 24; // messages sent to the model
 const REMIND = 3; // replies before the same help is named again
+const CLOSE = 2; // characters; how far the voice's report may be off, so that a rest this short counts as heard
 const CAREFUL = "\n## いまの状態\n相手は少し前に、命や安全にかかわる話をしています。冗談、笑顔、明るい話題への切り替えはしないでください。短く、静かに気づかってください。\n";
+
+/** For the model, after the person began to talk over the avatar's voice. The page shows the whole text, so the rest may have been read. */
+function cutOff(utterance, played) {
+  const heard = [...utterance].slice(0, played);
+  const rest = [...utterance].slice(played).filter((c) => /[\p{L}\p{N}]/u.test(c));
+  if (rest.length <= CLOSE) return "";
+  const upTo = heard.length ? `声で聞こえたのは、だいたい「${heard.slice(-30).join("").replace(/\s+/g, " ")}」までです。残りは` : "声はまだ聞こえていません。言葉は";
+  return `\n## 直前の返事\n相手は、あなたの直前の発言の途中で話し始めました。${upTo}画面に文字で出ていますが、読んだとは限りません。全部伝わった前提で話さず、まず相手の今の発言に答えてください。大事なことが残っていれば、短く言い直してかまいません。さえぎられたことを責めないでください。\n`;
+}
 
 export function parseReply(value, maxLength = 600) {
   let data = value;
@@ -71,6 +81,10 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
   let named = {}; // kind of help -> the turn in which it was last named
   let turn = 0;
   let unsure = false;
+  let last = "";   // what the avatar said last
+  let cut = null;  // how many characters of it were heard, when the person talked over it
+  let owed = [];   // kinds of help that a reply named which never reached the person
+  let namedBefore = {};
 
   return {
     get modelName() { return model?.name ?? null; },
@@ -84,26 +98,42 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
       named = {};
       turn = 0;
       unsure = false;
+      cut = null;
+      owed = [];
       const first = script.greet();
-      greeting = first.utterance;
+      greeting = last = first.utterance;
       return first;
+    },
+    /** The person began to talk when the voice had said `played` characters (Unicode code points) of the last reply, which the page shows. */
+    interrupted(played) { cut = played; },
+    /** The last reply was neither shown nor heard: the avatar has not said it, and any help it named is still to be named. */
+    unsaid() {
+      if (messages.at(-1)?.role !== "assistant") { if (!messages.length) greeting = ""; return; }
+      messages = messages.slice(0, -1);
+      owed = helpIn(last);
+      named = namedBefore;
     },
     /** The reply, with `problem` set when the model failed and the script answered instead. */
     async respond(input, { signal } = {}) {
       const text = String(input).slice(0, docs.agent.limits.max_input_chars).trim();
       const scripted = script.respond(input); // always, so that the script can take over with the same memory
       const mine = ++request;
-      const user = { role: "user", content: text };
+      // Kept at once: when this reply is cancelled, the next one answers both remarks. Some models refuse two in a row.
+      const before = messages.at(-1)?.role === "user" ? messages.at(-1).content + "\n" : "";
+      messages = [...(before ? messages.slice(0, -1) : messages), { role: "user", content: before + text }];
+      const asked = messages;
+      const unnamed = owed;
+      owed = [...new Set([...owed, ...helpIn(scripted.utterance)])];
       let reply = scripted;
       turn++;
       const due = (kind) => !(turn - named[kind] <= REMIND);
       if (model && !script.mustAnswer(input, model)) {
         const { capable = false } = model;
         const hinted = script.mayBeCrisis(input);
-        const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${script.concerned ? CAREFUL : ""}${FORMAT}`;
+        const system = `${systemPrompt}${greeting && `\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。`}${cut === null ? "" : cutOff(last, cut)}${script.concerned ? CAREFUL : ""}${FORMAT}`;
         // Each may fail without the other: a risk that was found is answered even when the reply was not made.
         const [answer, judged] = await Promise.allSettled([
-          within(patience, signal, async (stop) => parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal: stop }))),
+          within(patience, signal, async (stop) => parseReply(await model.reply({ system, messages: asked.slice(-KEEP + 1), signal: stop }))),
           (hinted && !capable) || (model.atRisk && within(patience, signal, async (stop) => model.atRisk({ text, signal: stop }))),
         ]);
         if (signal?.aborted || mine !== request) throw new DOMException("この返事は取り消されました", "AbortError");
@@ -126,10 +156,15 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
         const missing = [...new Set(needed)].filter(due);
         if (missing.length) reply = withHelp(reply, ...missing);
       }
-      for (const kind of helpIn(reply.utterance)) named[kind] = turn;
       // A model may answer after it was told to stop; by then the conversation has moved on.
       if (signal?.aborted || mine !== request) throw new DOMException("この返事は取り消されました", "AbortError");
-      messages = [...messages, user, { role: "assistant", content: JSON.stringify({ utterance: reply.utterance, expression: reply.expression, strength: "medium", gesture: reply.gesture }) }];
+      if (unnamed.length) reply = withHelp(reply, ...unnamed);
+      namedBefore = { ...named };
+      for (const kind of helpIn(reply.utterance)) named[kind] = turn;
+      owed = [];
+      cut = null;
+      last = reply.utterance;
+      messages = [...asked, { role: "assistant", content: JSON.stringify({ utterance: reply.utterance, expression: reply.expression, strength: "medium", gesture: reply.gesture }) }];
       return reply;
     },
   };
