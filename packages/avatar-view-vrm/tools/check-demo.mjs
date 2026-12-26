@@ -27,7 +27,7 @@ let failed = 0;
 const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? ` (${detail})` : ""}`); };
 
 for (const [label, viewport] of [["pc", { width: 1280, height: 800 }], ["phone", { width: 390, height: 844 }]]) {
-  for (const character of ["kansai-clerk", "quiet-researcher", "caring-worrier"]) {
+  for (const character of ["bright-clerk", "quiet-researcher", "caring-worrier"]) {
     const page = await browser.newPage({ viewport });
     const errors = [];
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -82,7 +82,7 @@ for (const [label, viewport] of [["pc", { width: 1280, height: 800 }], ["phone",
 
 // frame rate with the real clock (software rendering here, so this is a floor, not what a GPU gives)
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-await page.goto(`file://${file}?character=kansai-clerk`);
+await page.goto(`file://${file}?character=bright-clerk`);
 await page.waitForFunction("window.avatarReady", null, { timeout: 120000 });
 await page.waitForTimeout(6000); // let the drawing resolution settle for this machine
 const fps = await page.evaluate(() => new Promise((done) => { const a = avatarView.debug.snapshot().frames, t = performance.now(); setTimeout(() => done(((avatarView.debug.snapshot().frames - a) * 1000) / (performance.now() - t)), 4000); }));

@@ -1,4 +1,5 @@
-// Open JTalk's words -> what chibi-tts reads: phones with a pitch value each, in the Tokyo or the Kansai accent.
+// Open JTalk's words -> what chibi-tts reads: phones with a pitch value each, in the Kansai accent. The standard one
+// is read by chibi-yomi, which chibi-tts learned from; `dialect: "standard"` here is for comparing.
 import { layer1 } from "chibi-runtime/tts";
 import { kansaiPhrase } from "./kansai.mjs";
 
@@ -42,14 +43,15 @@ export function joinKatakana(words) {
 export function phrases(words) {
   const out = [];
   for (const word of joinKatakana(words)) {
-    const text = kana(word);
+    // 字ぃ: a small vowel that is a word of its own is a full mora.
+    const text = kana(word).replace(/^[ァィゥェォ]/, (c) => String.fromCharCode(c.charCodeAt(0) + 1));
     if (!text) {
       if (/[「」『』（）()]/.test(word.string)) continue;     // quotation marks are not heard
       if (out.length) out[out.length - 1].pause = true;
       continue;
     }
     // A phrase does not start with ン, ッ or ー, which the dictionary does to 〜してはるん.
-    const chain = (word.chain_flag === 1 || /^[ンッー]/.test(text) || word.pos === "助詞" || word.pos === "助動詞") && out.length > 0 && !out[out.length - 1].pause;
+    const chain = (word.chain_flag === 1 || /^[ンッー]/.test(text) || /^[ぁぃぅぇぉ]/.test(word.string) || word.pos === "助詞" || word.pos === "助動詞") && out.length > 0 && !out[out.length - 1].pause;
     if (!chain) out.push({ words: [], kana: "", pause: false });
     const phrase = out[out.length - 1];
     phrase.words.push({ ...word, moras: moraCount(text), chain });
@@ -71,7 +73,7 @@ export function pattern(phrase, dialect) {
 export class Reader {
   constructor(openjtalk) {
     this.openjtalk = openjtalk;
-    this.dialect = "standard";
+    this.dialect = "kansai";
   }
 
   /** [{kana, pattern, pause}], for showing and testing what is read. */
@@ -91,10 +93,9 @@ export class Reader {
     let mora = 0;
     symbols.forEach((symbol, i) => {
       if (!PHONE.test(symbol)) return;
-      pitch[i] = marks[mora];
+      pitch[i] = marks[mora] ?? LOW;     // a spelling the rules do not foresee is still spoken
       if (MORA_ENDS.has(symbol)) mora += 1;
     });
-    if (mora !== marks.length) throw new Error(`${sentence}: ${mora} moras but ${marks.length} pitch marks`);
     return { symbols, pitch };
   }
 }

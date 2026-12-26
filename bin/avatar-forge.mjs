@@ -59,7 +59,10 @@ const commands = {
       for (const id of leakedEvidence(files, profile.evidence)) errors.push(`根拠 ${id} の原文がパッケージに残っています`);
     }
     if (errors.length) throw new Error(`検査で問題が見つかりました\n- ${errors.join("\n- ")}`);
-    if (old) for (const a of old.assets) rmSync(join(out, a.path), { force: true });
+    if (old) { // only files that are really in the old package go, whatever paths its manifest names
+      const present = readPackage(out);
+      for (const { path } of old.assets ?? []) if (present.has(path)) rmSync(join(out, path));
+    }
     for (const [path, content] of files) write(join(out, path), content);
     write(join(`${out}.private`, "evidence.json"), evidence);
     for (const w of warnings) console.error(`注意: ${w}`);

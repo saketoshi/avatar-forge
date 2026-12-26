@@ -21,6 +21,7 @@ DENSITY_MIN = 0.20
 DILATE = 9         # max-filter size applied to the dense mask
 FEATHER = 2.5      # gaussian radius of the patch alpha
 PAD = 8
+FIGURE_ALPHA = None  # alpha of the cut-out base, set in main()
 MIN_AREA = 90      # a row-run of the dense mask smaller than this is noise
 
 VISEMES = ['mouth_aa', 'mouth_ih', 'mouth_ou', 'mouth_ee', 'mouth_oh']
@@ -91,7 +92,10 @@ def make_patch(base_im, var_im, mask, box):
         drift = drift[np.abs(drift).max(1) < THRESH]
         if len(drift): rgb = rgb - np.median(drift, axis=0)
     rgb = np.clip(rgb + 0.5, 0, 255).astype(np.uint8)
-    al = (a[py0:py1, px0:px1] * 255 + 0.5).astype(np.uint8)
+    al = a[py0:py1, px0:px1] * 255
+    if FIGURE_ALPHA is not None:  # never paint outside the figure (differences near ears / hair would leave a halo)
+        al = np.minimum(al, FIGURE_ALPHA[py0:py1, px0:px1])
+    al = (al + 0.5).astype(np.uint8)
     # fade to zero at the crop border so a patch can never show a hard rectangle
     im = Image.fromarray(np.dstack([rgb, al]), 'RGBA')
     return {'x': int(px0), 'y': int(py0), 'w': int(px1 - px0), 'h': int(py1 - py0), 'src': data_uri(im, lossless=True)}
@@ -128,6 +132,10 @@ def main():
 
     base = load_rgb(roles['base']); W, H = base.size
     var = {k: load_rgb(v, (W, H)) for k, v in roles.items() if k not in ('base', 'cutout')}
+    global FIGURE_ALPHA
+    if 'cutout' in roles:
+        ca = Image.open(roles['cutout']).convert('RGBA')
+        if ca.size == (W, H): FIGURE_ALPHA = np.asarray(ca)[:, :, 3].astype(np.float32)
     masks = {k: dense_mask(base, v) for k, v in var.items()}
 
     # ---- reference zones: where are the eyes and the mouth?

@@ -1,6 +1,6 @@
 {
-  "kansai-clerk": {
-    "name": "ひなた（関西弁の店員）",
+  "bright-clerk": {
+    "name": "ひなた（明るい店員）",
     "model": "Vivi",
     "line": "いらっしゃい!今日は何探してはるん?",
     "appearance": {

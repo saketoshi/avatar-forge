@@ -7,15 +7,9 @@ const round = (x) => Math.round(x * 100) / 100;
 const RULES = [   // [what it moves, by how much at "high", from which facets]
   ["speed", 0.09, ["E4"]], ["speed", 0.04, ["E3"]], ["speed", -0.05, ["C6"]],
   ["pitch", 0.04, ["E6"]], ["range", 0.14, ["E6"]], ["range", 0.08, ["O3"]], ["range", -0.08, ["N4"]],
-  ["pause", 0.12, ["C6"]], ["pause", 0.14, ["N1"]], ["pause", -0.12, ["E4"]], ["gain", 0.06, ["E3"]], ["gain", -0.06, ["N4"]],
+  ["pause", 0.12, ["C6"]], ["pause", 0.14, ["N1"]], ["pause", -0.12, ["E4"]], ["gain", 0.04, ["E3"]], ["gain", -0.03, ["N4"]],
   ["expressiveness", 0.22, ["E6"]], ["expressiveness", 0.2, ["O3"]],
 ];
-
-export function dialectOf(personality) {
-  const style = personality.avatar?.speech_style;
-  const text = JSON.stringify([personality.subject?.description, style?.observations]);
-  return /関西|大阪|京都|神戸/.test(text ?? "") ? "kansai" : "standard";
-}
 
 /** `choice`: {voice_id, speed, dialect, origin, note}, whatever the design decided. */
 export function buildVoice(personality, choice = {}) {
@@ -36,7 +30,7 @@ export function buildVoice(personality, choice = {}) {
   const chosen = VOICES.find((v) => v.id === choice.voice_id) ?? [...VOICES].sort((a, b) => near(a) - near(b))[0];
   return {
     schema_version: "0.1.0", origin: choice.origin ?? "ai_proposal", provider: "chibi-tts", voice_id: chosen.id,
-    speed: round(choice.speed ?? speed), dialect: choice.dialect ?? dialectOf(personality),
+    speed: round(choice.speed ?? speed), dialect: choice.dialect ?? "standard",
     delivery: Object.fromEntries(Object.entries(delivery).map(([key, value]) => [key, round(value)])),
     basis_facet_ids: [...basis].sort(), note: choice.note ?? chosen.description, license: chosen.license, credit: chosen.credit, cloned_from_recording: false,
   };

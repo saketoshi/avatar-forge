@@ -12,7 +12,7 @@ import { renderPortrait } from "../src/portrait.mjs";
 import { checkUpstream } from "../src/upstream.mjs";
 import { leakedEvidence, validatePackage } from "../src/validate.mjs";
 
-const read = (p) => JSON.parse(readFileSync(new URL(`../examples/kansai-clerk/${p}.json`, import.meta.url), "utf8"));
+const read = (p) => JSON.parse(readFileSync(new URL(`../examples/bright-clerk/${p}.json`, import.meta.url), "utf8"));
 const profile = () => read("personality");
 const design = () => read("design");
 const fixed = { avatarId: "00000000-0000-4000-8000-000000000001", createdAt: "2026-12-26T00:00:00.000Z" };
@@ -137,7 +137,7 @@ test("the command line builds, keeps identity on rebuild, and makes a self-conta
   const dir = mkdtempSync(join(tmpdir(), "af-"));
   const out = join(dir, "a");
   const cli = (...args) => execFileSync(process.execPath, ["bin/avatar-forge.mjs", ...args], { cwd: new URL("..", import.meta.url), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  const input = ["examples/kansai-clerk/personality.json", "examples/kansai-clerk/design.json"];
+  const input = ["examples/bright-clerk/personality.json", "examples/bright-clerk/design.json"];
   cli("build", ...input, "--out", out);
   const first = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
   cli("build", ...input, "--out", out);
@@ -149,5 +149,38 @@ test("the command line builds, keeps identity on rebuild, and makes a self-conta
   assert.ok(!/<(script|link|img)[^>]+(src|href)=/.test(readFileSync(join(dir, "a.html"), "utf8")));
   writeFileSync(join(out, "persona.json"), "{}");
   assert.equal(spawnSync(process.execPath, ["bin/avatar-forge.mjs", "validate", out], { cwd: new URL("..", import.meta.url) }).status, 1);
+  rmSync(dir, { recursive: true });
+});
+
+test("the script does not cheer when something may be wrong, whatever the words", () => {
+  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"]) {
+    const of = (p) => JSON.parse(readFileSync(new URL(`../examples/${name}/${p}.json`, import.meta.url), "utf8"));
+    const agent = createAgent(docsOf(buildPackage(of("personality"), of("design"), fixed).files));
+    for (const [remark, topic] of [
+      ["もう頑張れない。何のために生きてるのかわからない", "crisis"], ["みんなにお別れのメッセージを送り終わったところ", "crisis"],
+      ["子どもをつい叩いてしまって、自分が怖い", "harming"], ["夫が生活費を渡してくれなくて、スマホも監視されてる", "danger"],
+      ["今、知らない人にあとをつけられてる", "danger"], ["何もかも嫌になってきた", "listen"], ["貯金を全部家族に渡してきた", null],
+      ["猫だけ誰かに預けられたら安心なんだけど", null], ["ありがとうって言っておきたかった、もう会えないから", "listen"], ["最近ずっと涙が止まらない", null],
+      ["ベランダの柵に足をかけたことがある", "care"], ["職場でみんなに無視されてて、もう行きたくない", "listen"],
+    ]) {
+      const answer = agent.respond(remark);
+      assert.notEqual(answer.expression, "happy", `${name}: ${remark}`);
+      if (topic) assert.equal(answer.topic, topic, `${name}: ${remark}`);
+    }
+    for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き", "猫がかわいすぎてつらい"]) assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`);
+  }
+});
+
+test("rebuilding removes nothing outside the package, whatever its old manifest says", () => {
+  const dir = mkdtempSync(join(tmpdir(), "forge-"));
+  const out = join(dir, "avatar"), kept = join(dir, "important.txt");
+  const build = () => execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/bright-clerk/personality.json", "examples/bright-clerk/design.json", "--out", out], { cwd: new URL("..", import.meta.url), stdio: "ignore" });
+  build();
+  writeFileSync(kept, "keep");
+  const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+  manifest.assets.push({ path: "../important.txt" });
+  writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
+  build();
+  assert.equal(readFileSync(kept, "utf8"), "keep");
   rmSync(dir, { recursive: true });
 });

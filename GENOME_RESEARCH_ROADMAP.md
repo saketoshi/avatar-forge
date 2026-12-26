@@ -20,7 +20,7 @@
 | 5 Avatar Society | Agent間交流・関係性・文化 | 違う人格が関係性と集団を形成するか |
 | 6 Agent-native Business | Agent向け情報、ゲーム、体験、コンテンツ、サービス市場 | 個性による選択・再訪・学習・体験評価の差異 |
 
-Avatar Forgeの既存計画を破棄しない。Genomeの契約が安定するまでForgeは合成personaで身体・音声をPoCしてよい。Genomeを別リポジトリに分離するかは研究設計レビュー後に決定する。本書は既存計画への戦略的補足であり、実装指示の技術選定を確定させない。
+Avatar Forgeの既存計画を破棄しない。Genomeの契約が安定するまでForgeは合成personaで身体・音声をPoCしてよい。Genomeは独立リポジトリ [avatar-genome](https://github.com/saketoshi/avatar-genome) に分離済み。個別研究計画は[同リポジトリの指示書](https://github.com/saketoshi/avatar-genome/blob/main/IMPLEMENTATION_PLAN.md)を正本とする。本書は既存計画への戦略的補足であり、実装指示の技術選定を確定させない。
 
 ## 2. Genome研究の目的
 

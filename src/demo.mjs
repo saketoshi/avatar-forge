@@ -1,4 +1,5 @@
 // Builds the demo: one HTML file with the avatar, the conversation and the voice runtime, which opens from disk.
+import { gzipSync } from "node:zlib";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,9 +53,10 @@ async function baseModels(cast) {
   return out;
 }
 
-/** The voice's files, which voice/ carries. */
-const VOICE_FILES = { tts: "assets/chibi-tts-cast-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
-export const voiceModels = () => Object.fromEntries(Object.entries(VOICE_FILES).map(([key, file]) => [key, readFileSync(resolve(root, "voice", file))]));
+/** The voice's files, which voice/ carries; those of the Kansai accent (13 MB) only for a voice that speaks it. */
+const VOICE_FILES = { tts: "assets/chibi-tts-cast-int4.gguf", yomi: "assets/chibi-yomi-int4.gguf", english: "assets/english.tsv" };
+const KANSAI_FILES = { openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice" };
+export const voiceModels = (voices) => Object.fromEntries(Object.entries({ ...VOICE_FILES, ...(voices.some((v) => v.dialect === "kansai") && KANSAI_FILES) }).map(([key, file]) => [key, readFileSync(resolve(root, "voice", file))]));
 
 /** What each of `voices` has spoken beforehand (voice/tools/record-lines.py), of the texts in `texts` only. */
 export function voiceLines(voices, texts) {
@@ -72,21 +74,21 @@ export const textsOf = (value) => new Set(typeof value === "string" ? [value] : 
 
 /**
  * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
- * `cast` is [{docs, illustration, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 13 MB) in
- * the page, so that it speaks without a network. `with3d` adds the 3D view and its base models (about 4.5 MB each); the
+ * `cast` is [{docs, illustration, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 10 MB) in
+ * the page, so that it speaks without a network. `with3d` adds the 3D view and its base models (about 1.5 MB each, packed); the
  * page still opens as an illustration and switches on request. `hosted` leaves out what claude.ai provides itself.
  */
 export async function demoPage(cast, { withVoice = false, with3d = false, hosted = false } = {}) {
   const speaks = cast.some(({ docs }) => docs.voice.provider === "chibi-tts");
   const names = cast.map(({ docs }) => docs.persona.character_name ?? "名前未定");
-  const models = speaks && withVoice ? voiceModels() : null;
+  const models = speaks && withVoice ? voiceModels(cast.map(({ docs }) => docs.voice)) : null;
   const files = new Map(hosted && models ? Object.entries(models).map(([key, bytes]) => [`voice-${key}.bin`, bytes]) : []);
   const carried = models && Object.fromEntries(Object.entries(models).map(([key, bytes]) => [key, hosted ? `./voice-${key}.bin` : bytes.toString("base64")]));
   const vrms = with3d ? await baseModels(cast) : null;
   if (hosted && vrms) for (const [name, bytes] of Object.entries(vrms)) files.set(`view-3d-${name}.bin`, bytes);
   const fill = {
     CSP: hosted ? "" : csp(with3d),
-    VRMMODELS: vrms ? data(Object.fromEntries(Object.entries(vrms).map(([name, bytes]) => [name, hosted ? `./view-3d-${name}.bin` : bytes.toString("base64")]))) : "",
+    VRMMODELS: vrms ? data(Object.fromEntries(Object.entries(vrms).map(([name, bytes]) => [name, hosted ? `./view-3d-${name}.bin` : gzipSync(bytes, { level: 9 }).toString("base64")]))) : "",
     VRMVIEW: with3d ? script(await bundle("view-vrm.mjs")) : "",
     TITLE: esc(names.join("・")),
     ABOUT: esc(`性格の違うアバター(${names.join("、")})と日本語で会話するページ。イラストのアバターが、表情と口の動きを付けて返事をする。`),

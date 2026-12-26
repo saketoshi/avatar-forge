@@ -10,8 +10,9 @@ import { nodeEngine, whole } from "../voice/tools/node-engine.mjs";
 const engine = await nodeEngine();
 const profile = (name) => JSON.parse(readFileSync(new URL(`../examples/${name}/personality.json`, import.meta.url), "utf8"));
 const read = (text, dialect = "standard") => {
-  engine.speaker.reader.dialect = dialect;
-  return sentences(speakable(text, engine.english)).map((s) => engine.speaker.reader.read(s).map((p) => p.kana).join("")).join("。");
+  const reader = engine.readers.kansai;
+  reader.dialect = dialect;
+  return sentences(speakable(text, engine.english)).map((s) => reader.read(s).map((p) => p.kana).join("")).join("。");
 };
 
 test("numbers, dates, units and English are read as a person would", () => {
@@ -22,7 +23,16 @@ test("numbers, dates, units and English are read as a person would", () => {
     ["気温は-3℃", "キオンワマイナスサンド"],
     ["ChatGPTやClaudeのAI", "チャットジーピーティーヤクロードノエーアイ"],
     ["やったー🎉(笑)", "ヤッター"],
+    ["危ないときは119か110へ。#8008か189へ。", "アブナイトキワヒャクジューキューバンカヒャクトーバンエ。シャープハチゼロゼロハチカイチハチキューバンエ"],
+    ["0120-279-338です", "ゼロイチニーゼロニーナナキューサンサンハチデス"],
   ]) assert.equal(read(text).replace(/ジュッ/g, "ジッ").replace(/ヲ/g, "オ"), kana, text);
+});
+
+test("both readers read the same", () => {
+  const phones = (reader, text) => { const l = reader.read_layer1(text.normalize("NFKC")); return (typeof l === "string" ? JSON.parse(l) : l).symbols.filter((s) => /^[a-zN]+$/.test(s)).join(""); };
+  engine.readers.kansai.dialect = "standard";
+  for (const text of ["東京都の人口は約1400万人、GDPは世界何位？", "12/26の15:30に集合！ 会費は¥3,500です。", "危ないときは119か110へ。#8008か189へ。", "お問い合わせは0120-279-338まで。", "辛いカレーと、約1/3の水。"])
+    for (const s of sentences(speakable(text, engine.english))) assert.equal(phones(engine.readers.standard, s), phones(engine.readers.kansai, s), s);
 });
 
 test("what is written for the eye is not read aloud", () => {
@@ -31,18 +41,19 @@ test("what is written for the eye is not read aloud", () => {
 });
 
 test("Kansai speech has its own accent", () => {
-  const pattern = (text, dialect) => { engine.speaker.reader.dialect = dialect; return engine.speaker.reader.read(text)[0].pattern; };
+  const pattern = (text, dialect) => { engine.readers.kansai.dialect = dialect; return engine.readers.kansai.read(text)[0].pattern; };
   assert.notEqual(pattern("ありがとう。", "standard"), pattern("ありがとう。", "kansai"));
   assert.match(pattern("おおきに。", "kansai"), /^[HL]+!?$/);
 });
 
 test("the personality moves the delivery, and says which facets did", () => {
-  const [lively, quiet] = [buildVoice(profile("kansai-clerk")), buildVoice(profile("quiet-researcher"))];
-  assert.equal(lively.dialect, "kansai");
+  const [lively, quiet] = [buildVoice(profile("bright-clerk")), buildVoice(profile("quiet-researcher"))];
+  assert.equal(lively.dialect, "standard");
   assert.equal(quiet.dialect, "standard");
   assert.ok(lively.speed > quiet.speed && lively.delivery.range > quiet.delivery.range && lively.delivery.pause < quiet.delivery.pause);
   assert.notEqual(lively.voice_id, quiet.voice_id);
   assert.ok(lively.basis_facet_ids.includes("E4"));
+  assert.equal(buildVoice(profile("bright-clerk"), { dialect: "kansai" }).dialect, "kansai");
   const unknown = buildVoice({ facets: [] }, { voice_id: "haru" });
   assert.deepEqual([unknown.speed, unknown.delivery.range, unknown.basis_facet_ids], [1, 1, []]);
 });

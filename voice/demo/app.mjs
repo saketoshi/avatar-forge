@@ -3,12 +3,7 @@ import { createVoice } from "../../web/voice.mjs";
 const $ = (id) => document.getElementById(id);
 const { cast, shared } = JSON.parse($("data").textContent);
 const FEELINGS = { neutral: "ふつう", happy: "うれしい", sad: "かなしい", angry: "怒り", surprised: "おどろき", relaxed: "おだやか", worried: "心配" };
-const WAYS = {
-  recorded: ["前もって録音", "決まったせりふは、同じ声の重いエンジンで先に作った音声を流します。好きな文はその場で作ります。"],
-  live: ["その場で作る", "どの文も、この端末の中で今作ります。AIとの自由な会話はこちらの声になります。"],
-};
-const recorded = Object.values(JSON.parse($("voice-lines").textContent || "{}")).some((lines) => Object.keys(lines).length);
-let who = cast[0], feeling = "neutral", way = recorded ? "recorded" : "live";
+let who = cast[0], feeling = "neutral";
 const voice = createVoice(who.voice);
 
 const buttons = (box, items, press) => $(box).replaceChildren(...items.map(([label, value, on]) => {
@@ -22,9 +17,6 @@ function show() {
   buttons("cast", cast.map((c) => [c.name, c, c === who]), (c) => { who = c; voice.as(c.voice); $("text").value = c.lines[0].text; show(); });
   $("about").textContent = who.about;
   buttons("feelings", Object.entries(FEELINGS).map(([key, label]) => [label, key, key === feeling]), (key) => { feeling = key; show(); });
-  $("ways").hidden = !recorded;
-  buttons("way", Object.entries(WAYS).map(([key, [label]]) => [label, key, key === way]), (key) => { way = key; show(); });
-  $("way-about").textContent = WAYS[way][1];
   buttons("samples", [...who.lines, ...shared].map((line) => [line.text, line]), (line) => {
     $("text").value = line.text;
     $("intensity").value = line.intensity;
@@ -43,7 +35,7 @@ async function say() {
   const from = performance.now();
   $("status").textContent = "準備しています";
   try {
-    const sound = await voice.speak($("text").value, { expression: feeling, intensity: Number($("intensity").value), live: way === "live" });
+    const sound = await voice.speak($("text").value, { expression: feeling, intensity: Number($("intensity").value) });
     if (!sound) return;
     $("status").textContent = `押してから${((performance.now() - from) / 1000).toFixed(2)}秒で話し始めました。`;
   } catch (error) { $("status").textContent = `声を出せませんでした: ${error.message}`; }

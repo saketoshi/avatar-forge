@@ -1,7 +1,7 @@
 // Sample characters for the demo. All fictional.
 export const PRESETS = [
   // The three characters of the main app, in the app's own appearance schema ({ style: ... }); adaptAppearance() converts them.
-  { id: 'hinata', label: 'ひなた（関西弁の店員）', line: 'いらっしゃい！今日はええ天気やなあ。ゆっくり見ていってや。',
+  { id: 'hinata', label: 'ひなた（明るい店員）', line: 'いらっしゃいませ！今日はいいお天気ですね。ゆっくり見ていってください。',
     personality: [{ id: 'E', tendency: 'somewhat_high' }, { id: 'A', tendency: 'somewhat_high' }, { id: 'N', tendency: 'somewhat_low' }],
     appearance: { name: 'ひなた', style: { impression: 'bright', hair: { shape: 'bob', color: '#5a3424' }, eyes: { color: '#c8742a' }, skin: '#fbdcc4', outfit: { kind: 'apron', color: '#1f5f8b', inner: '#f4d35e', accent: '#ee6352' }, accessory: { kind: 'bandana', color: '#ee4b3a' }, scene: { kind: 'shop', color: '#bfe3e0', accent: '#ee6352' } } } },
   { id: 'maki', label: '真木（寡黙な研究者）', line: 'その仮説は面白いですね。データを見てから判断しましょう。',
@@ -10,7 +10,7 @@ export const PRESETS = [
   { id: 'koharu', label: '小春（心配性の世話焼き）', line: '大丈夫ですか？無理しないでくださいね。お茶、いれましょうか。',
     personality: [{ id: 'N', tendency: 'mixed' }, { id: 'A', tendency: 'somewhat_high' }],
     appearance: { name: '小春', style: { impression: 'gentle', hair: { shape: 'ponytail', color: '#9a6240', bangs: 'parted' }, eyes: { color: '#7c9a4e' }, skin: '#fbe0cf', outfit: { kind: 'jacket', color: '#a9c28a', inner: '#fff6e3', accent: '#e7a3a0' }, accessory: { kind: 'hairclip', color: '#ef9a9a' }, scene: { kind: 'plain', color: '#fbe3d3', accent: '#7f9e5f' } } } },
-  { id: 'kansai', label: '関西弁の店員', line: 'いらっしゃい！今日はええ天気やなあ。ゆっくり見ていってや。', personality: [{ id: 'E', tendency: 'high' }, { id: 'A', tendency: 'somewhat_high' }],
+  { id: 'kansai', label: '明るい店員（旧）', line: 'いらっしゃいませ！今日はいいお天気ですね。ゆっくり見ていってください。', personality: [{ id: 'E', tendency: 'high' }, { id: 'A', tendency: 'somewhat_high' }],
     appearance: { name: '関西弁の店員', skin: '#f8dcc8', hair: { color: '#5a3a2c', highlight: '#8a5f48', style: 'ponytail', bangs: 'side' }, eyes: { color: '#8a5a2b', shape: 'round' }, outfit: { type: 'apron', primary: '#e8743b', secondary: '#fff4e6', accent: '#2f5d8a' }, accessories: ['hairpin'], background: { top: '#fff3e0', bottom: '#ffd9ae', accent: '#ffb36b' } } },
   { id: 'cool', label: '冷静な研究者', line: 'その仮説は面白いですね。データを見てから判断しましょう。', personality: [{ id: 'E', tendency: 'low' }, { id: 'C', tendency: 'high' }],
     appearance: { name: '冷静な研究者', skin: '#f3d9cb', hair: { color: '#1f2433', highlight: '#4b5878', style: 'long', bangs: 'parted' }, eyes: { color: '#5a4fb0', shape: 'tsurime' }, outfit: { type: 'blazer', primary: '#27365c', secondary: '#f3f5fa', accent: '#b8324a' }, accessories: ['glasses'], background: { top: '#eef1fb', bottom: '#cfd6f2', accent: '#9aa8e0' } } },
