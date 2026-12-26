@@ -13,7 +13,7 @@ const VISEMES = ['aa', 'ih', 'ou', 'ee', 'oh'];
 // Design-space box that must always be visible (head centre = origin).
 // Default framing is a bust-up: head + shoulders + upper chest. When an arm is raised the view eases out
 // just enough to keep the hand in frame (camera only; no pose values are changed).
-const CLOSE_HALF_W = 152, CLOSE_TOP = -176, CLOSE_BOTTOM = 286, HAND_PAD_X = 62, HAND_PAD_Y = 80;
+const CLOSE_HALF_W = 186, CLOSE_TOP = -218, CLOSE_BOTTOM = 286, HAND_PAD_X = 62, HAND_PAD_Y = 80;
 const NECK_PIVOT = 86, BODY_PIVOT = 440;
 
 const num = (v, d = 0) => (typeof v === 'number' && v === v ? v : d);
@@ -128,7 +128,7 @@ export async function createRenderer(container, options = {}) {
     if (r > CLOSE_HALF_W && l === CLOSE_HALF_W) l -= Math.min(26, (r - CLOSE_HALF_W) * 0.4);
     else if (l > CLOSE_HALF_W && r === CLOSE_HALF_W) r -= Math.min(26, (l - CLOSE_HALF_W) * 0.4);
     // never shrink the character much: on narrow screens a raised hand may leave the frame instead
-    l = Math.min(l, CLOSE_HALF_W * 1.22); r = Math.min(r, CLOSE_HALF_W * 1.22); top = Math.max(top, CLOSE_TOP - 60);
+    l = Math.min(l, CLOSE_HALF_W * 1.28); r = Math.min(r, CLOSE_HALF_W * 1.28); top = Math.max(top, CLOSE_TOP - 70);
     const f = cam.ready && dt > 0 ? 1 - Math.exp(-Math.min(dt, 0.1) / 0.16) : 1;
     cam.l += (l - cam.l) * f; cam.r += (r - cam.r) * f; cam.top += (top - cam.top) * f; cam.ready = true;
     setBase();

@@ -81,8 +81,8 @@ export function motionFromPersonality(domains) {
   const lv = { N: 0, E: 0, O: 0, A: 0, C: 0 };
   if (Array.isArray(domains)) for (const d of domains) if (d && d.id in lv && d.tendency in LEVEL) lv[d.id] = LEVEL[d.tendency];
   return {
-    amplitude: 1 + 0.45 * lv.E - 0.1 * lv.C,
-    tempo: 1 + 0.25 * lv.E + 0.1 * lv.N,
+    amplitude: 1 + 0.7 * lv.E - 0.12 * lv.C,
+    tempo: 1 + 0.35 * lv.E + 0.12 * lv.N,
     expressiveness: 1 + 0.3 * lv.E + 0.1 * lv.A,
     gazeContact: 1 + 0.25 * lv.E + 0.15 * lv.A - 0.3 * lv.N,
     fidget: 1 + 0.5 * lv.N - 0.3 * lv.C,
@@ -253,6 +253,14 @@ export class AvatarController {
       it.def.apply(q, g);
     }
 
+    {
+      // quiet characters make smaller gestures and do not grin along with them
+      const ga = 0.35 + 0.65 * this.profile.amplitude;
+      g.headYaw *= ga; g.headPitch *= ga; g.headRoll *= ga; g.bodyRoll *= ga; g.bounce *= ga;
+      g.happy *= clamp01((this.profile.expressiveness - 0.8) / 0.3);
+      g.sparkle *= clamp01((this.profile.expressiveness - 0.8) / 0.3);
+    }
+
     // ---------- expression ----------
     this.swayNow = approach(this.swayNow, this.swayScale, dt, 0.6);
     let pulse = 0;
@@ -269,7 +277,7 @@ export class AvatarController {
     for (const key of EXPR_KEYS) {
       let target = this.exprTarget[key];
       // a strong pulse would close the eyes / fight the mouth while talking, so soften it then
-      if (pulseSet && pulseSet[key]) target += pulseSet[key] * pulse * (speakingNow ? 0.35 : 1);
+      if (pulseSet && pulseSet[key]) target += pulseSet[key] * pulse * (speakingNow ? 0.35 : 1) * clamp01((this.profile.expressiveness - 0.8) / 0.3);
       const tau = key === 'surprised' ? (target > ex[key] ? 0.05 : 0.22) : key === 'sweat' || key === 'blush' ? 0.35 : 0.16;
       ex[key] = approach(ex[key], target, dt, tau);
     }
@@ -425,7 +433,7 @@ export class AvatarController {
     const idleYaw = (n(ts * 0.21) * 0.05 + n(ts * 0.63 + 10) * 0.014) * sw;
     const idlePitch = (n(ts * 0.17 + 50) * 0.03 + n(ts * 0.55 + 70) * 0.01) * sw;
     const idleRoll = (n(ts * 0.13 + 90) * 0.035 + n(ts * 0.47 + 110) * 0.009) * sw;
-    const beat = this.beat * m;
+    const beat = this.beat * m * 1.3;
     p.head.yaw = clamp(idleYaw + this.headFollow.x * 0.13 + g.headYaw + beat * 0.018 * this.beatSide + sb.thinking * this.thinkSide * 0.06, -0.6, 0.6);
     p.head.pitch = clamp(idlePitch - this.headFollow.y * 0.1 + ex.headPitch + g.headPitch + beat * 0.035 + listenNod - (p.breath - 0.5) * 0.012 - sb.thinking * 0.04, -0.5, 0.5);
     p.head.roll = clamp(idleRoll + ex.headRoll + g.headRoll + sb.listening * 0.05 + sb.thinking * this.thinkSide * -0.07 + beat * 0.012 * this.beatSide - th * 0.03, -0.45, 0.45);

@@ -113,8 +113,9 @@ export async function createRenderer(container, options = {}) {
     for (const k of EXPRESSIONS) P.expr[k] = c01(e[k]);
     for (const k of VISEMES) P.mouth[k] = c01(m[k]);
     P.blinkL = c01(p.blinkL); P.blinkR = c01(p.blinkR);
-    P.head.yaw = clamp(num(h.yaw), -0.7, 0.7); P.head.pitch = clamp(num(h.pitch), -0.6, 0.6); P.head.roll = clamp(num(h.roll), -0.6, 0.6);
-    P.body.yaw = clamp(num(b.yaw), -0.6, 0.6); P.body.lean = clamp(num(b.lean), -0.5, 0.5); P.body.roll = clamp(num(b.roll), -0.4, 0.4);
+    // A flat illustration shows small angles less than a rigged figure, so the motion is amplified (and limited).
+    P.head.yaw = clamp(num(h.yaw) * 1.9, -0.45, 0.45); P.head.pitch = clamp(num(h.pitch) * 1.6, -0.4, 0.4); P.head.roll = clamp(num(h.roll) * 2.1, -0.24, 0.24);
+    P.body.yaw = clamp(num(b.yaw) * 2.2, -0.4, 0.4); P.body.lean = clamp(num(b.lean) * 1.5, -0.4, 0.5); P.body.roll = clamp(num(b.roll) * 2.4, -0.2, 0.2);
     P.body.bounce = clamp(num(b.bounce), -1, 1);
     P.breath = c01(p.breath); P.blush = c01(p.blush); P.sweat = c01(p.sweat); P.sparkle = c01(p.sparkle);
     P.time = num(p.time);
