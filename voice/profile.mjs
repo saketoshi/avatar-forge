@@ -27,7 +27,8 @@ export function buildVoice(personality, choice = {}) {
   const lively = ["E1", "E4", "E6"].reduce((sum, id) => sum + (level.get(id) ?? 0), 0) / 3;
   const gentle = ["A3", "A6", "N1"].reduce((sum, id) => sum + (level.get(id) ?? 0), 0) / 3;
   const near = (v) => (v.lively - lively) ** 2 + (v.gentle - gentle) ** 2;
-  const chosen = VOICES.find((v) => v.id === choice.voice_id) ?? [...VOICES].sort((a, b) => near(a) - near(b))[0];
+  const chosen = VOICES.find((v) => v.id === choice.voice_id) ?? VOICES.filter((v) => v.lively !== undefined).sort((a, b) => near(a) - near(b))[0];
+  delivery.range *= chosen.range ?? 1;   // a robot's voice moves less, whoever it belongs to
   return {
     schema_version: "0.1.0", origin: choice.origin ?? "ai_proposal", provider: "chibi-tts", voice_id: chosen.id,
     speed: round(choice.speed ?? speed), dialect: choice.dialect ?? "standard",
