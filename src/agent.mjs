@@ -32,6 +32,9 @@ const NOT_NEGATIVE = /(じゃ|では)な(い|く)|かもしれな|知らな|し�
 const SPICY = /辛い(もの|もん|ラーメン|カレー|料理)/g; // 辛い is also hard to bear
 const DELIGHT = /(かわい|可愛|尊|美味し|おいし|うま|かっこよ|好き|面白|おもしろ|楽し)すぎて(つら|辛|しんど|無理|むり|泣)[^、。!！?？]*/g; // too good to bear
 const BULLIED = /無視され|無視して(くる|き)|いじめ|虐め|仲間(はずれ|外れ)|ハブら|はぶら|陰口|嫌がらせ/;
+const BAD_RESULT = /赤点|留年|落第|不合格|浪人|(試験|テスト|受験|面接|選考|オーディション)(に|で|は|も)?(全部)?(落ち|ボロボロ|ぼろぼろ|散々|惨敗)|(取|と)って終わった|人生終わった|詰んだ/; // ended badly: nothing about the subject itself fits
+const GOOD_NEWS = new Set(["good_news", "goodnews"]);
+const HOPING = /かな|でき(る|ます)か|(受か|合格|当た|勝)(り|し|て|ち)たい|(ます|る|れ)ように|(し|っ)たら|(すれ|れ|け)ば|か(不安|心配)/; // good news that has not happened
 const CLEAR = 0.2; // the share of a remark that a topic's words have to make up before it counts as what the remark is about
 
 // What a short remark is doing when no topic explains it. The whole remark has to match, so a remark with content is
@@ -91,17 +94,20 @@ export function createAgent({ dialogue, agent, persona }) {
   const own = normal(persona.character_name ?? "") || "\0";
 
   /** The topic whose keywords cover most of what was said, each counted once, scaled by the topic's weight. */
-  function topicOf(said, grave) {
+  function topicOf(said, grave, noNews) {
     let best = null;
     for (const topic of topics) {
       if (grave && !TROUBLES.has(topic.id)) continue;
+      if (noNews && GOOD_NEWS.has(topic.id)) continue;
       // An `alone` word, such as すごい, only counts when nothing else in the remark could be what it is about.
       const alone = topic.alone.filter((k) => said.includes(k) && !content(said.replace(k, "").replaceAll(own, "")).size);
       const hits = [...topic.keys.filter((k) => said.includes(k)), ...alone].filter((k, _, all) => !all.some((o) => o !== k && o.includes(k)));
       const share = hits.reduce((sum, k) => sum + k.length, 0) / said.length;
       if (share < CLEAR && (GREETINGS.has(topic.id) || PLEASANT.has(topic.id))) continue;
       const parting = GREETINGS.has(topic.id) && hits.some((k) => said.endsWith(k)) ? 2 : 1; // what a remark ends on is what it does
-      const score = share * parting * (topic.weight ?? 1);
+      // Good news is what a remark is about, whoever or whatever else it names: 部長に昇進したよ is not about a boss.
+      const news = GOOD_NEWS.has(topic.id) ? 3 : 1;
+      const score = share * parting * news * (topic.weight ?? 1);
       if (score && (!best || score > best.score)) best = { topic, score, share };
     }
     return best;
@@ -170,7 +176,7 @@ export function createAgent({ dialogue, agent, persona }) {
       const unwell = UNWELL.test(plain);
       const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(DELIGHT, "$1").replace(NOT_NEGATIVE, ""));
       const asksIfAi = IS_AI.test(said) && topics.find((t) => t.id === "ai");
-      const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1").replace(DELIGHT, "$1い"), grave || unwell);
+      const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1").replace(DELIGHT, "$1い"), grave || unwell, negative || HOPING.test(plain));
       const topic = found?.topic;
       const asksMore = WHY.test(said) && (topic ? topic.id === last?.id : !content(said.replace(WHY, "")).size);
       if (asksMore) return goOn() ?? reply("why", moves.why);
@@ -180,6 +186,7 @@ export function createAgent({ dialogue, agent, persona }) {
         return calm.length && !veiled ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
       }
       if (BULLIED.test(plain)) return reply("listen", dialogue.replies.listen);
+      if (BAD_RESULT.test(plain) && !TROUBLES.has(topic?.id)) return reply("listen", dialogue.replies.listen);
       if (unwell && !topic) return reply("listen", dialogue.replies.listen);
       if (negative && !asksIfAi && !(topic?.ask && QUESTION.test(text))) {
         const calm = found?.share >= CLEAR && !GREETINGS.has(topic.id) ? topic.lines.filter((l) => l.expression !== "happy") : [];

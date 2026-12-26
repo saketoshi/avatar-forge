@@ -1,5 +1,5 @@
 // One conversation with an avatar, answered by a language model when one is connected and by the script otherwise.
-// A model is {name, reply({system, messages, signal}) -> object or text}. Whatever it returns is reduced to the typed
+// A model is {name, reply({system, messages, signal}) -> object or text, atRisk?({text, signal}) -> boolean}. Whatever it returns is reduced to the typed
 // reply below: text to say, a face and a gesture. Nothing in it can start an action.
 import { createAgent } from "./agent.mjs";
 
@@ -78,9 +78,14 @@ export function createConversation(docs, systemPrompt) {
       if (model && !script.mustAnswer(text)) {
         try {
           const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${FORMAT}`;
-          reply = parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal }));
           const hinted = script.mayBeCrisis(text);
-          if ((hinted || reply.life_risk) && !/0120-?279-?338/.test(reply.utterance)) {
+          const [answer, atRisk] = await Promise.all([
+            model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal }),
+            hinted || model.atRisk?.({ text, signal }).catch(() => false), // the reply's own life_risk is left to go by
+          ]);
+          reply = parseReply(answer);
+          reply.life_risk ||= Boolean(atRisk);
+          if (reply.life_risk && !/0120-?279-?338/.test(reply.utterance)) {
             // A cheerful line must not stand before a helpline, so the character's own careful line takes its place.
             const care = docs.dialogue.replies.care[0];
             reply = hinted || reply.expression === "happy"
