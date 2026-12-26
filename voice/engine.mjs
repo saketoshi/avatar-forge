@@ -42,7 +42,7 @@ function timing({ sentence, symbols, frames }, pause) {
   const out = frames.map((n, i) => {
     if (symbols[i] !== "_") return n;
     const hesitates = commas.length >= breaks.length - 1 && commas[breaks.indexOf(i)]?.length > 1;
-    return Math.round((hesitates ? Math.max(n * 1.6, 30) : n) * pause);
+    return Math.min(Math.round((hesitates ? Math.max(n * 1.6, 30) : n) * pause), hesitates ? 90 : 56);   // about 1 s and 0.6 s, or it sounds broken off
   });
   let last = symbols.length - 1;
   while (last > 0 && !/^[a-zA-Z]+$/.test(symbols[last])) last -= 1;

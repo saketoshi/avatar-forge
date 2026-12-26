@@ -71,6 +71,15 @@ test("every emotion is spoken, and sounds different from the others", () => {
   assert.deepEqual(delivery(voice, "happy", 0), delivery(voice, "neutral"));
 });
 
+test("a hesitation is no longer than a second, even for one who worries", () => {
+  const voice = { ...buildVoice({ facets: [{ id: "N1", tendency: "high" }, { id: "C6", tendency: "high" }] }, { voice_id: "nagomi", speed: 0.92 }) };
+  const { parts, how } = engine.plan("ええと……ごめんね、それはできないの。", voice, { emotion: "worried", intensity: 1 });
+  const { audio, sampleRate } = engine.sentence(parts[0], voice, how);
+  let silent = 0, longest = 0;
+  for (const v of audio) { silent = Math.abs(v) < 0.004 ? silent + 1 : 0; longest = Math.max(longest, silent); }
+  assert.ok(longest / sampleRate > 0.5 && longest / sampleRate < 1.15, `${longest / sampleRate} s`);
+});
+
 test("the mouth follows the words and closes at the end and for m, b and p", () => {
   const { parts, how } = engine.plan("ママ。", { voice_id: "haru" });
   const { mouth, audio, sampleRate } = engine.sentence(parts[0], { voice_id: "haru" }, how);
