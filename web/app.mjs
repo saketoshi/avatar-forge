@@ -184,6 +184,8 @@ function sheet() {
     el("div", { className: "sheet-head" }, el("h2", { id: "sheet-title", tabIndex: -1, autofocus: true, textContent: `${nameOf(pkg)}の設定` }), el("button", { type: "button", textContent: "閉じる", onclick: () => $("sheet").close() })),
     el("h3", { textContent: "返事のしかた" }), modelSettings(),
     ...(pending.length ? [el("h3", { textContent: "まだ確認していただいていない項目" }), el("ul", {}, ...pending.map((p) => el("li", { textContent: p })))] : []),
+    el("h3", { textContent: "つらいときの相談先" }),
+    el("p", { className: "hint", textContent: "アバターは、つらい気持ちに気づけないことがあります。命の危険があるときは119か110へ。気持ちがつらいときは、よりそいホットライン 0120-279-338(24時間)。恋人や家族からの暴力は #8008、子どものことは189です。" }),
     el("h3", { textContent: "性格" }), el("p", { textContent: persona.summary }),
     el("label", { className: "check", htmlFor: "show-traits" }, traits, "用意したセリフの下に、元になった性格を表示する"),
     el("table", {}, el("tbody", {}, ...rows)), el("div", { className: "actions" }, copy));
