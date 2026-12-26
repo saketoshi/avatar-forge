@@ -52,7 +52,7 @@ async function baseModels(cast) {
 }
 
 /** The voice's files, which voice/ carries. */
-const VOICE_FILES = { tts: "assets/chibi-tts-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
+const VOICE_FILES = { tts: "assets/chibi-tts-cast-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
 export const voiceModels = () => Object.fromEntries(Object.entries(VOICE_FILES).map(([key, file]) => [key, readFileSync(resolve(root, "voice", file))]));
 
 /** What each of `voices` has spoken beforehand (voice/tools/record-lines.py), of the texts in `texts` only. */
