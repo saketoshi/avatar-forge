@@ -131,7 +131,7 @@ export function createDollAvatarView(container, opts = {}) {
   const bgT = new THREE.CanvasTexture(bgC); bgT.colorSpace = THREE.SRGBColorSpace; if (opts.background === false) renderer.setClearColor(0x000000, 0); else scene.background = bgT;
 
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xf2d8c8, 1.55));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffe9df, 1.7));
   const sun = new THREE.DirectionalLight(0xfff4e6, 1.7);
   sun.position.set(3.5, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 8, bottom: -2, near: 1, far: 25 });
