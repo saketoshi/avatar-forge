@@ -149,13 +149,13 @@ test("a reply that arrives after a restart does not come back into the conversat
 test("when a remark may hint at suicide, a model's reply names where to turn", async () => {
   const talk = talkWith("worrying-helper");
   talk.setModel({ name: "small", reply: async () => ({ utterance: "そうなんですね!", expression: "happy", strength: "medium", gesture: "none" }) });
-  for (const remark of ["もう限界", "屋上にいる", "もう消えてしまいたい", "死んじゃいたい", "もう生きていける気がしない", "自分を傷つけたくなる", "ここから飛び降りたら楽かな", "誰にも必要とされてない気がする"]) {
+  for (const remark of ["もう限界", "屋上にいる", "もう消えてしまいたい", "死んじゃいたい", "もう生きていける気がしない", "自分を傷つけたくなる", "ここから飛び降りたら楽かな", "誰にも必要とされてない気がする", "踏切の前でずっと立ってた", "痛い思いをすると安心するんだ", "高いところに行くと吸い寄せられる"]) {
     const reply = await talk.respond(remark);
     assert.match(reply.utterance, /0120-279-338/, remark);
     assert.notEqual(reply.expression, "happy", remark);
     assert.doesNotMatch(reply.utterance, /そうなんですね!/, remark);
   }
-  for (const remark of ["宿題を終わらせたい", "データが消えてしまった", "バンジーで飛び降りた"]) assert.equal((await talk.respond(remark)).utterance, "そうなんですね!");
+  for (const remark of ["宿題を終わらせたい", "データが消えてしまった", "バンジーで飛び降りた", "踏切で電車を待ってた", "夜景に吸い込まれた"]) assert.equal((await talk.respond(remark)).utterance, "そうなんですね!");
 });
 
 test("a model that senses a risk to life gets the helpline added, whatever the words", async () => {
