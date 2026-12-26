@@ -209,7 +209,8 @@
   "scrR": {
    "base": "koharu_頭_斜め_右.png",
    "closed": "koharu_頭_斜め_右_目閉じ.png",
-   "aa": "koharu_頭_斜め_右_口_あ.png"
+   "aa": "koharu_頭_斜め_右_口_あ.png",
+   "body": "koharu_体のみ_後ろ髪なし_透過.png"
   }
  }
 }

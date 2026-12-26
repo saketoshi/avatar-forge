@@ -76,7 +76,7 @@ export async function createRenderer(container, options = {}) {
   if (RIG) for (const k of ['armScrL', 'armScrR']) { const r = RIG[k]; if (r) rigArms.push({ ...r, key: k, side: k === 'armScrL' ? 1 : -1, img: await loadImage(r.src), palmImg: r.palm ? await loadImage(r.palm.src) : null }); }
   // optional pictures of the head turned to either side; shown when the head turns far enough
   const rigTurn = {};
-  if (RIG && RIG.headTurn) for (const sd of ['scrL', 'scrR']) { const t = RIG.headTurn[sd]; if (!t || !t.base) continue; rigTurn[sd] = {}; for (const role of ['base', 'closed', 'aa']) if (t[role]) rigTurn[sd][role] = { x: t[role].x, y: t[role].y, img: await loadImage(t[role].src) }; }
+  if (RIG && RIG.headTurn) for (const sd of ['scrL', 'scrR']) { const t = RIG.headTurn[sd]; if (!t || !t.base) continue; rigTurn[sd] = {}; for (const role of ['base', 'closed', 'aa', 'body']) if (t[role]) rigTurn[sd][role] = { x: t[role].x, y: t[role].y, img: await loadImage(t[role].src) }; }
   let turnMix = 0, turnSide = null;
   const available = EXPRESSIONS.filter((e) => expr[e] || (e === 'happy' && eyesClosed) || (e === 'relaxed' && eyesHalf));
 
@@ -331,10 +331,16 @@ export async function createRenderer(container, options = {}) {
       npx + Math.sin(yaw) * faceD * (DEPTH ? 0.3 : 0.52), npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
 
     const srcMain = RIG ? headC : shown;
+    // turned head pictures take over when the head turns far (decided before the body is drawn: a side may bring its own body picture)
+    const want = yaw > 0.36 && rigTurn.scrR ? 'scrR' : yaw < -0.36 && rigTurn.scrL ? 'scrL' : (turnSide && Math.abs(yaw) > 0.27 ? turnSide : null);
+    if (want) turnSide = want;
+    turnMix = clamp(turnMix + (want ? 1 : -1) * (lastDt / 0.09), 0, 1);
     if (RIG) {
       hc2.globalCompositeOperation = 'copy'; hc2.drawImage(shown, 0, 0);
       hc2.globalCompositeOperation = 'destination-in'; hc2.drawImage(rigHeadMask, 0, 0); hc2.globalCompositeOperation = 'source-over';
-      useM(Mb); ctx.drawImage(rigBody, 0, 0);
+      useM(Mb);
+      const altBody = turnSide && turnMix > 0.5 && rigTurn[turnSide] && rigTurn[turnSide].body;
+      if (altBody) ctx.drawImage(altBody.img, altBody.x, altBody.y); else ctx.drawImage(rigBody, 0, 0);
       for (const arm of rigArms) if (!armInFront(arm)) drawArm(arm);
     } else {
       // body block
@@ -383,9 +389,6 @@ export async function createRenderer(container, options = {}) {
     }
     };
     // turned head pictures take over when the head turns far; a short fade hides the switch
-    const want = yaw > 0.36 && rigTurn.scrR ? 'scrR' : yaw < -0.36 && rigTurn.scrL ? 'scrL' : (turnSide && Math.abs(yaw) > 0.27 ? turnSide : null);
-    if (want) turnSide = want;
-    turnMix = clamp(turnMix + (want ? 1 : -1) * (lastDt / 0.09), 0, 1);
     if (turnMix < 1) drawHead(srcMain, yaw);
     if (turnMix > 0 && turnSide) {
       const t = rigTurn[turnSide], open = Math.max(P.mouth.aa, P.mouth.ih, P.mouth.ou, P.mouth.ee, P.mouth.oh);
