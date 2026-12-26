@@ -470,7 +470,8 @@ export async function createVrmAvatarView(container, options = {}) {
       eyesClosed = presets.happy * 0.9 + presets.relaxed * 0.4;
       lids = clamp(0.12 * presets.sad + 0.18 * presets.angry);
     }
-    for (const v of VISEMES) if (has(v)) expressions.setValue(v, mouth[v] * (1 - 0.3 * emotion.happy));
+    // the sculpted "i" is the subtlest of the five shapes, so it is pushed a little further to read
+    for (const v of VISEMES) if (has(v)) expressions.setValue(v, clamp(mouth[v] * (v === "ih" ? 1.35 : 1) * (1 - 0.3 * emotion.happy)));
     marks?.update({ angry: emotion.angry * show, worried: emotion.worried * show, size: 0.5 + 0.5 * show }, t);
     blinkValue = updateBlink(t);
     if (has("blink")) expressions.setValue("blink", Math.max(blinkValue, lids) * clamp(1 - eyesClosed));
