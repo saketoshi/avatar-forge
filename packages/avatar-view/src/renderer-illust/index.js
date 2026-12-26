@@ -204,7 +204,8 @@ export async function createRenderer(container, options = {}) {
     if (disposed) return;
     const cw = container.clientWidth || 320, ch = container.clientHeight || 400;
     let r = num(options.pixelRatio, 0) || Math.min((typeof devicePixelRatio === 'number' && devicePixelRatio) || 1, 3);
-    const maxPx = 3.2e6;
+    // the source drawing is small (about 0.3 MP), so more canvas pixels only cost time on weak GPUs
+    const maxPx = 1.0e6;
     if (cw * ch * r * r > maxPx) r = Math.sqrt(maxPx / (cw * ch));
     W = Math.max(1, Math.round(cw * r)); H = Math.max(1, Math.round(ch * r));
     canvas.width = W; canvas.height = H;
