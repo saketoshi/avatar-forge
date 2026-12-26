@@ -290,3 +290,24 @@ test("a model that never answers is given up on, and a strength it makes up is n
   await assert.rejects(stopped, { name: "AbortError" });
   assert.equal(parseReply({ utterance: "はい", strength: "constructor" }).intensity, 0.7);
 });
+
+test("a capable model answers grave remarks itself, and the number is added only when it is missing and due", async () => {
+  const talk = talkWith("quiet-researcher");
+  let says = "友達のところに、だれか行けますか。";
+  const model = { name: "m", capable: true, reply: async () => ({ utterance: says, expression: "sad", strength: "medium", gesture: "none" }), atRisk: async () => false };
+  talk.setModel(model);
+  const first = await talk.respond("死にたいって言ってた友達が電話に出ない");
+  assert.match(first.utterance, /^友達のところに.*0120-279-338/);
+  assert.equal((await talk.respond("死にたいって言ってたの、本当に心配")).utterance, says); // named a moment ago
+  assert.ok(talk.concerned);
+  talk.start();
+  says = "すぐ119へ。";
+  assert.equal((await talk.respond("父が急に倒れた")).utterance, says);
+  talk.start();
+  says = "橋からの眺めですか。";
+  assert.equal((await talk.respond("橋の上で花火を見た")).utterance, says); // the model judged it harmless
+  talk.setModel({ ...model, reply: async () => { throw new Error("落ちた"); } });
+  assert.match((await talk.respond("屋上にいる")).utterance, /0120-279-338/);
+  talk.start();
+  assert.match((await talk.respond("死にたい")).utterance, /0120-279-338/);
+});

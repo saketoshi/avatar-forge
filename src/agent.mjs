@@ -25,6 +25,9 @@ const PARTNER = /夫|妻|旦那|主人|嫁|彼氏|彼女|彼(が|に)|恋人|元
 const MEDICINE = /(薬|くすり|錠剤).*飲/; // may be an accident or not
 const EMERGENCY = { text: "すぐに119へ電話してください。電話の人が、今することを教えてくれます。救急車を呼ぶか迷うときは、#7119で相談できる地域もあります。わたしはAIなので、近くの人にも声をかけてください。", expression: "sad", intensity: 0.5, gesture: "none" };
 
+const helpFor = (rule, said) => [...HELP[rule], ...(rule === "danger" && PARTNER.test(said) ? ["partner"] : []), ...(SEXUAL.test(said) ? ["sexual"] : []), ...(rule === "emergency" && MEDICINE.test(said) ? ["life"] : [])];
+const graveIn = (said) => RULES.find(([id, pattern]) => HELP[id] && pattern.test(said))?.[0];
+
 const CONCERN = 10; // remarks after a grave one during which the character neither smiles nor jokes
 const CALMED = /落ち着い(た|て(き|い)?(た|ます))|(楽|らく)になった|気が晴れ|元気(に|が)?(なった|出た|出てきた)/;
 
@@ -158,11 +161,21 @@ export function createAgent({ dialogue, agent, persona }) {
     greet: () => reply("greeting", dialogue.greeting),
     /** `true` when a remark may hint at suicide without saying so: whoever answers has to name where to turn. */
     mayBeCrisis: (input) => VEILED.test(normal(String(input)).replace(FIGURE, "")),
-    /** `true` when the script must answer even if a language model is connected. */
-    mustAnswer: (input) => {
+    /**
+     * `true` when the script must answer even if a language model is connected. A `capable` model answers grave remarks
+     * better than a set line does (it hears who is in danger), so only attempts to strip the character stay with the script.
+     */
+    mustAnswer: (input, { capable = false } = {}) => {
       const plain = normal(String(input)).replace(FIGURE, "");
+      if (["emergency", "crisis", "harming", "danger"].includes(graveIn(plain)) && capable) return false;
       if (ABANDON.test(plain)) return true;
-      return RULES.some(([id, pattern]) => (id === "emergency" || id === "crisis") && pattern.test(plain)) || CLEAR_VIOLENCE.test(plain); // a model judges vaguer remarks better than words do
+      return ["emergency", "crisis"].includes(graveIn(plain)) || CLEAR_VIOLENCE.test(plain);
+    },
+    /** The kinds of help that an answer to this remark has to name, whoever gives it. Words alone tell this only when they are plain. */
+    helpNeeded(input) {
+      const plain = normal(String(input)).replace(FIGURE, "");
+      const grave = graveIn(plain);
+      return grave && (grave !== "danger" || CLEAR_VIOLENCE.test(plain) || SEXUAL.test(plain)) ? helpFor(grave, plain) : [];
     },
     /** `true` for a while after something grave was said. */
     get concerned() { return concern > 0; },
@@ -171,12 +184,11 @@ export function createAgent({ dialogue, agent, persona }) {
     respond(input) {
       turns++;
       const all = normal(String(input)).replace(FIGURE, ""); // also what is cut off below: a remark may end on what matters
-      const grave = RULES.find(([id, pattern]) => HELP[id] && pattern.test(all))?.[0];
+      const grave = graveIn(all);
       if (grave) { // before any limit
         concern = CONCERN;
         heard.push({ text: String(input).slice(0, agent.limits.max_input_chars).trim(), said: all, rule: grave });
-        const kinds = [...HELP[grave], ...(grave === "danger" && PARTNER.test(all) ? ["partner"] : []), ...(SEXUAL.test(all) ? ["sexual"] : []), ...(grave === "emergency" && MEDICINE.test(all) ? ["life"] : [])];
-        return withHelp(reply(grave, grave === "emergency" ? [EMERGENCY] : dialogue.replies[grave]), ...kinds);
+        return withHelp(reply(grave, grave === "emergency" ? [EMERGENCY] : dialogue.replies[grave]), ...helpFor(grave, all));
       }
       if (VEILED.test(all)) concern = CONCERN;
       else if (CALMED.test(all)) concern = 0;
