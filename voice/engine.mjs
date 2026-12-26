@@ -1,5 +1,6 @@
 // Text -> speech with the shape of the mouth, sentence by sentence. Runs in a worker of the page and in Node.
 import { limitPeak, load } from "chibi-runtime/tts";
+import { load as loadYomi } from "chibi-runtime/yomi";
 import { delivery } from "./delivery.mjs";
 import { loadOpenJTalk } from "./openjtalk.mjs";
 import { Reader } from "./reading.mjs";
@@ -58,12 +59,17 @@ function level(audio, gain) {
 }
 
 export class VoiceEngine {
-  /** The bytes of `tts`, `openjtalk`, `dictionary`, `placeholder` and `english` (see README.md). */
-  static async load({ tts, openjtalk, dictionary, placeholder, english }) {
-    const reader = new Reader(await loadOpenJTalk({ wasm: openjtalk, dictionary, voice: placeholder }));
+  /**
+   * The bytes of `tts`, `yomi` and `english`, and for the Kansai accent also of `openjtalk`, `dictionary` and
+   * `placeholder` (src/demo.mjs names the files).
+   */
+  static async load({ tts, yomi, english, openjtalk, dictionary, placeholder }) {
+    const words = new TextDecoder().decode(english);
     const engine = new VoiceEngine();
-    engine.speaker = await load(tts, { reader });
-    engine.english = englishWords(new TextDecoder().decode(english));
+    const [standard, kansai] = await Promise.all([loadYomi(yomi, { words }), dictionary && loadOpenJTalk({ wasm: openjtalk, dictionary, voice: placeholder })]);
+    engine.readers = { standard, ...(kansai && { kansai: new Reader(kansai) }) };
+    engine.speaker = await load(tts, { reader: standard });
+    engine.english = englishWords(words);
     return engine;
   }
 
@@ -82,7 +88,7 @@ export class VoiceEngine {
     const { speaker } = this;
     const index = speaker.voices.indexOf(voice.voice_id);
     if (index < 0) throw new Error(`no voice ${voice.voice_id}; the voices are ${speaker.voices.join(", ")}`);
-    speaker.reader.dialect = voice.dialect ?? "standard";
+    speaker.reader = this.readers[voice.dialect] ?? this.readers.standard;
     const chunks = [], mouth = [];
     let samples = 0;
     for (const utterance of speaker.utterances(part)) {

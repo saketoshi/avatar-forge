@@ -22,12 +22,14 @@ test("a page built without 3D carries none of it", async () => {
   const { html } = await demoPage(cast());
   assert.equal(part(html, "view-3d"), "");
   assert.equal(part(html, "view-3d-models"), "");
+  assert.equal(part(html, "view-doll"), "");
   assert.ok(!/connect-src blob:/.test(html));
 });
 
 test("a page built with 3D carries the view and the base model its character needs", { skip: !existsSync(fileURLToPath(new URL("../packages/avatar-view-vrm/assets/models/Vivi.vrm", import.meta.url))) && "run npm run setup:3d first" }, async () => {
   const { html } = await demoPage(cast(), { with3d: true });
   assert.ok(part(html, "view-3d").includes("avatarForge3d"));
+  assert.ok(part(html, "view-doll").includes("avatarForgeDoll"));
   assert.deepEqual(Object.keys(JSON.parse(part(html, "view-3d-models"))), ["Vivi"]);
   assert.ok(/connect-src blob:/.test(html));
   assert.ok(!/<(script|link|img)[^>]+(src|href)=/.test(html.replace(part(html, "view-3d"), "")));

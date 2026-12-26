@@ -45,6 +45,10 @@ python3 tools/build_illust_pack.py demo/packs/hinata.manifest.json -o demo/packs
 
 同梱のパック（ひなた、真木、小春、旧版の店員）は FLUX.2 klein 4B（モデルは Apache-2.0）を stable-diffusion.cpp で動かして生成した架空のキャラクターで、背景の切り抜きは anime-seg（Apache-2.0）です。実在の人物や既存のキャラクターを指定していません。
 
+### 写真調の人物（美咲）
+
+`demo/packs/misaki.js` は同じ仕組みで作った写真調のパックです。FLUX.2 klein 4B で架空の成人の写真風の画像を1枚作り、顔のまわり256×256だけを切り出して目閉じ、口、表情の差分を生成し、明るさを基準にそろえてから目・口・顔の範囲だけを元の画像へ戻しています。背景の切り抜きは rembg の u2net_human_seg です。実在の人物の名前や写真は指定していません。画面に出すときは「AIで作った架空の人物」と分かる表示を付けてください。写真は半透明の重ね合わせが目立つので、頭の動きは小さめが無難です。
+
 ## 構成
 
 - `src/core/controller.js` 動きの計算（まばたき、視線、呼吸、揺れ、表情の補間、口パク、ジェスチャー）。DOMに触れないのでNodeでテストできます。
@@ -60,3 +64,7 @@ python3 tools/build_illust_pack.py demo/packs/hinata.manifest.json -o demo/packs
 - 顔の向きは疑似的な立体表現で、±20度程度までです。
 - 生成イラスト方式は、口形や表情を絵の切り替えで見せるので中間の形がありません。腕のジェスチャーは頭と体の動きだけになります。
 - 実機（スマートフォン、Safari、Firefox）では未確認です。ヘッドレスChromiumでのみ確認しています。
+
+## 人形風（3頭身）の描き方
+
+`createAvatarView(container, { look: 'mascot' })`、または見た目の設定に `style.look: 'mascot'` を入れると、点の目と丸い体の人形風で描きます（`src/renderer-mascot/`）。同じ設定（髪、服、小物、色）と同じ動き（表情、口、ジェスチャー）をそのまま使います。デモは人形風が初期表示で、`?anime` でアニメ調になります。

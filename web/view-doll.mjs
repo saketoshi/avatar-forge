@@ -5,7 +5,7 @@ import { motionFromPersona } from "../packages/avatar-view-vrm/src/style.js";
 
 globalThis.avatarForgeDoll = {
   async createAvatarView(container, { appearance, name, persona, variant }) {
-    const view = createDollAvatarView(container, { appearance, name, variant: variant ?? "felt", background: false, framing: "bust", motion: motionFromPersona(persona) });
+    const view = createDollAvatarView(container, { appearance, name, variant: variant ?? "felt", background: false, framing: "full", motion: motionFromPersona(persona) });
     globalThis.avatarForgeDoll.current = view; // the view now on the page, for checks: current.debug.snapshot()
     return view;
   },

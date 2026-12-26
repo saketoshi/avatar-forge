@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { VoiceEngine } from "../engine.mjs";
 
 const file = (path) => new Uint8Array(readFileSync(new URL(`../${path}`, import.meta.url)));
-export const ASSETS = { tts: "assets/chibi-tts-cast-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
+export const ASSETS = { tts: "assets/chibi-tts-cast-int4.gguf", yomi: "assets/chibi-yomi-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
 export const nodeEngine = (tts) => VoiceEngine.load({ ...Object.fromEntries(Object.entries(ASSETS).map(([key, path]) => [key, file(path)])), ...(tts && { tts }) });
 
 /** All of a text as one clip: {audio, sampleRate, mouth}. */

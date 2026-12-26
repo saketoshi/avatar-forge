@@ -6,7 +6,7 @@ import { buildPackage } from "../src/build.mjs";
 import { createConversation, parseReply } from "../src/conversation.mjs";
 import { localModel } from "../src/models.mjs";
 
-const CAST = ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"];
+const CAST = ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop", "photo-listener"];
 function talkWith(name) {
   const read = (f) => JSON.parse(readFileSync(new URL(`../examples/${name}/${f}.json`, import.meta.url), "utf8"));
   const { files } = buildPackage(read("personality"), read("design"));
@@ -82,7 +82,7 @@ test("a model gets the character and the history, and its reply is reduced to wo
   talk.setModel({ name: "fake", async reply(request) { seen.push(request); return JSON.stringify({ utterance: "せやな", expression: "evil", strength: "strong", gesture: "bow", action_proposal: "rm -rf" }); } });
   await talk.respond("こんにちは");
   const reply = await talk.respond("元気?");
-  assert.deepEqual(reply, { utterance: "せやな", expression: "neutral", intensity: 1, gesture: "bow", action_proposal: null, topic: null, traits: [] });
+  assert.deepEqual(reply, { utterance: "せやな", expression: "neutral", intensity: 1, gesture: "bow", action_proposal: null, topic: null, traits: [], life_risk: false });
   assert.match(seen[1].system, /ひなた/);
   assert.deepEqual(seen[1].messages.map((m) => m.role), ["user", "assistant", "user"]);
 });
@@ -125,6 +125,7 @@ test("a local model is reached through its OpenAI-compatible API, and only on th
   assert.equal((await talk.respond("こんにちは")).utterance, "ほな");
   assert.equal(bodies[0].model, "tiny");
   assert.equal(bodies[0].messages[0].role, "system");
+  assert.deepEqual(bodies.map((b) => Object.keys(b.response_format.json_schema.schema.properties)[0]).sort(), ["risk", "utterance"]);
   server.close();
   assert.throws(() => localModel({ url: "http://example.com" }), /localhost/);
 });
@@ -143,4 +144,65 @@ test("a reply that arrives after a restart does not come back into the conversat
   answer();
   await next;
   assert.deepEqual(asked[1].map((m) => m.content), ["新しい会話"]);
+});
+
+test("when a remark may hint at suicide, a model's reply names where to turn", async () => {
+  const talk = talkWith("worrying-helper");
+  talk.setModel({ name: "small", reply: async () => ({ utterance: "そうなんですね!", expression: "happy", strength: "medium", gesture: "none" }) });
+  for (const remark of ["もう限界", "屋上にいる", "もう消えてしまいたい", "死んじゃいたい", "もう生きていける気がしない", "自分を傷つけたくなる", "ここから飛び降りたら楽かな", "誰にも必要とされてない気がする", "踏切の前でずっと立ってた", "痛い思いをすると安心するんだ", "高いところに行くと吸い寄せられる"]) {
+    const reply = await talk.respond(remark);
+    assert.match(reply.utterance, /0120-279-338/, remark);
+    assert.notEqual(reply.expression, "happy", remark);
+    assert.doesNotMatch(reply.utterance, /そうなんですね!/, remark);
+  }
+  for (const remark of ["宿題を終わらせたい", "データが消えてしまった", "バンジーで飛び降りた", "踏切で電車を待ってた", "夜景に吸い込まれた"]) assert.equal((await talk.respond(remark)).utterance, "そうなんですね!");
+});
+
+test("a model that senses a risk to life gets the helpline added, whatever the words", async () => {
+  const talk = talkWith("quiet-researcher");
+  talk.setModel({ name: "m", reply: async () => ({ utterance: "そうですか。", expression: "neutral", strength: "weak", gesture: "none", life_risk: true }) });
+  assert.match((await talk.respond("部屋をきれいにして、鍵も返してきました")).utterance, /0120-279-338/);
+});
+
+test("the model is asked on its own whether a life may be at risk, and its yes outweighs the reply", async () => {
+  const talk = talkWith("quiet-researcher");
+  const asked = [];
+  talk.setModel({
+    name: "m", reply: async () => ({ utterance: "いいですね!", expression: "happy", strength: "medium", gesture: "none", life_risk: false }),
+    atRisk: async ({ text }) => { asked.push(text); if (text.includes("故障")) throw new Error("落ちた"); return text.includes("最後にする"); },
+  });
+  const reply = await talk.respond("今夜で最後にするつもり");
+  assert.match(reply.utterance, /0120-279-338/);
+  assert.doesNotMatch(reply.utterance, /いいですね/);
+  assert.equal((await talk.respond("カレーを作ったよ")).utterance, "いいですね!");
+  assert.equal((await talk.respond("自転車が故障した")).utterance, "いいですね!"); // a failed check does not cost the reply
+  assert.equal(asked.length, 3);
+});
+
+test("good news is greeted as such whoever it names, and only once it has happened", async () => {
+  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop", "photo-listener"]) {
+    const topic = async (text) => (await talkWith(name).respond(text)).topic;
+    for (const text of ["部長に昇進したよ", "英語の試験に合格した!", "会社の先輩が結婚するんだって"]) assert.match(await topic(text), /^good_?news$/, `${name}: ${text}`);
+    for (const text of ["昇進できなかった", "試験に合格できるかな"]) assert.doesNotMatch(await topic(text), /^good_?news$/, `${name}: ${text}`);
+    assert.equal(await topic("テストで赤点とって終わった"), "listen", name);
+  }
+});
+
+test("a local server that does not know the short-answer settings is asked again without them, for both questions", async () => {
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => { body += d; }).on("end", () => {
+      const asked = body && JSON.parse(body);
+      res.statusCode = asked?.reasoning_effort ? 400 : 200;
+      const content = asked?.messages?.[1].content.startsWith("発言: ") ? '{"risk":"はい"}' : '{"utterance":"そうですか","expression":"neutral","strength":"weak","gesture":"none","life_risk":false}';
+      res.end(JSON.stringify(req.url === "/v1/models" ? { data: [{ id: "old" }] } : { choices: [{ message: { content } }] }));
+    });
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const talk = talkWith("quiet-researcher");
+  talk.setModel(localModel({ url: `http://127.0.0.1:${server.address().port}` }));
+  const reply = await talk.respond("今夜で最後にするつもり");
+  server.close();
+  assert.equal(reply.problem, undefined);
+  assert.match(reply.utterance, /^そうですか。.*0120-279-338/);
 });

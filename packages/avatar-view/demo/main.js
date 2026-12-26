@@ -2,6 +2,8 @@ import { createAvatarView, STATES, EXPRESSION_NAMES, GESTURE_NAMES } from '../sr
 import { PRESETS } from './presets.js';
 import { PACKS } from './packs/index.js';
 let useIllust = new URLSearchParams(location.search).has('illust');
+const _q = new URLSearchParams(location.search);
+let useMascot = !_q.has('anime') || _q.has('mascot'); // doll-like look is the default; ?anime shows the anime look
 
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -36,7 +38,8 @@ async function load(preset) {
   view = await createAvatarView($('afv-figure'), {
     appearance: preset.appearance,
     personality: preset.personality,
-    pack: useIllust ? PACKS[preset.id] : undefined,
+    pack: useIllust ? PACKS[preset.packId || preset.id] : undefined,
+    look: useMascot ? 'mascot' : 'anime',
     seed: q.has('seed') ? Number(q.get('seed')) : undefined,
     autoStart: !q.has('manual'),
     followPointer: !q.has('manual'),
@@ -59,11 +62,11 @@ const SCRIPT = [
   { expr: 'happy', gesture: 'wave', line: (p) => p.line },
   { state: 'listening', wait: 3200 },
   { state: 'thinking', wait: 3000 },
-  { expr: 'surprised', line: () => 'えっ、ほんまに？それは知らんかったわ！' },
-  { expr: 'worried', gesture: 'tilt', line: () => 'うーん、それはちょっと心配やなあ。' },
-  { expr: 'relaxed', gesture: 'nod', line: () => 'まあ、なんとかなるやろ。大丈夫、大丈夫。' },
-  { expr: 'happy', gesture: 'cheer', line: () => 'やったー！おおきに！' },
-  { expr: 'neutral', gesture: 'bow', line: () => 'ほな、またね。' },
+  { expr: 'surprised', line: () => 'えっ、本当ですか？それは知りませんでした！' },
+  { expr: 'worried', gesture: 'tilt', line: () => 'うーん、それはちょっと心配ですね。' },
+  { expr: 'relaxed', gesture: 'nod', line: () => 'まあ、なんとかなりますよ。大丈夫、大丈夫。' },
+  { expr: 'happy', gesture: 'cheer', line: () => 'やったー！ありがとうございます！' },
+  { expr: 'neutral', gesture: 'bow', line: () => 'それでは、またお越しください。' },
 ];
 function runAuto(i = 0) {
   clearTimeout(autoTimer);
@@ -87,8 +90,11 @@ $('afv-stop').addEventListener('click', () => { clearTimeout(autoTimer); view.st
 $('afv-auto').addEventListener('click', () => runAuto(0));
 setInterval(() => { if (view) $('afv-hud').textContent = `${view.stats.fps.toFixed(0)} fps / 描画 ${view.stats.lastFrameMs.toFixed(1)} ms`; }, 500);
 
-$('afv-mode').addEventListener('click', () => { useIllust = !useIllust; $('afv-mode').setAttribute('aria-pressed', String(useIllust)); load(useIllust && !PACKS[current.id] ? PRESETS[0] : current); });
-$('afv-mode').setAttribute('aria-pressed', String(useIllust));
+function syncMode() { $('afv-mode').setAttribute('aria-pressed', String(useIllust)); $('afv-mascot').setAttribute('aria-pressed', String(useMascot && !useIllust)); $('afv-anime').setAttribute('aria-pressed', String(!useMascot && !useIllust)); }
+$('afv-mode').addEventListener('click', () => { useIllust = true; syncMode(); load(!PACKS[current.packId || current.id] ? PRESETS[0] : current); });
+$('afv-mascot').addEventListener('click', () => { useIllust = false; useMascot = true; syncMode(); load(current); });
+$('afv-anime').addEventListener('click', () => { useIllust = false; useMascot = false; syncMode(); load(current); });
+syncMode();
 await load(current);
 window.__presets = PRESETS;
 window.__load = (id) => load(PRESETS.find((p) => p.id === id));

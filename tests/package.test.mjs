@@ -153,7 +153,7 @@ test("the command line builds, keeps identity on rebuild, and makes a self-conta
 });
 
 test("the script does not cheer when something may be wrong, whatever the words", () => {
-  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"]) {
+  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop", "photo-listener"]) {
     const of = (p) => JSON.parse(readFileSync(new URL(`../examples/${name}/${p}.json`, import.meta.url), "utf8"));
     const agent = createAgent(docsOf(buildPackage(of("personality"), of("design"), fixed).files));
     for (const [remark, topic] of [
