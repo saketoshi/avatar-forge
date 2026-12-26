@@ -113,9 +113,10 @@ test("the place inside a sentence follows its pauses, and never cuts a character
 });
 
 /** A page's audio with a clock that the test moves; the worker answers with two sentences of 2 s. */
-function stage(t, { latency = 0 } = {}) {
+function stage(t, { latency = 0, fails = false } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const node = () => ({ connect: (next) => next, start() {}, stop() {}, gain: { setTargetAtTime() {} } });
+  const stopped = { count: 0 };
+  const node = () => ({ connect: (next) => next, start() {}, stop() { stopped.count += 1; }, gain: { setTargetAtTime() {} } });
   const context = {
     currentTime: 0, outputLatency: latency, destination: {}, resume: async () => {}, close() {}, createAnalyser: node, createGain: node, createBufferSource: node,
     createBuffer: (_, length, rate) => ({ duration: length / rate, copyToChannel() {} }),
@@ -131,6 +132,7 @@ function stage(t, { latency = 0 } = {}) {
       const half = text.indexOf("。") + 1, said = { audio: new Float32Array(200), sampleRate: 100, mouth: [], pause: 0.2, stretches: [[0, 2]] };
       answer({ seconds: 4 });
       answer({ part: "a", start: 0, end: half, ...said });
+      if (fails) return setTimeout(() => answer({ error: "no memory" }), 1000);
       answer({ part: "b", start: half, end: text.length, ...said });
       answer({ end: true });
     } };
@@ -138,7 +140,7 @@ function stage(t, { latency = 0 } = {}) {
   };
   const voice = createVoice({ voice_id: "sora" }, { models: {}, createWorker });
   const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-  return { voice, settle, async pass(seconds) { context.currentTime += seconds; t.mock.timers.tick(seconds * 1000); await settle(); } };
+  return { voice, settle, stopped, async pass(seconds) { context.currentTime += seconds; t.mock.timers.tick(seconds * 1000); await settle(); } };
 }
 const TEXT = "おはよう。いい天気ですね。";
 
@@ -152,10 +154,10 @@ test("stop tells how far each text was heard, and so do its end event and done",
   const waits = voice.speak("つぎ。です。", { queue: true, id: "b" });
   await pass(2.1);                                       // between the two sentences
   const told = voice.stop();
-  assert.deepEqual(told.map(({ text, heard, estimated, stopped }) => ({ text, heard, estimated, stopped })), [
-    { text: TEXT, heard: "おはよう。", estimated: false, stopped: true }, { text: "つぎ。です。", heard: "", estimated: false, stopped: true }]);
-  assert.ok(Math.abs(told[0].playedMs - 2000) < 1);
-  assert.deepEqual(told.map(({ id }) => id), ["a", "b"]);
+  assert.deepEqual(told.map(({ played_ms, ...rest }) => rest), [
+    { id: "a", text: TEXT, heard: "おはよう。", played_chars: 5, total_chars: 13, precision: "exact", ended_by: "user_stop" },
+    { id: "b", text: "つぎ。です。", heard: "", played_chars: 0, total_chars: 6, precision: "exact", ended_by: "user_stop" }]);
+  assert.ok(Math.abs(told[0].played_ms - 2000) < 1);
   assert.deepEqual(ends, [told[0]]);
   assert.deepEqual(reports, told);
   assert.deepEqual(await (await said).done, told[0]);
@@ -170,7 +172,7 @@ test("a stop inside a sentence is an estimate, less what is still on its way to 
     await pass(3.6);
     const [told] = voice.stop();
     assert.equal(told.heard, heard);
-    assert.equal(told.estimated, true);
+    assert.equal(told.precision, "estimated");
   });
 });
 
@@ -181,21 +183,37 @@ test("a text that is said to the end was heard whole", async (t) => {
   await pass(1);
   const { done } = await said;
   await pass(4);
-  assert.deepEqual(await done, { id: null, text: TEXT, stopped: false, heard: TEXT, estimated: false, playedMs: 4200 });
+  assert.deepEqual(await done, { id: null, text: TEXT, heard: TEXT, played_chars: 13, total_chars: 13, precision: "exact", ended_by: "finished", played_ms: 4200 });
 });
 
 test("a text that another one replaced before it was heard is reported too", async (t) => {
   const { voice, settle } = stage(t), reports = [];
-  voice.on("report", ({ id, heard, stopped }) => reports.push({ id, heard, stopped }));
+  voice.on("report", ({ id, heard, ended_by }) => reports.push({ id, heard, ended_by }));
   const first = voice.speak(TEXT, { id: 1 });
   voice.speak(TEXT, { id: 2 });
   await settle();
   assert.equal(await first, null);
-  assert.deepEqual(reports, [{ id: 1, heard: "", stopped: true }]);
+  assert.deepEqual(reports, [{ id: 1, heard: "", ended_by: "interrupted" }]);
 });
 
 test("a number is heard whole or not at all", () => {
   const text = "約1,400万人です";
   const cuts = new Set(Array.from({ length: 100 }, (_, i) => text.slice(0, heardTo(text, { start: 0, end: text.length, stretches: [[0, 1]] }, i / 100))));
   assert.deepEqual([...cuts], ["", "約", "約1,400", "約1,400万", "約1,400万人", "約1,400万人で"]);
+});
+
+test("an error part of the way silences the voice where the report says it ended", async (t) => {
+  const { voice, settle, stopped, pass } = stage(t, { fails: true }), reports = [], errors = [];
+  voice.on("report", (told) => reports.push(told));
+  voice.on("error", (error) => errors.push(error.message));
+  const said = voice.speak("絵文字😊の次。です。").catch(() => null);
+  await settle();
+  await pass(0.5);
+  await said;
+  await pass(1.3);
+  assert.deepEqual(errors, ["no memory"]);
+  assert.equal(stopped.count, 1);
+  assert.equal(reports.length, 1);
+  const [{ heard, played_chars, total_chars, precision, ended_by }] = reports;
+  assert.deepEqual({ heard, played_chars, total_chars, precision, ended_by }, { heard: "絵文字😊の", played_chars: 5, total_chars: 10, precision: "estimated", ended_by: "error" });
 });

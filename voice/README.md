@@ -39,15 +39,18 @@ one that was replaced before anybody heard it. A report is plain JSON, and `id` 
 voice.on("report", (report) => {});
 voice.speak("そうですね。まずは、少し休みましょう。", { id: "turn-12" });
 const [last] = voice.stop();
-// {id: "turn-12", text: "そうですね。まずは、少し休みましょう。", stopped: true, heard: "そうですね。まずは、", estimated: true, playedMs: 1840}
+// {id: "turn-12", text: "そうですね。まずは、少し休みましょう。", heard: "そうですね。まずは",
+//  played_chars: 9, total_chars: 19, precision: "estimated", ended_by: "user_stop", played_ms: 1840}
 ```
 
 | Field | Meaning |
 |---|---|
 | `id` | the `id` given to `speak`, or `null` |
-| `heard` | the beginning of `text` that came out of the speaker; all of it when nothing stopped it, `""` when it was still waiting |
-| `estimated` | `false` when `heard` ends where a sentence ends, `true` when it ends inside one; also `false` for `""` |
-| `playedMs` | how long it was heard |
+| `heard` | the beginning of `text` that came out of the speaker; `""` when it was still waiting |
+| `played_chars`, `total_chars` | the length of `heard` and of `text` in Unicode code points, so an emoji of one code point counts as one; both count the text as it was given, not as it is read |
+| `precision` | `"exact"` when `heard` is nothing, everything, or ends where a sentence ends; `"estimated"` when it ends inside one |
+| `ended_by` | `"finished"`; `"user_stop"` for `stop()`; `"interrupted"` when another text, another character or `close()` ended it, or for `stop("interrupted")`; `"error"` |
+| `played_ms` | how long it was heard |
 
 Inside a sentence the place is worked out from the time and the pauses (`heard.mjs`). Against the times the engine gave to 409
 phrase boundaries in 90 sentences it was within one character for 98% and never more than two away. The time that the browser
