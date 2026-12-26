@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>avatar-view デモ（2D）</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f5f8; color: #1e2330; }
+  .afv-app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100dvh; }
+  .afv-stage { position: relative; min-height: 0; }
+  .afv-figure { position: absolute; inset: 0; }
+  .afv-hud { position: absolute; left: 10px; top: 8px; font-size: 12px; background: rgba(255,255,255,.75); padding: 3px 8px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+  .afv-panel { overflow-y: auto; padding: 14px 16px 24px; background: #fff; border-left: 1px solid #e1e4ec; }
+  .afv-panel h2 { font-size: 13px; margin: 16px 0 6px; color: #5a6275; font-weight: 600; }
+  .afv-panel h2:first-child { margin-top: 0; }
+  .afv-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .afv-btn { font: inherit; font-size: 13px; padding: 7px 11px; border-radius: 9px; border: 1px solid #cfd4e0; background: #fff; color: inherit; cursor: pointer; }
+  .afv-btn:hover { background: #f1f4fb; }
+  .afv-btn[aria-pressed="true"] { background: #2f5d8a; border-color: #2f5d8a; color: #fff; }
+  .afv-text { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px; border-radius: 9px; border: 1px solid #cfd4e0; resize: vertical; min-height: 64px; }
+  .afv-note { font-size: 12px; color: #6a7286; line-height: 1.6; margin: 8px 0 0; }
+  @media (max-width: 760px) {
+    .afv-app { grid-template-columns: 1fr; grid-template-rows: 56dvh auto; height: auto; min-height: 100dvh; }
+    .afv-panel { border-left: 0; border-top: 1px solid #e1e4ec; }
+  }
+</style>
+</head>
+<body>
+<div class="afv-app">
+  <div class="afv-stage"><div class="afv-figure" id="afv-figure"></div><div class="afv-hud" id="afv-hud">-- fps</div></div>
+  <div class="afv-panel">
+    <h2>キャラクター</h2><div class="afv-row" id="afv-presets"></div>
+    <h2>状態</h2><div class="afv-row" id="afv-states"></div>
+    <h2>表情</h2><div class="afv-row" id="afv-exprs"></div>
+    <h2>ジェスチャー</h2><div class="afv-row" id="afv-gestures"></div>
+    <h2>セリフ（文字から口を動かす）</h2>
+    <textarea class="afv-text" id="afv-line"></textarea>
+    <div class="afv-row" style="margin-top:6px"><button class="afv-btn" id="afv-speak">話す</button><button class="afv-btn" id="afv-stop">止める</button><button class="afv-btn" id="afv-auto">おまかせ再生</button></div>
+    <p class="afv-note">絵はすべてコードで描いていて、画像素材は使っていません。口の動きは文字のかなから作る近似です。音声がある場合は音素の口形（setViseme）か音量（AnalyserNode）で動かせます。</p>
+  </div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
