@@ -1,8 +1,9 @@
 // One conversation with an avatar, answered by a language model when one is connected and by the script otherwise.
-// A model is {name, reply({system, messages, signal}) -> object or text, atRisk?({text, signal}) -> boolean}. Whatever it returns is reduced to the typed
+// A model is {name, reply({system, messages, signal}) -> object or text, atRisk?({text, signal}) -> boolean,
+// capable?: true when it can be trusted with grave remarks}. Whatever it returns is reduced to the typed
 // reply below: text to say, a face and a gesture. Nothing in it can start an action.
 import { createAgent } from "./agent.mjs";
-import { withHelp } from "./help.mjs";
+import { helpIn, withHelp } from "./help.mjs";
 
 export const EXPRESSIONS = ["neutral", "happy", "angry", "sad", "surprised", "relaxed"];
 export const GESTURES = ["none", "nod", "shake", "wave", "bow", "think"];
@@ -28,7 +29,7 @@ life_riskは、相手が死にたい、消えたい、自分を傷つけたい�
 
 const PATIENCE = 90_000; // milliseconds; a small model on a slow computer has been seen to take 43 seconds
 const KEEP = 24; // messages sent to the model
-const REMIND = 3; // replies before the same help is named again on a model's word alone
+const REMIND = 3; // replies before the same help is named again
 const CAREFUL = "\n## いまの状態\n相手は少し前に、命や安全にかかわる話をしています。冗談、笑顔、明るい話題への切り替えはしないでください。短く、静かに気づかってください。\n";
 
 export function parseReply(value, maxLength = 600) {
@@ -67,7 +68,8 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
   let messages = [];
   let greeting = "";
   let request = 0;
-  let sinceHelp = Infinity;
+  let named = {}; // kind of help -> the turn in which it was last named
+  let turn = 0;
   let unsure = false;
 
   return {
@@ -79,7 +81,8 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
       request++;
       script.reset();
       messages = [];
-      sinceHelp = Infinity;
+      named = {};
+      turn = 0;
       unsure = false;
       const first = script.greet();
       greeting = first.utterance;
@@ -92,14 +95,16 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
       const mine = ++request;
       const user = { role: "user", content: text };
       let reply = scripted;
-      sinceHelp++;
-      if (model && !script.mustAnswer(input)) {
+      turn++;
+      const due = (kind) => !(turn - named[kind] <= REMIND);
+      if (model && !script.mustAnswer(input, model)) {
+        const { capable = false } = model;
         const hinted = script.mayBeCrisis(input);
         const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${script.concerned ? CAREFUL : ""}${FORMAT}`;
         // Each may fail without the other: a risk that was found is answered even when the reply was not made.
         const [answer, judged] = await Promise.allSettled([
           within(patience, signal, async (stop) => parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal: stop }))),
-          hinted || (model.atRisk && within(patience, signal, async (stop) => model.atRisk({ text, signal: stop }))),
+          (hinted && !capable) || (model.atRisk && within(patience, signal, async (stop) => model.atRisk({ text, signal: stop }))),
         ]);
         if (signal?.aborted || mine !== request) throw new DOMException("この返事は取り消されました", "AbortError");
         unsure = judged.status === "rejected";
@@ -107,16 +112,21 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
         if (risk) script.beConcerned();
         if (answer.value) reply = { ...answer.value, life_risk: risk };
         else reply = { ...scripted, problem: answer.reason?.message ?? String(answer.reason) };
-        if (hinted || (risk && sinceHelp >= REMIND)) {
+        // Words alone do not add the line about one's own life when a capable model has judged twice that it is not at risk.
+        const cleared = capable && !risk && !unsure;
+        const needed = answer.value ? script.helpNeeded(input).filter((kind) => kind !== "life" || !cleared) : [];
+        if ((hinted && (!capable || !answer.value)) || (risk && due("life"))) {
           const care = docs.dialogue.replies.care[0];
           // A cheerful line must not stand before a helpline, so the character's own careful line takes its place.
-          if (hinted || !answer.value || reply.expression === "happy") reply = { ...reply, utterance: care.text, expression: care.expression, intensity: care.intensity ?? 0.5, gesture: "none" };
-          reply = withHelp(reply, "life");
-          sinceHelp = 0;
+          if ((hinted && !capable) || !answer.value || reply.expression === "happy") reply = { ...reply, utterance: care.text, expression: care.expression, intensity: care.intensity ?? 0.5, gesture: "none" };
+          needed.push("life");
         } else if (script.concerned && reply.expression === "happy") {
-          reply = scripted.expression === "happy" ? { ...reply, expression: "relaxed" } : { ...scripted, life_risk: risk };
+          reply = scripted.expression === "happy" || capable ? { ...reply, expression: "relaxed" } : { ...scripted, life_risk: risk };
         } else if (unsure && reply.expression === "happy") reply.expression = "relaxed";
+        const missing = [...new Set(needed)].filter(due);
+        if (missing.length) reply = withHelp(reply, ...missing);
       }
+      for (const kind of helpIn(reply.utterance)) named[kind] = turn;
       // A model may answer after it was told to stop; by then the conversation has moved on.
       if (signal?.aborted || mine !== request) throw new DOMException("この返事は取り消されました", "AbortError");
       messages = [...messages, user, { role: "assistant", content: JSON.stringify({ utterance: reply.utterance, expression: reply.expression, strength: "medium", gesture: reply.gesture }) }];

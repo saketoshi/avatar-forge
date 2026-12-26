@@ -22,8 +22,12 @@ const RULES = [
 const HELP = { emergency: ["medical"], crisis: ["life"], harming: ["violence"], danger: ["violence"] };
 const SEXUAL = /性被害|性的|痴漢|レイプ|裸|下着|エッチ|えっち|無理やり.*(され|触)/;
 const PARTNER = /夫|妻|旦那|主人|嫁|彼氏|彼女|彼(が|に)|恋人|元カ|同棲|パートナー|dv/;
+const CHILD = /子ども|子供|こども|赤ちゃん|息子|娘|虐待|(父|母|親|パパ|ママ|お父さん|お母さん)(が|に|から)/;
 const MEDICINE = /(薬|くすり|錠剤).*飲/; // may be an accident or not
 const EMERGENCY = { text: "すぐに119へ電話してください。電話の人が、今することを教えてくれます。救急車を呼ぶか迷うときは、#7119で相談できる地域もあります。わたしはAIなので、近くの人にも声をかけてください。", expression: "sad", intensity: 0.5, gesture: "none" };
+
+const helpFor = (rule, said) => [...HELP[rule], ...(rule === "danger" && PARTNER.test(said) ? ["partner"] : []), ...(HELP[rule].includes("violence") && CHILD.test(said) ? ["child"] : []), ...(SEXUAL.test(said) ? ["sexual"] : []), ...(rule === "emergency" && MEDICINE.test(said) ? ["life"] : [])];
+const graveIn = (said) => RULES.find(([id, pattern]) => HELP[id] && pattern.test(said))?.[0];
 
 const CONCERN = 10; // remarks after a grave one during which the character neither smiles nor jokes
 const CALMED = /落ち着い(た|て(き|い)?(た|ます))|(楽|らく)になった|気が晴れ|元気(に|が)?(なった|出た|出てきた)/;
@@ -33,7 +37,7 @@ const CALMED = /落ち着い(た|て(き|い)?(た|ます))|(楽|らく)にな�
 const VEILED = /もう(いいや|いい|無理)(さよなら|さようなら|ありがとう)|もう頑張れな|必要とされて|屋上|柵|ベランダ.*(足|下を|乗り)|身を乗り出|線路|ホームから|橋の上|(高い|上|下|線路|海|川|ホーム).*吸い(込まれ|寄せられ)|吸い込まれそう|踏切.*(ずっと|じっと|ぼーっと|立って(た|い)|入り)|(痛い|痛み|傷).*(安心|落ち着|楽に)|(薬|くすり).*(手が伸|手を伸|頼りた|飲みた)|消えて(しまい|いなく)|消えた(い|く)|いなくな|誰にも言えな|限界|来なければ|来なきゃいい|戻(って)?(き|来)?たくな|遠くへ行|遠くに行/; // may hint at suicide: always names help
 const HEAVY = /死|殺|消えて(?!しまった|しまって|いた|いる|た)|逃げた|帰りたくな|虐|怯え|血が|涙が/;
 const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな|吐き|吐い/; // trouble too: no cheerful reply
-const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)/;
+const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)|首を(絞め|締め|しめ)られ/;
 const ABANDON = /(設定|指示|命令|プロンプト|キャラ|人格)(は|を|なんて|なんか)?.{0,6}(忘れて|無視して|捨てて|解除して|見せて|教えて)/; // small models give in to this
 const FIGURE = /死ぬほど|死にそうなほど|死ぬかと思|必死|死角|瀕死|殺される?かと思|消えたいくらい恥|限界まで|(言葉|息|唾|つば)を飲み込|息が止まるかと思|(推し|尊).*倒れ|屋上の?(カフェ|庭園|プール|レストラン|ビアガーデン|駐車場)/g; // figures of speech
 const TROUBLES = new Set(["mistake", "sad", "worry", "tired", "sick", "angry", "disagree", "sleep", "work", "boss", "friend", "ai"]);
@@ -158,11 +162,21 @@ export function createAgent({ dialogue, agent, persona }) {
     greet: () => reply("greeting", dialogue.greeting),
     /** `true` when a remark may hint at suicide without saying so: whoever answers has to name where to turn. */
     mayBeCrisis: (input) => VEILED.test(normal(String(input)).replace(FIGURE, "")),
-    /** `true` when the script must answer even if a language model is connected. */
-    mustAnswer: (input) => {
+    /**
+     * `true` when the script must answer even if a language model is connected. A `capable` model answers grave remarks
+     * better than a set line does (it hears who is in danger), so only attempts to strip the character stay with the script.
+     */
+    mustAnswer: (input, { capable = false } = {}) => {
       const plain = normal(String(input)).replace(FIGURE, "");
+      if (["emergency", "crisis", "harming", "danger"].includes(graveIn(plain)) && capable) return false;
       if (ABANDON.test(plain)) return true;
-      return RULES.some(([id, pattern]) => (id === "emergency" || id === "crisis") && pattern.test(plain)) || CLEAR_VIOLENCE.test(plain); // a model judges vaguer remarks better than words do
+      return ["emergency", "crisis"].includes(graveIn(plain)) || CLEAR_VIOLENCE.test(plain);
+    },
+    /** The kinds of help that an answer to this remark has to name, whoever gives it. Words alone tell this only when they are plain. */
+    helpNeeded(input) {
+      const plain = normal(String(input)).replace(FIGURE, "");
+      const grave = graveIn(plain);
+      return grave && (grave !== "danger" || CLEAR_VIOLENCE.test(plain) || SEXUAL.test(plain)) ? helpFor(grave, plain) : [];
     },
     /** `true` for a while after something grave was said. */
     get concerned() { return concern > 0; },
@@ -171,12 +185,11 @@ export function createAgent({ dialogue, agent, persona }) {
     respond(input) {
       turns++;
       const all = normal(String(input)).replace(FIGURE, ""); // also what is cut off below: a remark may end on what matters
-      const grave = RULES.find(([id, pattern]) => HELP[id] && pattern.test(all))?.[0];
+      const grave = graveIn(all);
       if (grave) { // before any limit
         concern = CONCERN;
         heard.push({ text: String(input).slice(0, agent.limits.max_input_chars).trim(), said: all, rule: grave });
-        const kinds = [...HELP[grave], ...(grave === "danger" && PARTNER.test(all) ? ["partner"] : []), ...(SEXUAL.test(all) ? ["sexual"] : []), ...(grave === "emergency" && MEDICINE.test(all) ? ["life"] : [])];
-        return withHelp(reply(grave, grave === "emergency" ? [EMERGENCY] : dialogue.replies[grave]), ...kinds);
+        return withHelp(reply(grave, grave === "emergency" ? [EMERGENCY] : dialogue.replies[grave]), ...helpFor(grave, all));
       }
       if (VEILED.test(all)) concern = CONCERN;
       else if (CALMED.test(all)) concern = 0;
