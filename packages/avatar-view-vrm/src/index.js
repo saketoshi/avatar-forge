@@ -15,7 +15,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { VRMAnimationLoaderPlugin, VRMLookAtQuaternionProxy, createVRMAnimationClip } from "@pixiv/three-vrm-animation";
-import { addAccessory, addEmotionMarks } from "./accessories.js";
+import { addAccessory, addEmotionMarks, addLabCoatProps } from "./accessories.js";
 import { NEUTRAL_MOTION } from "./style.js";
 import { createTextVisemes } from "./kana.js";
 import { tintVrm } from "./tint.js";
@@ -56,6 +56,12 @@ const CSS = `.afv3-root{position:relative;overflow:hidden}.afv3-canvas{display:b
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (t) => t * t * (3 - 2 * t);
+/** A white or near-white jacket is read as a lab coat. */
+const isLabCoat = (outfit) => {
+  if (outfit?.kind !== "jacket" || !/^#[0-9a-f]{6}$/i.test(outfit.color ?? "")) return false;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(outfit.color.slice(i, i + 2), 16));
+  return Math.min(r, g, b) >= 215 && Math.max(r, g, b) - Math.min(r, g, b) <= 24;
+};
 const bump = (t) => Math.sin(Math.PI * clamp(t)); // 0 -> 1 -> 0
 const hold = (t, rise = 0.25, fall = 0.25) => (t < rise ? smooth(t / rise) : t > 1 - fall ? smooth((1 - t) / fall) : 1);
 // layered sines with unrelated periods: smooth, and does not visibly repeat
@@ -170,6 +176,7 @@ export async function createVrmAvatarView(container, options = {}) {
 
   const vrm = await loadVrm(options);
   const accessory = addAccessory(vrm, style.accessory);
+  const props = options.props !== false && isLabCoat(style.outfit) ? addLabCoatProps(vrm) : null;
   const marks = options.marks === false ? null : addEmotionMarks(vrm);
   const clips = await loadClips(vrm, options.animations);
   const tinted = tint ? tintVrm(vrm, {
@@ -462,7 +469,7 @@ export async function createVrmAvatarView(container, options = {}) {
       lids = clamp(0.12 * presets.sad + 0.18 * presets.angry);
     }
     for (const v of VISEMES) if (has(v)) expressions.setValue(v, mouth[v] * (1 - 0.3 * emotion.happy));
-    marks?.update({ angry: emotion.angry * show, worried: emotion.worried * show }, t);
+    marks?.update({ angry: emotion.angry * show, worried: emotion.worried * show, size: 0.5 + 0.5 * show }, t);
     blinkValue = updateBlink(t);
     if (has("blink")) expressions.setValue("blink", Math.max(blinkValue, lids) * clamp(1 - eyesClosed));
   }
@@ -517,7 +524,7 @@ export async function createVrmAvatarView(container, options = {}) {
   return {
     kind: "vrm",
     license: vrmLicense(vrm),
-    tinted, accessory, motion, fineFace,
+    tinted, accessory, props, motion, fineFace,
     setState(next) { state = next; container.dataset.state = next; },
     setExpression(name, intensity = 1) {
       const weights = EXPRESSIONS[name] ?? {};
