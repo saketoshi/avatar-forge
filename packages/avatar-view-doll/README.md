@@ -9,3 +9,4 @@
 - レビュー v1（2026-12-26 12:21）: 軸G フェルト4.5、ねんど4.5、ニット4.0。見た目4.0、動き3.5。反映済み: 話すときの口を大きく、悲しみに涙とうつむき、怒りにふくれたほおと怒りマーク、ニット帽を上げる、motion.energy と motion.tempo。未反映: 本体の4体の描き分け（髪型、服、小物）、視線、スマホ幅と1体表示のコマ数の確認。
 - speak は本体と同じ `speak({ text, analyser, durationMs })` を受ける。analyser があれば音の大きさで口の開きを変える（実際の声では未確認）。
 - 未確認: 本体（PR 1）への組み込み、appearance の色の受け取り方の本体スキーマとの照合、実機での表示、音声との口の同期（setViseme は対応、speak は文字からの簡易な口の動き）。
+- キャラの描き分け（12:40追加）: appearance.style の skin、hair.color、hair.shape（bob/short/long/ponytail/buzz/balding）、eyes.color、outfit.kind/type（apron、jacketやlabcoatなどの上着、hoodie）、outfit.color/inner/accent、accessory（glasses、bandana、hairclip）を読む。`?cast` で本体の4人を人形で表示（8_本体の4人.jpg）。`background: false` で背景を透明にする。
