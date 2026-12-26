@@ -15,7 +15,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { VRMAnimationLoaderPlugin, VRMLookAtQuaternionProxy, createVRMAnimationClip } from "@pixiv/three-vrm-animation";
-import { addAccessory } from "./accessories.js";
+import { addAccessory, addEmotionMarks } from "./accessories.js";
 import { NEUTRAL_MOTION } from "./style.js";
 import { createTextVisemes } from "./kana.js";
 import { tintVrm } from "./tint.js";
@@ -29,7 +29,7 @@ const FACE_PARTS = {
   happy: { BRW_Joy: 1, EYE_Joy: 1, MTH_Joy: 1 },
   relaxed: { BRW_Fun: 1, EYE_Joy: 0.2, MTH_Fun: 1 },
   sad: { BRW_Sorrow: 1, EYE_Sorrow: 0.75, MTH_Sorrow: 0.35, MTH_Down: 0.65 },
-  angry: { BRW_Angry: 1.7, EYE_Angry: 1.1, MTH_Down: 0.9, MTH_Angry: 0.22 },
+  angry: { BRW_Angry: 1.7, EYE_Angry: 1.1, MTH_Down: 1.1, MTH_Angry: 0.3 },
   surprised: { BRW_Surprised: 1, EYE_Surprised: 1, MTH_Surprised: 0.85 },
   worried: { BRW_Sorrow: 0.85, EYE_Surprised: 0.3, MTH_Down: 0.5, MTH_Sorrow: 0.15 },
 };
@@ -170,6 +170,7 @@ export async function createVrmAvatarView(container, options = {}) {
 
   const vrm = await loadVrm(options);
   const accessory = addAccessory(vrm, style.accessory);
+  const marks = options.marks === false ? null : addEmotionMarks(vrm);
   const clips = await loadClips(vrm, options.animations);
   const tinted = tint ? tintVrm(vrm, {
     hair: style.hair?.color, brow: style.hair?.color, eyes: style.eyes?.color, skin: style.skin,
@@ -449,7 +450,7 @@ export async function createVrmAvatarView(container, options = {}) {
       // brows may go past the sculpted shape; anger needs it to read at a glance
       for (const name of partNames) for (const [mesh, index] of faceParts.get(name)) mesh.morphTargetInfluences[index] = clamp(totals[name], 0, name.startsWith("BRW") ? 1.7 : 1.1);
       eyesClosed = clamp(totals.EYE_Joy ?? 0) * 0.95;
-      lids = 0;
+      lids = 0.2 * emotion.angry; // narrowed eyes
     } else {
       const presets = Object.fromEntries(EMOTIONS.map((name) => [name, emotion[name]]));
       for (const [name, mix] of Object.entries(PRESET_MIX)) for (const [to, weight] of Object.entries(mix)) presets[to] += weight * emotion[name];
@@ -461,6 +462,7 @@ export async function createVrmAvatarView(container, options = {}) {
       lids = clamp(0.12 * presets.sad + 0.18 * presets.angry);
     }
     for (const v of VISEMES) if (has(v)) expressions.setValue(v, mouth[v] * (1 - 0.3 * emotion.happy));
+    marks?.update({ angry: emotion.angry * show, worried: emotion.worried * show }, t);
     blinkValue = updateBlink(t);
     if (has("blink")) expressions.setValue("blink", Math.max(blinkValue, lids) * clamp(1 - eyesClosed));
   }
