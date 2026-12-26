@@ -30,6 +30,7 @@
 <div class="afv-app">
   <div class="afv-stage"><div class="afv-figure" id="afv-figure"></div><div class="afv-hud" id="afv-hud">-- fps</div></div>
   <div class="afv-panel">
+    <h2>描き方</h2><div class="afv-row"><button class="afv-btn" id="afv-mode">生成イラスト方式（店員のみ）</button></div>
     <h2>キャラクター</h2><div class="afv-row" id="afv-presets"></div>
     <h2>状態</h2><div class="afv-row" id="afv-states"></div>
     <h2>表情</h2><div class="afv-row" id="afv-exprs"></div>
@@ -37,7 +38,7 @@
     <h2>セリフ（文字から口を動かす）</h2>
     <textarea class="afv-text" id="afv-line"></textarea>
     <div class="afv-row" style="margin-top:6px"><button class="afv-btn" id="afv-speak">話す</button><button class="afv-btn" id="afv-stop">止める</button><button class="afv-btn" id="afv-auto">おまかせ再生</button></div>
-    <p class="afv-note">絵はすべてコードで描いていて、画像素材は使っていません。口の動きは文字のかなから作る近似です。音声がある場合は音素の口形（setViseme）か音量（AnalyserNode）で動かせます。</p>
+    <p class="afv-note">コード描画方式は画像素材を使わず、設定からその場で描きます。生成イラスト方式は、画像生成モデルFLUX.2 klein（Apache-2.0）で作った立ち絵と表情差分を重ねて動かします（腕は動きません）。口の動きは文字のかなから作る近似です。音声がある場合は音素の口形（setViseme）か音量（AnalyserNode）で動かせます。</p>
   </div>
 </div>
 <script type="module" src="./main.js"></script>

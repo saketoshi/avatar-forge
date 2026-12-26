@@ -113,6 +113,7 @@ export function buildPalette(a) {
     p: set(o.primary),
     s: set(o.secondary),
     a: set(o.accent),
+    acc: set(a.accessoryColor || o.accent),
     bottom: set(mix(tone(o.primary, 0, -0.2, -0.3), '#2b3048', 0.55)),
     mouthIn: '#8a2f3a',
     mouthDeep: '#5e1d2a',
