@@ -7,11 +7,11 @@ import { renderPortrait } from "./portrait.mjs";
 import { portraitPrompt, systemPrompt } from "./prompt.mjs";
 import { schemaErrors } from "./schemas.mjs";
 import { checkUpstream } from "./upstream.mjs";
+import { buildVoice } from "../voice/profile.mjs";
 
 export const VERSION = "0.1.0";
 const LIMITS = { max_input_chars: 500, max_turns: 200 };
 const MIME = { json: "application/json", md: "text/markdown", svg: "image/svg+xml" };
-const CHIBI_LICENSE = "Apache-2.0 (chibi-tts, chibi-yomi)";
 
 export const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 export const packageId = (assets) =>
@@ -99,7 +99,7 @@ export function buildPackage(profile, design, { approved = false, avatarId = ran
     consent: { status: approved ? "approved" : "pending", pending_items: approved ? [] : pendingItems(profile, design) },
   };
   const appearance = { ...V, ...design.appearance };
-  const voice = { ...V, ...design.voice, license: design.voice.provider === "none" ? "none" : CHIBI_LICENSE, cloned_from_recording: false };
+  const voice = design.voice.provider === "none" ? { ...V, ...design.voice, license: "none", cloned_from_recording: false } : buildVoice(profile, design.voice);
   const dialogue = { ...V, ...design.dialogue };
   const agent = {
     ...V, model: { kind: "scripted", may_use_llm: true }, system_prompt: "generated/system-prompt.md", dialogue: "dialogue.json",

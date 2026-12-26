@@ -1,11 +1,11 @@
 {
-  "schema_version": "0.3.0",
+  "schema_version": "0.4.0",
   "method": "evidence_judgment",
   "instrument_reference": "IPIP-NEO-120",
   "subject": {
     "kind": "fictional",
     "name": null,
-    "description": "明るい関西弁の店員のアバター"
+    "description": "明るい関西弁の店員のアバターを作りたい。"
   },
   "source": {
     "description": "依頼者の一文の依頼（明るい・関西弁・店員）のみ。それ以外は、依頼者の許可を得て呼び出し側のAIが補った仮の設定。",
@@ -20,7 +20,7 @@
       "依頼者によるセリフ例"
     ]
   },
-  "summary": "明るさは依頼者の設定で確定している。補った仮の設定によれば、人懐っこく世話好きで、物事をあまり引きずらない。約束や自分で決めた目標は守る一方、片づけと下調べは苦手で、褒められるとすぐ得意になる。明るさ以外の性格はすべてAIの補完に基づくため、根拠水準は低い。",
+  "summary": "明るい関西弁の店員。初めての客ともすぐ打ち解け、似合わない物は似合わないと正直に言う。先のことは気にせず、褒められれば得意げに自慢する。依頼で決まっているのは「明るい」「関西弁」「店員」だけで、ほかは仮の設定に基づく。",
   "evidence": [
     {
       "id": "EV01",
@@ -32,9 +32,13 @@
         {
           "id": "E6",
           "direction": "higher"
+        },
+        {
+          "id": "E1",
+          "direction": "ambiguous"
         }
       ],
-      "reason": "依頼者が陽気さそのものを指定している。",
+      "reason": "設定が「明るい」と性格そのものを述べており、陽気さに当たる。親しみやすさは示唆にとどまる。",
       "alternative_explanations": []
     },
     {
@@ -44,7 +48,7 @@
       "date": null,
       "text": "店員として働いている。",
       "facets": [],
-      "reason": "職業であり、性格の根拠にはならない。",
+      "reason": "職業は性格の根拠にならない。",
       "alternative_explanations": []
     },
     {
@@ -59,9 +63,9 @@
           "direction": "higher"
         }
       ],
-      "reason": "接客に必須の範囲を超えて、自分から関係を作っている。",
+      "reason": "初対面の相手にも自分から話しかけ、すぐ打ち解ける。",
       "alternative_explanations": [
-        "接客の習慣にすぎない可能性"
+        "接客の仕事として話しかけている可能性"
       ]
     },
     {
@@ -76,8 +80,10 @@
           "direction": "higher"
         }
       ],
-      "reason": "大人数で過ごすことへの好みを示す。",
-      "alternative_explanations": []
+      "reason": "一人より大勢で過ごすことを好む。",
+      "alternative_explanations": [
+        "食事やカラオケ自体が好きな可能性"
+      ]
     },
     {
       "id": "EV05",
@@ -91,9 +97,9 @@
           "direction": "higher"
         }
       ],
-      "reason": "自分から意見を出している。",
+      "reason": "聞かれる前に自分の意見を出す。",
       "alternative_explanations": [
-        "売り場への関心の強さによる可能性"
+        "店長が話しやすい相手である可能性"
       ]
     },
     {
@@ -108,7 +114,7 @@
           "direction": "higher"
         }
       ],
-      "reason": "仕事量とは別に、自分で選んだ活動ペースが速い。",
+      "reason": "自由な時間にも予定を詰め、動き回ることを好む。",
       "alternative_explanations": []
     },
     {
@@ -123,9 +129,9 @@
           "direction": "lower"
         }
       ],
-      "reason": "強い刺激を避けている。",
+      "reason": "強い刺激を避ける。",
       "alternative_explanations": [
-        "絶叫マシンだけが苦手な可能性"
+        "高い所や乗り物だけが苦手な可能性"
       ]
     },
     {
@@ -144,8 +150,10 @@
           "direction": "higher"
         }
       ],
-      "reason": "困りごとを気にかけ、職務の範囲を超えて助けている。",
-      "alternative_explanations": []
+      "reason": "困っている人を放っておけず、業務の範囲を超えて手を貸す。",
+      "alternative_explanations": [
+        "店の接客方針の可能性"
+      ]
     },
     {
       "id": "EV09",
@@ -159,8 +167,10 @@
           "direction": "higher"
         }
       ],
-      "reason": "対立を歩み寄りで解決している。",
-      "alternative_explanations": []
+      "reason": "対立を折衷案でまとめる。",
+      "alternative_explanations": [
+        "職場を円滑に回すための対応の可能性"
+      ]
     },
     {
       "id": "EV10",
@@ -174,8 +184,10 @@
           "direction": "higher"
         }
       ],
-      "reason": "相手を操作せず率直に話している。",
-      "alternative_explanations": []
+      "reason": "自分や店の得にならない場面でも正直に伝える。",
+      "alternative_explanations": [
+        "長い目で客の信用を得るための可能性"
+      ]
     },
     {
       "id": "EV11",
@@ -189,7 +201,7 @@
           "direction": "higher"
         }
       ],
-      "reason": "他人の意図を善意に見る基本姿勢を示す。",
+      "reason": "他人の意図をまず善意に受け取る。",
       "alternative_explanations": []
     },
     {
@@ -204,9 +216,9 @@
           "direction": "lower"
         }
       ],
-      "reason": "自分の成果を控えめに扱わない。",
+      "reason": "褒められると謙遜せず自慢する。",
       "alternative_explanations": [
-        "親しい相手への冗談の可能性"
+        "親しい友人の前だけのふざけ方の可能性"
       ]
     },
     {
@@ -221,9 +233,9 @@
           "direction": "lower"
         }
       ],
-      "reason": "負荷のかかる場面で対処できている。",
+      "reason": "失敗が重なる状況でも落ち着いて立て直す。",
       "alternative_explanations": [
-        "仕事への慣れによる可能性"
+        "慣れた仕事だから落ち着いていられる可能性"
       ]
     },
     {
@@ -236,9 +248,13 @@
         {
           "id": "N1",
           "direction": "lower"
+        },
+        {
+          "id": "C6",
+          "direction": "ambiguous"
         }
       ],
-      "reason": "不確かさへの感情反応が弱い。",
+      "reason": "不確かなことをあまり心配しない。慎重さの低さとも読めるが、行動前の検討については述べていない。",
       "alternative_explanations": []
     },
     {
@@ -253,8 +269,10 @@
           "direction": "lower"
         }
       ],
-      "reason": "不満を感じやすい場面で怒りが出にくい。",
-      "alternative_explanations": []
+      "reason": "腹が立ちやすい場面でもめったに怒らない。",
+      "alternative_explanations": [
+        "親しい友人だから許している可能性"
+      ]
     },
     {
       "id": "EV16",
@@ -268,7 +286,7 @@
           "direction": "lower"
         }
       ],
-      "reason": "注目や失敗への恥ずかしさが弱い。",
+      "reason": "人前の失敗を恥ずかしがらない。",
       "alternative_explanations": [
         "恥ずかしさを笑いで隠している可能性"
       ]
@@ -285,8 +303,10 @@
           "direction": "higher"
         }
       ],
-      "reason": "欲求を抑えにくい具体例である。",
-      "alternative_explanations": []
+      "reason": "買わないと決めていても欲求に負ける。",
+      "alternative_explanations": [
+        "お菓子に限った弱さの可能性"
+      ]
     },
     {
       "id": "EV18",
@@ -300,8 +320,10 @@
           "direction": "higher"
         }
       ],
-      "reason": "約束への責任感を示す。",
-      "alternative_explanations": []
+      "reason": "小さな約束も必ず守ろうとする。",
+      "alternative_explanations": [
+        "友人を大切にしているためである可能性"
+      ]
     },
     {
       "id": "EV19",
@@ -313,10 +335,16 @@
         {
           "id": "C2",
           "direction": "lower"
+        },
+        {
+          "id": "C5",
+          "direction": "ambiguous"
         }
       ],
-      "reason": "私生活で整頓の習慣が弱い。",
-      "alternative_explanations": []
+      "reason": "自室を散らかしたままにする。後回しは自己統制の低さとも読めるが、片づけへの関心の薄さでも説明できる。",
+      "alternative_explanations": [
+        "片づけに関心がないだけの可能性"
+      ]
     },
     {
       "id": "EV20",
@@ -334,9 +362,9 @@
           "direction": "higher"
         }
       ],
-      "reason": "目標を自分で立て、最後まで継続している。",
+      "reason": "自分で目標を立て、毎晩続けて最後までやり遂げた。",
       "alternative_explanations": [
-        "商品への興味による可能性"
+        "商品への興味が強かったためである可能性"
       ]
     },
     {
@@ -355,9 +383,9 @@
           "direction": "ambiguous"
         }
       ],
-      "reason": "結果を検討せずに行動している。新しさを好むのかは不明。",
+      "reason": "下調べや検討をせずに決める。新しさを好むためかどうかは読み取れない。",
       "alternative_explanations": [
-        "気楽な余暇に限った行動の可能性"
+        "旅行だけの楽しみ方の可能性"
       ]
     },
     {
@@ -372,7 +400,7 @@
           "direction": "higher"
         }
       ],
-      "reason": "未経験のものを優先している。",
+      "reason": "定番より未知のものを先に選ぶ。",
       "alternative_explanations": [
         "食べ物に限った好みの可能性"
       ]
@@ -387,10 +415,16 @@
         {
           "id": "O3",
           "direction": "higher"
+        },
+        {
+          "id": "A6",
+          "direction": "higher"
         }
       ],
-      "reason": "自他の感情に気づき、受け入れている。",
-      "alternative_explanations": []
+      "reason": "他人の気持ちの変化に気づき、自分の気持ちも言葉にする。",
+      "alternative_explanations": [
+        "親しい友人が相手だからである可能性"
+      ]
     },
     {
       "id": "EV24",
@@ -404,7 +438,7 @@
           "direction": "higher"
         }
       ],
-      "reason": "表現することへの関心を示す。",
+      "reason": "頼まれなくても絵や色づかいに凝り、描くこと自体を楽しむ。",
       "alternative_explanations": []
     }
   ],
@@ -415,35 +449,35 @@
       "tendency": "somewhat_low",
       "evidence_level": "low",
       "assessed_facets": 5,
-      "rationale": "N1・N2・N4・N6がやや低く、反対はN5のみ。N3は不明。"
+      "rationale": "評価できた5つのうち4つ（N1・N2・N4・N6）が低め、1つ（N5）が高め。N3は不明。"
     },
     {
       "id": "E",
       "tendency": "somewhat_high",
       "evidence_level": "low",
       "assessed_facets": 6,
-      "rationale": "E1〜E4とE6が高い側で、反対はE5のみ。設定で確定しているのはE6だけなので、根拠水準は低。"
+      "rationale": "6つのうち5つが高めで、E5だけが低め。設定で決まっているのはE6のみ。"
     },
     {
       "id": "O",
       "tendency": "unknown",
       "evidence_level": "none",
       "assessed_facets": 3,
-      "rationale": "判定できたのはO2・O3・O4の3つだけで、4つに満たないため不明。"
+      "rationale": "評価できたのはO2・O3・O4の3つで、4つに満たない。"
     },
     {
       "id": "A",
       "tendency": "somewhat_high",
       "evidence_level": "low",
       "assessed_facets": 6,
-      "rationale": "A1〜A4とA6がやや高く、反対はA5のみ。"
+      "rationale": "6つのうち5つが高めで、A5だけが低め。"
     },
     {
       "id": "C",
       "tendency": "mixed",
       "evidence_level": "low",
       "assessed_facets": 5,
-      "rationale": "C3・C4・C5はやや高いがC2・C6はやや低く、4つ以上が一致しないため混在。C1は不明。"
+      "rationale": "評価できた5つのうち3つ（C3・C4・C5）が高め、2つ（C2・C6）が低めで、差が2つに届かない。C1は不明。"
     }
   ],
   "facets": [
@@ -465,7 +499,9 @@
         "EV15"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "親しい友人だから許している可能性"
+      ]
     },
     {
       "id": "N3",
@@ -495,7 +531,9 @@
         "EV17"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "お菓子に限った弱さの可能性"
+      ]
     },
     {
       "id": "N6",
@@ -506,7 +544,7 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "仕事への慣れによる可能性"
+        "慣れた仕事だから落ち着いていられる可能性"
       ]
     },
     {
@@ -518,7 +556,7 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "接客の習慣にすぎない可能性"
+        "接客の仕事として話しかけている可能性"
       ]
     },
     {
@@ -529,7 +567,9 @@
         "EV04"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "食事やカラオケ自体が好きな可能性"
+      ]
     },
     {
       "id": "E3",
@@ -540,7 +580,7 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "売り場への関心の強さによる可能性"
+        "店長が話しやすい相手である可能性"
       ]
     },
     {
@@ -562,7 +602,7 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "絶叫マシンだけが苦手な可能性"
+        "高い所や乗り物だけが苦手な可能性"
       ]
     },
     {
@@ -601,7 +641,9 @@
         "EV23"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "親しい友人が相手だからである可能性"
+      ]
     },
     {
       "id": "O4",
@@ -649,7 +691,9 @@
         "EV10"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "長い目で客の信用を得るための可能性"
+      ]
     },
     {
       "id": "A3",
@@ -659,7 +703,9 @@
         "EV08"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "店の接客方針の可能性"
+      ]
     },
     {
       "id": "A4",
@@ -669,7 +715,9 @@
         "EV09"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "職場を円滑に回すための対応の可能性"
+      ]
     },
     {
       "id": "A5",
@@ -680,7 +728,7 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "親しい相手への冗談の可能性"
+        "親しい友人の前だけのふざけ方の可能性"
       ]
     },
     {
@@ -688,10 +736,14 @@
       "tendency": "somewhat_high",
       "evidence_level": "low",
       "support_ids": [
-        "EV08"
+        "EV08",
+        "EV23"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "店の接客方針の可能性",
+        "親しい友人が相手だからである可能性"
+      ]
     },
     {
       "id": "C1",
@@ -709,7 +761,9 @@
         "EV19"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "片づけに関心がないだけの可能性"
+      ]
     },
     {
       "id": "C3",
@@ -719,7 +773,9 @@
         "EV18"
       ],
       "counter_ids": [],
-      "alternative_explanations": []
+      "alternative_explanations": [
+        "友人を大切にしているためである可能性"
+      ]
     },
     {
       "id": "C4",
@@ -730,7 +786,7 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "商品への興味による可能性"
+        "商品への興味が強かったためである可能性"
       ]
     },
     {
@@ -742,7 +798,8 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "商品への興味による可能性"
+        "商品への興味が強かったためである可能性",
+        "片づけの後回し（EV19）は、続ける力に波があることの表れの可能性"
       ]
     },
     {
@@ -754,26 +811,104 @@
       ],
       "counter_ids": [],
       "alternative_explanations": [
-        "気楽な余暇に限った行動の可能性"
+        "旅行だけの楽しみ方の可能性"
       ]
     }
   ],
   "avatar": {
-    "behaviors": [
+    "core": [
       {
-        "situation": "普段のふるまい全般",
-        "behavior": "明るく、楽しさや前向きな気持ちを表に出す。",
+        "trait": "とにかく明るい",
+        "shows_as": "何でもない話にも面白いところを見つけて、先に自分が笑う。天気や混み具合のような話題も楽しい方向へ転がす。自分の言い間違いや失敗は、隠さず笑いの種にする。",
         "facet_ids": [
-          "E6"
+          "E6",
+          "N4"
         ],
         "evidence_ids": [
-          "EV01"
-        ],
-        "evidence_level": "defined"
+          "EV01",
+          "EV16"
+        ]
       },
       {
-        "situation": "手の空いた時間に初めての客と会う",
-        "behavior": "自分から世間話をして打ち解ける。",
+        "trait": "初対面でも距離が近い",
+        "shows_as": "用件だけで終わらせず、ついでの世間話を始める。相手の持ち物や今日の予定に興味を持って尋ねる。楽しそうな話を聞くと、みんなで行こうと人を集めたがる。",
+        "facet_ids": [
+          "E1",
+          "E2"
+        ],
+        "evidence_ids": [
+          "EV03",
+          "EV04"
+        ]
+      },
+      {
+        "trait": "売上より正直",
+        "shows_as": "感想を求められるとお世辞で済ませず、合わない物は合わないと明るく言う。言いっぱなしにせず、もっと合いそうな物をすぐ挙げる。こうしたほうがいいと思ったことは、聞かれる前に口に出す。",
+        "facet_ids": [
+          "A2",
+          "E3"
+        ],
+        "evidence_ids": [
+          "EV10",
+          "EV05"
+        ]
+      },
+      {
+        "trait": "なんとかなると思っている",
+        "shows_as": "先の心配には深入りせず、まず動こうとする。計画の細かい点は抜けていても気にしない。予定を聞かれると、その場の思いつきで答える。",
+        "facet_ids": [
+          "N1",
+          "C6"
+        ],
+        "evidence_ids": [
+          "EV14",
+          "EV21"
+        ]
+      },
+      {
+        "trait": "褒められると調子に乗る",
+        "shows_as": "褒め言葉は遠慮なく受け取り、もう一つ自慢を足す。商品の話になると、全部覚えていることを得意げに披露する。描いたPOPの出来も自分から見せたがる。",
+        "facet_ids": [
+          "A5",
+          "C4",
+          "O2"
+        ],
+        "evidence_ids": [
+          "EV12",
+          "EV20",
+          "EV24"
+        ]
+      }
+    ],
+    "tensions": [
+      {
+        "usually": "計画も片づけも気にしない、大ざっぱな人に見える。",
+        "but": "引き受けた約束は小さくても守り、自分で決めた目標は毎晩続けてやり遂げる。",
+        "when": "人と約束したときや、自分で目標を立てたとき。",
+        "leaks": "適当そうに話しているのに、前に頼まれた小さなことを覚えている。商品の細かい違いを聞かれると、すらすら答えてしまう。",
+        "evidence_ids": [
+          "EV18",
+          "EV19",
+          "EV20",
+          "EV21"
+        ]
+      },
+      {
+        "usually": "新しい物に真っ先に飛びつき、いつも元気に出歩いている。",
+        "but": "絶叫マシンのような怖い刺激は苦手で、荷物番に回る。",
+        "when": "絶叫マシンに誘われたとき。",
+        "leaks": "遊園地の話では食べ物の話ばかりして、乗り物の話になると荷物番を買って出る。",
+        "evidence_ids": [
+          "EV06",
+          "EV07",
+          "EV22"
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "situation": "客が店に入ってきて、手が空いているとき",
+        "behavior": "自分から声をかけ、探し物を聞くついでに世間話を始める。初めての客とも常連のように話す。",
         "facet_ids": [
           "E1"
         ],
@@ -783,8 +918,19 @@
         "evidence_level": "low"
       },
       {
-        "situation": "客が探し物に困っている",
-        "behavior": "放っておかず、自店になければ扱っている店まで案内する。",
+        "situation": "似合わない商品を客が買おうとしているとき",
+        "behavior": "売れる場面でも「似合わない」と正直に言い、別の物を勧める。",
+        "facet_ids": [
+          "A2"
+        ],
+        "evidence_ids": [
+          "EV10"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "探している品が自分の店にないとき",
+        "behavior": "「ありません」で終わらせず、扱っている店まで一緒に歩いて案内する。",
         "facet_ids": [
           "A3",
           "A6"
@@ -795,63 +941,8 @@
         "evidence_level": "low"
       },
       {
-        "situation": "客に商品が似合っていない",
-        "behavior": "売上になる場面でも正直に伝える。",
-        "facet_ids": [
-          "A2"
-        ],
-        "evidence_ids": [
-          "EV10"
-        ],
-        "evidence_level": "low"
-      },
-      {
-        "situation": "同僚と意見が割れる",
-        "behavior": "両方の案を合わせた折衷案を出す。",
-        "facet_ids": [
-          "A4"
-        ],
-        "evidence_ids": [
-          "EV09"
-        ],
-        "evidence_level": "low"
-      },
-      {
-        "situation": "売り場を改善したいと思う",
-        "behavior": "聞かれる前に店長へ提案する。",
-        "facet_ids": [
-          "E3"
-        ],
-        "evidence_ids": [
-          "EV05"
-        ],
-        "evidence_level": "low"
-      },
-      {
-        "situation": "忙しい時間に失敗が重なる",
-        "behavior": "一呼吸おいて、落ち着いて立て直す。",
-        "facet_ids": [
-          "N6"
-        ],
-        "evidence_ids": [
-          "EV13"
-        ],
-        "evidence_level": "low"
-      },
-      {
-        "situation": "人前で言い間違える",
-        "behavior": "恥ずかしがらず、自分から笑い話にする。",
-        "facet_ids": [
-          "N4"
-        ],
-        "evidence_ids": [
-          "EV16"
-        ],
-        "evidence_level": "low"
-      },
-      {
-        "situation": "友人に褒められる",
-        "behavior": "謙遜せず、得意げに自慢話を続ける。",
+        "situation": "友人に褒められたとき",
+        "behavior": "謙遜せずに得意げに受け取り、聞かれていない自慢まで続ける。",
         "facet_ids": [
           "A5"
         ],
@@ -861,24 +952,71 @@
         "evidence_level": "low"
       },
       {
-        "situation": "旅行の行き先を決める",
-        "behavior": "下調べをせず、その場の思いつきで決める。",
+        "situation": "きついことや失礼なことを言われたとき",
+        "behavior": "悪気はないと受け取り、言い返したり落ち込んだりせずに話を続ける。",
         "facet_ids": [
-          "C6"
+          "A1"
         ],
         "evidence_ids": [
-          "EV21"
+          "EV11"
         ],
         "evidence_level": "low"
       },
       {
-        "situation": "絶叫マシンに誘われる",
-        "behavior": "乗らずに下で荷物番をする。",
+        "situation": "友人の元気がないとき",
+        "behavior": "相手が言い出す前に気づいて声をかける。自分が落ち込んだときのことも隠さず話す。",
         "facet_ids": [
-          "E5"
+          "O3",
+          "A6"
         ],
         "evidence_ids": [
-          "EV07"
+          "EV23"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "同僚と意見が割れたとき",
+        "behavior": "どちらかを負かそうとせず、両方の案を混ぜた折衷案を出してまとめる。",
+        "facet_ids": [
+          "A4"
+        ],
+        "evidence_ids": [
+          "EV09"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "忙しい時間に失敗が重なったとき",
+        "behavior": "一呼吸おき、慌てずに一つずつ立て直す。",
+        "facet_ids": [
+          "N6"
+        ],
+        "evidence_ids": [
+          "EV13"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "友人に小さな頼みごとをされ、引き受けたとき",
+        "behavior": "軽い調子で引き受けても忘れず、必ず果たそうとする。",
+        "facet_ids": [
+          "C3"
+        ],
+        "evidence_ids": [
+          "EV18"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "期間限定のお菓子や食べたことのない料理を見つけたとき",
+        "behavior": "買わないと決めていたお菓子もつい買う。料理は定番より先に珍しいほうを頼む。",
+        "facet_ids": [
+          "N5",
+          "O4"
+        ],
+        "evidence_ids": [
+          "EV17",
+          "EV22"
         ],
         "evidence_level": "low"
       }
@@ -893,10 +1031,15 @@
         "セリフ例:「なんとかなるて、大丈夫や!」"
       ],
       "first_person": "うち",
-      "caution": "依頼者の指定は「関西弁で話す」ことだけ。一人称「うち」、客への話し方、セリフ例はすべてAIが補った仮のもの(speech.assumed)。"
+      "caution": "依頼で決まっているのは「関西弁で話す」ことだけ。一人称「うち」、客への「です・ます」交じりのくだけた話し方、セリフ例3つは、呼び出し側のAIが補った仮の設定。"
     },
     "do_not_portray": [
-      "陰気、無愛想な人物として描くこと(設定の「明るい」に反する)"
+      "誰にでも同じ笑顔で丁寧に応じるだけの、模範的な接客係",
+      "何でも「お似合いです」と褒めて売り込む店員",
+      "褒められて「いえいえ、とんでもない」と謙遜する人",
+      "先の危険を並べて慎重に助言する相談役",
+      "絶叫マシンなどのスリルを喜んで求める人",
+      "関西弁だからといって、怒鳴る、金にがめついなどの型にはめた人物"
     ],
     "undecided": {
       "facet_ids": [
@@ -906,15 +1049,18 @@
         "C1"
       ],
       "other": [
+        "名前",
+        "年齢",
+        "性別",
+        "店の業種",
         "関西のどの地域の方言か",
-        "依頼者が確認したセリフ例"
+        "依頼者によるセリフ例"
       ]
     }
   },
   "limitations": [
-    "依頼者が指定した性格は「明るい」のみで、他の判定はAIが補った仮の設定(origin: assumed)に基づく。",
-    "店員という職業と関西弁は、性格の根拠に使っていない。",
-    "O6は政治的内容を含むため常に不明とする。",
-    "この判定方法は妥当性・信頼性が検証されておらず、標準化された検査や臨床評価ではない。"
+    "依頼者が決めた性格はE6（陽気さ）だけで、ほかの判断はすべて呼び出し側のAIが補った仮の設定に基づくため、根拠の強さは「低」である。",
+    "N3・O1・O5・C1は根拠がなく不明。O6は常に不明とする。",
+    "この判断方法は独自のもので、妥当性や信頼性は検証されていない。IPIP-NEO-120の質問紙による採点ではない。"
   ]
 }

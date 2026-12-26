@@ -1,7 +1,7 @@
 import { BASIS, TENDENCY } from "../src/facets.mjs";
 import { createConversation } from "../src/conversation.mjs";
 import { claudeModel, hostedModel, localModel } from "../src/models.mjs";
-import { createAvatarView } from "./view-svg.mjs";
+import { createAvatarView } from "../packages/avatar-view/src/index.js";
 import { createVoice } from "./voice.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -9,9 +9,46 @@ const el = (tag, props = {}, ...children) => { const n = Object.assign(document.
 const cast = JSON.parse($("data").textContent);
 const nameOf = (pkg) => pkg.persona.character_name ?? "名前未定";
 const canSpeak = Boolean($("voice-worker").textContent);
+const has3d = Boolean($("view-3d").textContent);
 
 let pkg, talk, view, voice, model = null;
 let voiceOn = false, showTraits = false, turn = 0, abort = null;
+let viewMode = "2d", kit3d = null;
+
+// The 3D view is a second script kept as text in the page; it runs the first time 3D is asked for.
+async function load3d() {
+  if (!kit3d) {
+    const url = URL.createObjectURL(new Blob([$("view-3d").textContent], { type: "text/javascript" }));
+    await new Promise((done, fail) => document.head.append(el("script", { src: url, onload: done, onerror: () => fail(new Error("3D表示の部品を読み込めませんでした")) })));
+    URL.revokeObjectURL(url);
+    kit3d = { ...globalThis.avatarForge3d, models: JSON.parse($("view-3d-models").textContent) };
+  }
+  return kit3d;
+}
+
+async function makeView() {
+  const options = { appearance: pkg.appearance, name: nameOf(pkg), persona: pkg.persona };
+  if (viewMode === "3d") {
+    try {
+      const kit = await load3d();
+      const made = await kit.createAvatarView($("figure"), { ...options, models: kit.models });
+      $("figure").dataset.view = "3d";
+      return made;
+    } catch (error) {
+      console.warn("3d:", error);
+      viewMode = "2d";
+      notice("3Dで表示できなかったので、イラストに戻しました。");
+    }
+  }
+  $("figure").dataset.view = "2d";
+  return createAvatarView($("figure"), options);
+}
+
+function labelView() {
+  $("view-mode").hidden = !has3d;
+  $("view-mode").textContent = viewMode === "3d" ? "2Dにする" : "3Dにする";
+  $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
+}
 
 function notice(text) { $("notice").textContent = text; $("notice").hidden = !text; }
 
@@ -40,12 +77,13 @@ async function act(reply, mine) {
   if (reply.gesture !== "none") view.playGesture(reply.gesture);
   const durationMs = sound?.durationMs ?? Math.min(9000, 400 + reply.utterance.length * 95);
   view.speak({ text: reply.utterance, analyser: sound?.analyser, durationMs });
-  setTimeout(() => {
+  const over = sound ? sound.done : new Promise((resolve) => setTimeout(resolve, durationMs));
+  over.then(() => {
     if (mine !== turn) return;
     view.stopSpeaking(); view.setState("idle");
     // The face lingers after the last word, then settles to this character's resting face.
     setTimeout(() => { if (mine === turn) view.setExpression(restingFace(), 0.5); }, 2500);
-  }, durationMs);
+  });
 }
 
 const restingFace = () => {
@@ -74,18 +112,21 @@ async function say(text) {
   } finally { clearTimeout(timer); waiting.remove(); }
 }
 
+const OPENERS = [
+  ["holiday", "休みの日は何してる?"], ["food", "好きな食べ物は?"], ["travel", "旅行は好き?"], ["mistake", "今日、失敗しちゃって"],
+  ["tired", "今日は疲れた"], ["music", "どんな音楽が好き?"], ["worry", "明日のことが不安で"], ["sleep", "最近、眠れなくて"],
+  ["pets", "犬と猫、どっち派?"], ["pet", "犬と猫、どっち派?"], ["recommend", "何かおすすめある?"], ["angry", "ちょっとむかつくことがあった"],
+];
 function chips() {
-  const spare = new Set(["ai", "bye", "hello", "thanks"]);
-  const topics = pkg.dialogue.topics.filter((t) => !spare.has(t.id));
-  const start = Math.floor(Math.random() * topics.length);
-  const picked = [...new Set(Array.from({ length: 4 }, (_, i) => topics[(start + i * 7) % topics.length]))].filter(Boolean);
-  $("chips").replaceChildren(...picked.map((t) => el("button", { type: "button", textContent: t.keywords[0], onclick: () => { say(t.keywords[0]); chips(); } })));
+  const known = new Set(pkg.dialogue.topics.map((t) => t.id));
+  const picked = OPENERS.filter(([id]) => known.has(id)).map(([, text]) => [Math.random(), text]).sort().slice(0, 4);
+  $("chips").replaceChildren(...picked.map(([, text]) => el("button", { type: "button", textContent: text, onclick: () => { say(text); chips(); } })));
 }
 
 function labelVoice() {
   const available = canSpeak && pkg.voice.provider === "chibi-tts";
   $("voice").hidden = !available;
-  $("voice").textContent = voiceOn ? "声を止める" : "声を出す";
+  $("voice").textContent = voiceOn ? "声を切る" : "声を出す";
   $("voice").setAttribute("aria-pressed", voiceOn);
 }
 
@@ -173,9 +214,14 @@ async function meet(index) {
   talk = createConversation(pkg, pkg.systemPrompt);
   talk.setModel(model);
   view?.dispose();
-  view = await createAvatarView($("figure"), { appearance: pkg.appearance, name: nameOf(pkg) });
+  view = await makeView();
   view.setExpression(restingFace(), 0.5);
-  if (canSpeak) voice = voice ? voice.as(pkg.voice) : createVoice(pkg.voice);
+  labelView();
+  if (canSpeak && voice) voice.as(pkg.voice);
+  else if (canSpeak) {
+    voice = createVoice(pkg.voice);
+    voice.on("viseme", (mouth) => view.setViseme?.(mouth));
+  }
   labelVoice();
   await start();
 }
@@ -187,6 +233,18 @@ hostedModel().then((m) => {
   talk?.setModel(m);
 }).catch(() => {});
 
+$("view-mode").onclick = async () => {
+  $("view-mode").disabled = true;
+  viewMode = viewMode === "3d" ? "2d" : "3d";
+  if (viewMode === "3d") notice("3Dの姿を準備しています。");
+  hush();
+  view?.dispose();
+  view = await makeView();
+  view.setExpression(restingFace(), 0.5);
+  if (viewMode === "3d") notice("");
+  $("view-mode").disabled = false;
+  labelView();
+};
 $("open-sheet").onclick = sheet;
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").close(); };
 $("form").onsubmit = (e) => { e.preventDefault(); say($("input").value); $("input").value = ""; };

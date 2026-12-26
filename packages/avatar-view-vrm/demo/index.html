@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3Dアバター（VRM）単体デモ</title>
+<style>
+  body{margin:0;font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f4f1ec;color:#2b2622}
+  .afv3-page{max-width:980px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+  #afv3-stage{aspect-ratio:4/5;border-radius:18px;min-height:320px;box-shadow:0 6px 24px #0002}
+  .afv3-panel{display:flex;flex-direction:column;gap:12px}
+  .afv3-panel h1{font-size:18px;margin:0}
+  .afv3-row{display:flex;flex-wrap:wrap;gap:6px}
+  .afv3-row b{flex-basis:100%;font-size:12px;color:#7a6f66}
+  .afv3-page button,.afv3-page select,.afv3-page input{font:inherit;padding:6px 10px;border-radius:9px;border:1px solid #cbbfb3;background:#fff;color:inherit}
+  .afv3-page button{cursor:pointer}.afv3-page button:hover{background:#fff4e6}
+  #afv3-text{flex:1;min-width:0}
+  .afv3-small{font-size:12px;color:#7a6f66}
+  @media(max-width:720px){.afv3-page{grid-template-columns:1fr;padding:10px}#afv3-stage{aspect-ratio:3/4}}
+</style>
+</head>
+<body>
+<main class="afv3-page">
+  <div id="afv3-stage"></div>
+  <div class="afv3-panel">
+    <h1>3Dアバター（VRM）単体デモ</h1>
+    <div class="afv3-row"><b>キャラ</b><select id="afv3-character"></select></div>
+    <div class="afv3-row"><b>表情</b>
+      <button data-expression="neutral">ふつう</button><button data-expression="happy">喜び</button><button data-expression="relaxed">くつろぎ</button>
+      <button data-expression="sad">悲しみ</button><button data-expression="angry">怒り</button><button data-expression="surprised">驚き</button><button data-expression="worried">心配</button></div>
+    <div class="afv3-row"><b>身ぶり</b>
+      <button data-gesture="nod">うなずく</button><button data-gesture="shake">首を振る</button><button data-gesture="wave">手を振る</button><button data-gesture="bow">おじぎ</button><button data-gesture="think">考える</button></div>
+    <div class="afv3-row"><b>状態</b>
+      <button data-state="idle">待機</button><button data-state="listening">聞く</button><button data-state="thinking">考え中</button><button data-state="speaking">話す</button></div>
+    <div class="afv3-row"><b>口の動き（文字から）</b><input id="afv3-text" placeholder="話す文を入力"><button id="afv3-speak">話す</button></div>
+    <div id="afv3-status" class="afv3-small"></div>
+    <div id="afv3-fps" class="afv3-small"></div>
+    <div id="afv3-credit" class="afv3-small"></div>
+  </div>
+</main>
+<script type="module">/*BUNDLE*/</script>
+</body>
+</html>
