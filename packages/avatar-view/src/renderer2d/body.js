@@ -38,6 +38,8 @@ const SLEEVE = {
   blazer: { upTo: 2, pad: 3, flare: 0, tone: 'p', cuffShirt: true },
   apron: { upTo: 1.45, pad: 3.5, flare: 2, tone: 's', cuff: 's' },
   kimono: { upTo: 1.95, pad: 5, flare: 17, tone: 'p', kimono: true },
+  labcoat: { upTo: 2, pad: 4, flare: 1.5, tone: 'p', cuff: 'p' },
+  cardigan: { upTo: 2, pad: 5, flare: 2.5, tone: 'p', cuff: 'p' },
 };
 
 /** @param {CanvasRenderingContext2D} ctx @param {object} A appearance @param {object} C palette */
@@ -77,7 +79,7 @@ export function drawBodyBack(ctx, Bd) {
     ctx.beginPath();
     spline(ctx, B2([-36, 124, -30, 102, 0, 96, 30, 102, 36, 124, 0, 134]), true);
     fillStroke(ctx, C.s.shade, C.p.line);
-  } else if (type === 'blazer' || type === 'apron') {
+  } else if (type === 'blazer' || type === 'apron' || type === 'labcoat') {
     ctx.beginPath();
     spline(ctx, B2([-33, 126, -28, 104, 0, 99, 28, 104, 33, 126, 0, 136]), true);
     fillStroke(ctx, C.s.shade, C.s.line);
@@ -95,8 +97,8 @@ export function drawTorsoBase(ctx, Bd, S) {
   ctx.save();
   ctx.clip(torso);
   // lower garment
-  if (type === 'tshirt' || type === 'hoodie' || type === 'blazer') {
-    const hem = type === 'hoodie' ? 446 : type === 'blazer' ? 452 : 436;
+  if (type === 'tshirt' || type === 'hoodie' || type === 'blazer' || type === 'cardigan') {
+    const hem = type === 'hoodie' || type === 'cardigan' ? 446 : type === 'blazer' ? 452 : 436;
     ctx.beginPath();
     ctx.moveTo(-140, by(hem)); ctx.quadraticCurveTo(0, by(hem + 12), 140, by(hem)); ctx.lineTo(140, 1000); ctx.lineTo(-140, 1000); ctx.closePath();
     ctx.fillStyle = C.bottom.base; ctx.fill();
@@ -121,6 +123,7 @@ export function drawTorsoBase(ctx, Bd, S) {
   if (type === 'tshirt') neck = [-38, 100, -33, 126, -18, 142, 0, 147, 18, 142, 33, 126, 38, 100];
   else if (type === 'hoodie') neck = [-30, 100, -26, 124, -14, 136, 0, 140, 14, 136, 26, 124, 30, 100];
   else if (type === 'kimono') neck = [-25, 100, -17, 124, -6, 150, 0, 166, 6, 150, 17, 124, 25, 100];
+  else if (type === 'cardigan') neck = [-32, 100, -29, 124, -17, 141, 0, 147, 17, 141, 29, 124, 32, 100];
   else neck = [-24, 100, -19, 120, -9, 132, 0, 137, 9, 132, 19, 120, 24, 100];
   if (type === 'hoodie') {
     ctx.beginPath(); spline(ctx, B3([-40, 100, 0, -36, 128, 8, -20, 148, 16, 0, 155, 20, 20, 148, 16, 36, 128, 8, 40, 100, 0]));
@@ -247,6 +250,81 @@ export function drawTorsoDetail(ctx, Bd, S) {
     ctx.beginPath(); star5(ctx, bx(57, 18), by(214), 7, 0);
     fillStroke(ctx, C.a.light, C.a.line, 1.4);
     foldLines(ctx, C.p.line, [[-70, 292, -60, 320, -66, 350], [72, 288, 62, 322, 68, 356]]);
+  } else if (type === 'labcoat' || type === 'cardigan') {
+    const lab = type === 'labcoat';
+    const vx = bx(0, 30), vy = by(lab ? 292 : 318);
+    const ow = lab ? 34 : 44; // half width of the opening at chest height
+    // inner top showing in the open front
+    ctx.beginPath();
+    ctx.moveTo(bx(-48, 2), by(98)); ctx.lineTo(bx(48, 2), by(98)); ctx.lineTo(bx(ow, 22), by(206)); ctx.lineTo(vx, vy); ctx.lineTo(bx(-ow, 22), by(206)); ctx.closePath();
+    ctx.fillStyle = C.s.base; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.beginPath(); spline(ctx, B3([-60, 246, 10, -30, 262, 22, 0, 258, 26, 30, 262, 22, 60, 246, 10, 0, 250, 26]), true);
+    ctx.fillStyle = rgba(C.s.shade, 0.6); ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); spline(ctx, Bd.neckline); ctx.closePath(); ctx.fillStyle = C.skin; ctx.fill();
+    ctx.beginPath(); spline(ctx, Bd.neckline); ctx.lineWidth = LW; ctx.strokeStyle = C.s.line; ctx.stroke();
+    if (lab) {
+      // shirt placket, buttons and collar
+      const tx = bx(0, 28);
+      ctx.beginPath(); ctx.moveTo(tx, by(140)); ctx.lineTo(tx, vy);
+      ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(C.s.line, 0.7); ctx.stroke();
+      ctx.fillStyle = C.s.light;
+      for (const y of [172, 208, 244]) { ctx.beginPath(); ctx.arc(tx + 5, by(y), 2.6, 0, TAU); ctx.fill(); }
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(bx(s * 26, 2), by(104)); ctx.lineTo(bx(s * 4, 26), by(140)); ctx.lineTo(bx(s * 26, 20), by(162)); ctx.lineTo(bx(s * 39, 6), by(124)); ctx.closePath();
+        fillStroke(ctx, C.s.light, C.s.line);
+      }
+      // coat lapels
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(bx(s * 40, 2), by(98));
+        ctx.lineTo(bx(s * 70, 12), by(190));
+        ctx.lineTo(bx(s * 50, 18), by(198));
+        ctx.lineTo(bx(s * 55, 18), by(214));
+        ctx.lineTo(vx, vy);
+        ctx.lineTo(bx(s * 33, 12), by(150));
+        ctx.closePath();
+        fillStroke(ctx, C.p.light, C.p.line);
+      }
+      ctx.beginPath();
+      ctx.moveTo(vx, vy); ctx.quadraticCurveTo(vx + 3, by(400), vx - 4, 1000);
+      ctx.lineWidth = LW; ctx.strokeStyle = C.p.line; ctx.stroke();
+      for (const y of [322, 376, 430]) { ctx.beginPath(); ctx.arc(vx + 13, by(y), 5.2, 0, TAU); fillStroke(ctx, C.p.shade, C.p.line, 1.8); }
+      // chest pocket with a pen
+      const qx = bx(60, 18);
+      ctx.beginPath(); capsule(ctx, qx + 6, by(226), 2.6, qx + 6, by(250), 2.6); fillStroke(ctx, C.a.base, C.a.line, 1.6);
+      ctx.beginPath(); ctx.moveTo(qx - 15, by(240)); ctx.lineTo(qx + 17, by(238)); ctx.lineTo(qx + 16, by(276)); ctx.lineTo(qx - 14, by(278)); ctx.closePath();
+      fillStroke(ctx, C.p.base, C.p.line, 2);
+      foldLines(ctx, C.p.line, [[-72, 300, -62, 330, -68, 366], [74, 296, 64, 332, 70, 368], [-40, 400, -34, 440, -42, 500]]);
+    } else {
+      // knit front bands along the opening
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(bx(s * 36, 2), by(98)); ctx.lineTo(bx(s * 52, 2), by(98));
+        ctx.quadraticCurveTo(bx(s * (ow + 16), 22), by(200), vx + s * 9, vy + 6);
+        ctx.lineTo(vx, vy - 14);
+        ctx.quadraticCurveTo(bx(s * (ow + 1), 22), by(196), bx(s * 36, 2), by(98));
+        ctx.closePath();
+        fillStroke(ctx, C.p.light, C.p.line);
+      }
+      // front placket + buttons
+      ctx.beginPath();
+      ctx.moveTo(vx - 9, vy + 6); ctx.lineTo(vx - 9, by(446)); ctx.moveTo(vx + 9, vy + 6); ctx.lineTo(vx + 9, by(446));
+      ctx.lineWidth = LW * 0.8; ctx.strokeStyle = C.p.line; ctx.stroke();
+      ctx.fillStyle = C.p.light; ctx.fillRect(vx - 8, vy + 4, 16, by(446) - vy - 4);
+      for (const y of [342, 384, 424]) { ctx.beginPath(); ctx.arc(vx, by(y), 5, 0, TAU); fillStroke(ctx, C.a.base, C.a.line, 1.8); }
+      // hem rib
+      ctx.beginPath();
+      ctx.moveTo(-140, by(426)); ctx.quadraticCurveTo(0, by(438), 140, by(426)); ctx.lineTo(140, by(446)); ctx.quadraticCurveTo(0, by(458), -140, by(446)); ctx.closePath();
+      ctx.fillStyle = rgba(C.p.shade, 0.75); ctx.fill(); ctx.lineWidth = LW * 0.8; ctx.strokeStyle = C.p.line; ctx.stroke();
+      // knit texture hints
+      ctx.beginPath();
+      for (const s of [-1, 1]) for (const x of [58, 72, 86]) { ctx.moveTo(bx(s * x, 12), by(250)); ctx.lineTo(bx(s * (x - 4), 12), by(410)); }
+      ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(C.p.line, 0.22); ctx.stroke();
+      foldLines(ctx, C.p.line, [[-68, 290, -56, 318, -64, 344], [70, 286, 58, 320, 66, 348]]);
+    }
   } else if (type === 'apron') {
     // round collar
     for (const s of [-1, 1]) {
@@ -396,7 +474,7 @@ export function drawNeck(ctx, Bd, b, h, chin) {
 export function solveArm(side, a) {
   const sx = bx(side * SHOULDER_X), syy = by(SHOULDER_Y);
   const raise = clamp(a.raise, 0, 1), f = clamp(a.front, 0, 1), bend = clamp(a.bend, 0, 1);
-  const ang = 0.12 + raise * 2.86;
+  const ang = 0.035 + raise * 2.945;
   let ux = side * Math.sin(ang), uy = Math.cos(ang), uz = 0;
   const fx = side * lerp(-0.1, -0.3, raise), fy = lerp(0.9, -1.1, raise), fz = 0.62;
   ux = lerp(ux, fx, f); uy = lerp(uy, fy, f); uz = lerp(uz, fz, f);
@@ -431,7 +509,7 @@ export function drawArm(ctx, Bd, side, k) {
   const { C, sleeve } = Bd;
   const tone = C[sleeve.tone];
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  const rS = 18, rE = 14.4, rW = 10.4;
+  const rS = 19, rE = 13.2, rW = 9.8;
   const lw2 = LW * 2;
   // skin: forearm (and upper arm for short sleeves)
   ctx.strokeStyle = C.skinLine; ctx.lineWidth = lw2;
@@ -471,6 +549,21 @@ export function drawArm(ctx, Bd, side, k) {
   if (foT > 0) capsule(ctx, k.ex + ox, k.ey + oy, rE + pad, fxx + ox, fyy + oy, rFoEnd);
   ctx.fillStyle = rgba(tone.shade, 0.7); ctx.fill('nonzero');
   ctx.restore();
+  // elbow: crease on the inside of the joint and a small fold on the outside
+  if (k.bend > 0.12) {
+    let ax = k.sx - k.ex, ay = k.sy - k.ey, bx2 = k.wx - k.ex, by2 = k.wy - k.ey;
+    const al = Math.hypot(ax, ay) || 1, bl = Math.hypot(bx2, by2) || 1;
+    ax /= al; ay /= al; bx2 /= bl; by2 /= bl;
+    let mx = ax + bx2, my = ay + by2; const ml = Math.hypot(mx, my);
+    if (ml > 0.05 && bl > 20) {
+      mx /= ml; my /= ml;
+      const r = (foT > 0 || upT >= 1 ? rE + pad : rE), kk = smooth(0.12, 0.5, k.bend);
+      ctx.beginPath();
+      ctx.moveTo(k.ex + mx * r * 1.05, k.ey + my * r * 1.05); ctx.lineTo(k.ex + mx * r * (1.05 - 0.95 * kk), k.ey + my * r * (1.05 - 0.95 * kk));
+      ctx.moveTo(k.ex - mx * r * 0.95 + ax * 7, k.ey - my * r * 0.95 + ay * 7); ctx.quadraticCurveTo(k.ex - mx * r * 0.45, k.ey - my * r * 0.45, k.ex - mx * r * 0.95 + bx2 * 7, k.ey - my * r * 0.95 + by2 * 7);
+      ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(upT >= 1 ? tone.line : C.skinLine, 0.65 * kk); ctx.stroke();
+    }
+  }
   if (!sleeve.kimono) drawHand(ctx, Bd, side, k);
 
   // cuffs / trims: a band across the sleeve end
@@ -514,16 +607,16 @@ function drawHand(ctx, Bd, side, k) {
   nx *= sgn; ny *= sgn;
   const spread = Math.max(smooth(0.3, 0.7, k.raise), smooth(0.5, 0.85, k.bend) * (1 - k.f) * 0.8) * (1 - 0.8 * k.f * k.bend);
   const curl = Math.max(smooth(0.45, 0.95, k.f * k.bend + (1 - spread) * 0.25), 0.32 * (1 - spread));
-  const HK = 1.28;
+  const HK = 1.78;
   ctx.save();
   ctx.translate(k.wx, k.wy); ctx.scale(HK, HK); ctx.translate(-k.wx, -k.wy);
   const pcx = k.wx + dx * 9, pcy = k.wy + dy * 9;
   ctx.beginPath();
   // palm
   ctx.moveTo(pcx + 12, pcy);
-  ctx.ellipse(pcx, pcy, 11.5, 13, Math.atan2(dy, dx) + Math.PI / 2, 0, TAU);
+  ctx.ellipse(pcx, pcy, 11, 13.5, Math.atan2(dy, dx) + Math.PI / 2, 0, TAU);
   // fingers
-  const fl = [15.5, 19, 18, 13.5];
+  const fl = [17, 20.5, 19, 14.5];
   for (let i = 0; i < 4; i++) {
     const t = (i - 1.5) / 1.5; // -1..1 from thumb side to pinky side
     const a = -t * (0.08 + 0.42 * spread);
@@ -531,7 +624,7 @@ function drawHand(ctx, Bd, side, k) {
     const fx = dx * ca - dy * sa, fy = dx * sa + dy * ca;
     const bxx = pcx + dx * 8 - nx * t * 7.6, byy = pcy + dy * 8 - ny * t * 7.6;
     const len = fl[i] * (1 - 0.6 * curl);
-    capsule(ctx, bxx, byy, 4.1, bxx + fx * len, byy + fy * len, 3.5);
+    capsule(ctx, bxx, byy, 3.7, bxx + fx * len, byy + fy * len, 3);
   }
   // thumb
   if (thumbAmt > 0.05) {
@@ -544,6 +637,11 @@ function drawHand(ctx, Bd, side, k) {
   }
   ctx.lineWidth = (LW * 2) / HK; ctx.strokeStyle = C.skinLine; ctx.stroke();
   ctx.fillStyle = C.skin; ctx.fill();
+  // palm crease when the hand is open
+  if (spread > 0.4) {
+    ctx.beginPath(); ctx.moveTo(pcx + nx * 6 + dx * 4, pcy + ny * 6 + dy * 4); ctx.quadraticCurveTo(pcx + dx * 1, pcy + dy * 1, pcx - nx * 7 + dx * 5, pcy - ny * 7 + dy * 5);
+    ctx.lineWidth = 1.1; ctx.strokeStyle = rgba(C.skinLine, 0.4 * spread); ctx.stroke();
+  }
   // finger separation lines when the fingers are together
   if (spread < 0.6) {
     ctx.beginPath();

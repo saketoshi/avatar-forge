@@ -71,3 +71,17 @@ test('accepts the avatar-forge appearance schema', () => {
   assert.equal(a.background.bottom, '#ffd9ae');
   assert.equal(a.name, 'テスト');
 });
+
+test('personality changes how much the character moves', async () => {
+  const { motionFromPersonality } = await import('../src/core/controller.js');
+  const measure = (domains) => {
+    const c = new AvatarController({ seed: 5, motion: motionFromPersonality(domains) });
+    let sum = 0;
+    for (let f = 0; f < 60 * 60; f++) { const p = c.step(1 / 60); sum += Math.abs(p.head.yaw) + Math.abs(p.head.roll); }
+    return sum;
+  };
+  const lively = measure([{ id: 'E', tendency: 'high' }]);
+  const quiet = measure([{ id: 'E', tendency: 'low' }]);
+  assert.ok(lively > quiet * 1.4, `${lively} vs ${quiet}`);
+  assert.deepEqual(motionFromPersonality([{ id: 'E', tendency: 'unknown' }]).amplitude, 1);
+});

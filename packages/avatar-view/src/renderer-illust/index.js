@@ -1,0 +1,272 @@
+// Illustration renderer: animates a generated still portrait plus expression-variant patches of the
+// same drawing (an "illust pack" built by tools/build_illust_pack.py). Same contract as renderer2d:
+// render(pose, dt) draws one frame, no own rAF loop, no fetch (the pack carries data: URIs).
+//
+// Two stages per frame:
+//  1. compose  - base + expression / blink / mouth patches on an offscreen canvas at native size
+//                (only when the face inputs changed by more than ~1/255)
+//  2. deform   - body (rigid), neck band (thin horizontal strips blending body->head), head (rigid)
+import { paintBackground } from './background.js';
+import { drawSymbols } from './symbols.js';
+
+const EXPRESSIONS = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
+const VISEMES = ['aa', 'ih', 'ou', 'ee', 'oh'];
+const STRIP = 3;          // source px per strip in the neck band
+const OVERSCAN = 0.045;   // fraction of the illustration height kept below the view bottom
+
+const num = (v, d = 0) => (typeof v === 'number' && v === v ? v : d);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const c01 = (v) => clamp(num(v), 0, 1);
+/** Cross-fades between two drawings look ghosted around 0.5, so weights are pushed towards 0 / 1. */
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/** Cross-fades between two drawings look ghosted around 0.5, so weights are pushed towards 0 / 1. */
+// Two drawings never look right half-blended (double outlines), so switch within a narrow window like cel animation.
+const snap = (x) => smooth(0.49, 0.51, x);
+
+/** @param {string} src data: URI @returns {Promise<HTMLImageElement>} */
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('renderer-illust: could not decode a pack image'));
+    im.src = src;
+  });
+}
+
+/** Loads one layer {x,y,w,h,src} -> {x,y,w,h,img}; returns null for a missing layer. */
+async function loadLayer(l) {
+  if (!l || !l.src) return null;
+  return { x: l.x, y: l.y, w: l.w, h: l.h, img: await loadImage(l.src) };
+}
+
+/**
+ * Creates the illustration renderer.
+ * @param {HTMLElement} container element the canvases are appended to (its size drives the canvas size)
+ * @param {{appearance?: object, pack: object, pixelRatio?: number, transparent?: boolean}} options
+ *   pack = default export of demo/packs/<name>.js; appearance only supplies `background` and `name`.
+ * @returns {Promise<{render:(pose:object, dt:number)=>void, resize:()=>void, dispose:()=>void,
+ *   capabilities:{kind:'illust', expressions:string[], visemes:string[], gestures:false}}>}
+ */
+export async function createRenderer(container, options = {}) {
+  const pack = options.pack;
+  if (!pack || !pack.base) throw new Error('renderer-illust: options.pack is required');
+  const A = options.appearance || {};
+  const transparent = !!options.transparent;
+  const PW = pack.width, PH = pack.height, LM = pack.landmarks, L = pack.layers || {};
+
+  // ---- assets
+  const baseImg = await loadImage(pack.base);
+  const eyesClosed = await loadLayer(L.eyes_closed);
+  const eyesHalf = await loadLayer(L.eyes_half);
+  const mouthClosed = await loadLayer(L.mouth_closed);
+  const vis = {};
+  for (const v of VISEMES) vis[v] = await loadLayer(L['mouth_' + v]);
+  const hasVisemes = VISEMES.some((v) => vis[v]);
+  const expr = {};
+  for (const e of EXPRESSIONS) {
+    const g = L['expr_' + e];
+    expr[e] = g ? { eyes: await loadLayer(g.brows_eyes), mouth: await loadLayer(g.mouth) } : null;
+  }
+  const available = EXPRESSIONS.filter((e) => expr[e] || (e === 'happy' && eyesClosed) || (e === 'relaxed' && eyesHalf));
+
+  // ---- DOM (same layout as renderer2d: wrapper, static background canvas, character canvas)
+  const root = document.createElement('div');
+  root.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;';
+  const layerCss = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;';
+  const bgCanvas = transparent ? null : document.createElement('canvas');
+  if (bgCanvas) { bgCanvas.style.cssText = layerCss; bgCanvas.setAttribute('aria-hidden', 'true'); root.appendChild(bgCanvas); }
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = layerCss;
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', A.name || pack.name || 'avatar');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  root.appendChild(canvas);
+  container.appendChild(root);
+
+  // offscreen composition of the current face at native resolution
+  const comp = document.createElement('canvas');
+  comp.width = PW; comp.height = PH;
+  const cc = comp.getContext('2d', { alpha: true });
+
+  // ---- geometry (illustration px)
+  const cx = (LM.eyeL.x + LM.eyeR.x) / 2;
+  const eyesY = (LM.eyeL.y + LM.eyeR.y) / 2;
+  const faceD = LM.mouth.y - eyesY;
+  const headRect = LM.headRect || { x: 0, y: 0, w: PW, h: LM.chinY };
+  const bandTop = Math.round(LM.chinY + faceD * 0.08);      // above: pure head
+  const bandBot = Math.round(LM.shoulderY - faceD * 0.25);   // below: pure body
+  const pivotX = cx, pivotY = LM.neckY;
+  const splitX = num(LM.eyeSplitX, cx);
+
+  // ---- state
+  const P = {
+    expr: { happy: 0, angry: 0, sad: 0, surprised: 0, relaxed: 0 }, mouth: { aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 },
+    blinkL: 0, blinkR: 0, head: { yaw: 0, pitch: 0, roll: 0 }, body: { yaw: 0, lean: 0, roll: 0, bounce: 0 },
+    breath: 0, blush: 0, sweat: 0, sparkle: 0, time: 0,
+  };
+  const key = new Float32Array(16), lastKey = new Float32Array(16).fill(-1);
+  const Mb = new Float64Array(6), Mh = new Float64Array(6);
+  let W = 0, H = 0, view = 1, ox = 0, oy = 0, disposed = false, drawn = false, composed = false;
+
+  function readPose(src) {
+    const p = src || {}, e = p.expr || {}, m = p.mouth || {}, h = p.head || {}, b = p.body || {};
+    for (const k of EXPRESSIONS) P.expr[k] = c01(e[k]);
+    for (const k of VISEMES) P.mouth[k] = c01(m[k]);
+    P.blinkL = c01(p.blinkL); P.blinkR = c01(p.blinkR);
+    P.head.yaw = clamp(num(h.yaw), -0.7, 0.7); P.head.pitch = clamp(num(h.pitch), -0.6, 0.6); P.head.roll = clamp(num(h.roll), -0.6, 0.6);
+    P.body.yaw = clamp(num(b.yaw), -0.6, 0.6); P.body.lean = clamp(num(b.lean), -0.5, 0.5); P.body.roll = clamp(num(b.roll), -0.4, 0.4);
+    P.body.bounce = clamp(num(b.bounce), -1, 1);
+    P.breath = c01(p.breath); P.blush = c01(p.blush); P.sweat = c01(p.sweat); P.sparkle = c01(p.sparkle);
+    P.time = num(p.time);
+  }
+
+  const put = (l, a) => { if (l && a > 0.004) { cc.globalAlpha = a > 1 ? 1 : a; cc.drawImage(l.img, l.x, l.y); } };
+  /** Draws the screen-left (side 0) or screen-right (side 1) half of an eye layer. */
+  function putEye(l, a, side) {
+    if (!l || a <= 0.004) return;
+    const cut = clamp(Math.round(splitX - l.x), 0, l.w);
+    cc.globalAlpha = a > 1 ? 1 : a;
+    if (side === 0) { if (cut > 0) cc.drawImage(l.img, 0, 0, cut, l.h, l.x, l.y, cut, l.h); }
+    else if (cut < l.w) cc.drawImage(l.img, cut, 0, l.w - cut, l.h, l.x + cut, l.y, l.w - cut, l.h);
+  }
+
+  /** Stage 1: base + patches. Returns immediately when nothing changed visibly. */
+  function compose() {
+    const e = P.expr, m = P.mouth;
+    let open = 0;
+    for (const v of VISEMES) if (m[v] > open) open = m[v];
+    // happy at high weight closes the eyes into a smile (unless a dedicated happy patch exists)
+    const smileEyes = expr.happy && expr.happy.eyes ? 0 : smooth(0.55, 0.9, e.happy);
+    const relaxed = eyesHalf ? e.relaxed * 0.6 : e.relaxed * 0.25;
+    // eyelid closure per eye. L/R are the character's own sides: the character's right eye is on screen left.
+    const closeScrL = Math.max(P.blinkR, smileEyes, relaxed * (eyesHalf ? 1 : 0));
+    const closeScrR = Math.max(P.blinkL, smileEyes, relaxed * (eyesHalf ? 1 : 0));
+    let i = 0;
+    key[i++] = e.happy; key[i++] = e.angry; key[i++] = e.sad; key[i++] = e.surprised; key[i++] = relaxed;
+    key[i++] = closeScrL; key[i++] = closeScrR;
+    for (const v of VISEMES) key[i++] = m[v];
+    let same = composed;
+    for (let k = 0; k < i && same; k++) if (Math.abs(key[k] - lastKey[k]) > 0.0035) same = false;
+    if (same) return;
+    lastKey.set(key); composed = true;
+
+    cc.globalAlpha = 1;
+    cc.clearRect(0, 0, PW, PH);
+    cc.drawImage(baseImg, 0, 0);
+    // expressions: brows + eyes
+    for (const k of EXPRESSIONS) if (expr[k]) put(expr[k].eyes, snap(e[k]));
+    // eyelids
+    for (let side = 0; side < 2; side++) {
+      const c = side === 0 ? closeScrL : closeScrR;
+      if (eyesHalf) { putEye(eyesHalf, c * 2, side); putEye(eyesClosed || eyesHalf, c * 2 - 1, side); }
+      else putEye(eyesClosed, snap(c), side);
+    }
+    // mouth: the base mouth is OPEN, so rest = the closed patch; speaking cross-fades closed -> shape
+    if (hasVisemes && open > 0.004) {
+      let acc = 0;
+      for (const v of VISEMES) {       // normalised blend of the shapes (a missing shape = the base mouth)
+        if (m[v] <= 0.004) continue;
+        acc += m[v];
+        if (vis[v]) put(vis[v], m[v] / acc);
+        else if (acc > m[v]) { cc.globalAlpha = m[v] / acc; const r = mouthClosed || vis[VISEMES.find((x) => vis[x])]; cc.drawImage(baseImg, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
+      }
+    }
+    const shut = hasVisemes ? 1 - smooth(0.12, 0.3, open) : 1 - smooth(0.24, 0.36, open);
+    // expression mouths replace the resting mouth, and fade out while speaking so lip sync stays readable
+    put(mouthClosed, shut);
+    for (const k of EXPRESSIONS) if (expr[k]) put(expr[k].mouth, snap(e[k]) * (hasVisemes || mouthClosed ? shut : 1));
+    cc.globalAlpha = 1;
+  }
+
+  function resize() {
+    if (disposed) return;
+    const cw = container.clientWidth || 320, ch = container.clientHeight || 400;
+    let r = num(options.pixelRatio, 0) || Math.min((typeof devicePixelRatio === 'number' && devicePixelRatio) || 1, 3);
+    const maxPx = 3.2e6;
+    if (cw * ch * r * r > maxPx) r = Math.sqrt(maxPx / (cw * ch));
+    W = Math.max(1, Math.round(cw * r)); H = Math.max(1, Math.round(ch * r));
+    canvas.width = W; canvas.height = H;
+    // bust-up framing: head top a little below the view top, illustration bottom below the view bottom
+    const over = PH * OVERSCAN, top = headRect.y - PH * 0.035;
+    view = H / (PH - over - top);
+    view = Math.min(view, (W * 0.94) / headRect.w);
+    ox = W / 2 - cx * view;
+    oy = H + over * view - PH * view;
+    if (bgCanvas) {
+      bgCanvas.width = W; bgCanvas.height = H;
+      paintBackground(bgCanvas, A.background, W, H, { cx: W / 2, cy: oy + (headRect.y + headRect.h * 0.55) * view, s: view * headRect.w / 300 });
+    }
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (drawn) draw();
+  }
+
+  /** Writes the affine T(tx,ty) * R(rot) * S(sx,sy) * T(-px,-py) into out. */
+  function setAffine(out, px, py, rot, sx, sy, tx, ty) {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    out[0] = c * sx; out[1] = s * sx; out[2] = -s * sy; out[3] = c * sy;
+    out[4] = tx - (out[0] * px + out[2] * py); out[5] = ty - (out[1] * px + out[3] * py);
+  }
+  const useM = (m) => ctx.setTransform(view * m[0], view * m[1], view * m[2], view * m[3], view * m[4] + ox, view * m[5] + oy);
+
+  /** Stage 2: deform and draw. */
+  function draw() {
+    const p = P, b = p.body, h = p.head;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // body: about the bottom centre
+    const bRoll = b.roll * 0.45, bs = 1 + b.lean * 0.07;
+    let bty = PH - b.bounce * 0.02 * PH + b.lean * 0.035 * PH;
+    const btx = PW / 2 + Math.sin(b.yaw) * 0.045 * PW;
+    setAffine(Mb, PW / 2, PH, bRoll, bs * (1 - 0.05 * (1 - Math.cos(b.yaw))), bs * (1 + p.breath * 0.008), btx, bty);
+    // never let the cut-off bottom edge of the illustration rise into view
+    const limit = PH * (1 - OVERSCAN) + 3;
+    const yl = Mb[1] * 0 + Mb[3] * PH + Mb[5], yr = Mb[1] * PW + Mb[3] * PH + Mb[5];
+    const low = Math.min(yl, yr);
+    if (low < limit) Mb[5] += limit - low;
+
+    // head: rigid about the neck pivot, which rides on the body
+    const npx = Mb[0] * pivotX + Mb[2] * pivotY + Mb[4], npy = Mb[1] * pivotX + Mb[3] * pivotY + Mb[5];
+    const yaw = clamp(h.yaw + b.yaw * 0.5, -0.7, 0.7), pitch = clamp(h.pitch + b.lean * 0.3, -0.6, 0.6);
+    const hs = bs * (1 + b.lean * 0.03);
+    setAffine(Mh, pivotX, pivotY, h.roll + bRoll, hs * (1 - 0.22 * (1 - Math.cos(yaw))), hs * (1 - 0.1 * (1 - Math.cos(pitch * 1.5))),
+      npx + Math.sin(yaw) * faceD * 0.52, npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
+
+    // body block
+    useM(Mb);
+    ctx.drawImage(comp, 0, bandBot, PW, PH - bandBot, 0, bandBot, PW, PH - bandBot);
+    // neck band, bottom-up; each strip overlaps the one below so no seam can open
+    const span = bandBot - bandTop;
+    for (let y1 = bandBot; y1 > bandTop; y1 -= STRIP) {
+      const y0 = Math.max(bandTop, y1 - STRIP);
+      const t = 1 - smooth(0, 1, ((y0 + y1) / 2 - bandTop) / span);   // head weight
+      const u = 1 - t;
+      ctx.setTransform(
+        view * (Mb[0] * u + Mh[0] * t), view * (Mb[1] * u + Mh[1] * t), view * (Mb[2] * u + Mh[2] * t), view * (Mb[3] * u + Mh[3] * t),
+        view * (Mb[4] * u + Mh[4] * t) + ox, view * (Mb[5] * u + Mh[5] * t) + oy);
+      ctx.drawImage(comp, 0, y0, PW, y1 - y0 + 1.5, 0, y0, PW, y1 - y0 + 1.5);
+    }
+    // head block
+    useM(Mh);
+    ctx.drawImage(comp, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);
+    if (p.blush > 0.01 || p.sweat > 0.01 || p.sparkle > 0.01) drawSymbols(ctx, LM, faceD, p);
+    drawn = true;
+  }
+
+  function render(poseIn, dt) { // eslint-disable-line no-unused-vars
+    if (disposed) return;
+    readPose(poseIn);
+    if (!W) resize();
+    compose();
+    draw();
+  }
+
+  function dispose() {
+    disposed = true;
+    root.remove();
+    comp.width = comp.height = 0;
+  }
+
+  resize();
+  return { render, resize, dispose, capabilities: { kind: 'illust', expressions: available, visemes: VISEMES.filter((v) => vis[v]), gestures: false } };
+}

@@ -32,8 +32,13 @@ function mirror3(right) {
   return out;
 }
 
-const FACE3 = mirror3([
-  0, 103, 46, 20, 99.5, 45, 45, 86.5, 38, 67, 62, 27, 80.5, 30, 14, 86, -8, 5, 88, -48, 0, 77, -90, 0, 45, -117, 0, 0, -126, 0,
+const JAW = {
+  oval: [0, 103, 46, 20, 99.5, 45, 45, 86.5, 38, 67, 62, 27, 80.5, 30, 14],
+  round: [0, 100.5, 46, 24, 98, 45, 51, 86.5, 38, 72, 63, 27, 83.5, 31, 14],
+  sharp: [0, 107, 46, 15, 101, 45, 38, 85, 38, 61, 59, 27, 77.5, 28, 14],
+};
+const faceLoop = (kind) => mirror3([
+  ...(JAW[kind] || JAW.oval), 86, -8, 5, 88, -48, 0, 77, -90, 0, 45, -117, 0, 0, -126, 0,
 ]);
 
 const CAP = [-97, -2, -102, -44, -94, -90, -68, -124, -32, -140, 0, -143.5, 32, -140, 68, -124, 94, -90, 102, -44, 97, -2];
@@ -124,8 +129,16 @@ const TAIL_PONY = {
 
 const EYE = {
   round: { up: [3, -15, -22, -18, -1], lo: [3, 13, 17, 13, -1], wing: [5, -3] },
-  tsurime: { up: [10, -9, -19, -21, -11], lo: [10, 15, 15, 7, -11], wing: [9, -17] },
-  tareme: { up: [1, -18, -22, -13, 5], lo: [1, 12, 18, 16, 5], wing: [7, 4] },
+  tsurime: { up: [12, -7, -17, -21, -15], lo: [12, 15, 14, 4, -15], wing: [10, -20] },
+  tareme: { up: [-2, -18, -22, -12, 9], lo: [-2, 10, 17, 18, 9], wing: [7, 8] },
+  narrow: { up: [5, -6, -12.5, -12.5, -5], lo: [5, 9, 10.5, 7, -5], wing: [9, -9] },
+};
+// eyebrow styles: arch = extra lift of the middle (negative flattens), thick = thickness factor, tilt = outer end offset
+const BROW = {
+  soft: { arch: 0, thick: 1, tilt: 0 },
+  straight: { arch: -4.2, thick: 0.95, tilt: -1.6 },
+  arched: { arch: 4.5, thick: 0.9, tilt: 1.2 },
+  thick: { arch: 0.5, thick: 1.75, tilt: 0 },
 };
 const EX = [-24, -12, 0, 12, 24];
 const ANG = [9, 8, 4, 0, -2];
@@ -161,7 +174,7 @@ export function createHead(ctx, A, C) {
   g.mouth = ctx.createLinearGradient(0, -6, 0, 18);
   g.mouth.addColorStop(0, C.mouthDeep); g.mouth.addColorStop(1, C.mouthIn);
   const acc = new Set(A.accessories);
-  return { A, C, g, acc, style: A.hair.style, fringe: FRINGE[A.hair.bangs], back: BACK[A.hair.style], eye: EYE[A.eyes.shape] };
+  return { A, C, g, acc, style: A.hair.style, fringe: FRINGE[A.hair.bangs], back: BACK[A.hair.style], eye: EYE[A.eyes.shape] || EYE.round, face3: faceLoop(A.face), brow: BROW[A.eyes.brows] || BROW.soft };
 }
 
 function chainTo(p, ch, zfn, sway, move) {
@@ -267,8 +280,8 @@ function drawTail(ctx, H, S, T, side) {
   ctx.rotate(side * (T === TAIL_PONY ? 0.7 : 0.25));
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(-7, -19, 14, 38, 6); else ctx.rect(-7, -19, 14, 38);
-  ctx.fillStyle = C.a.base; ctx.fill();
-  ctx.lineWidth = LW * 0.85; ctx.strokeStyle = C.a.line; ctx.stroke();
+  ctx.fillStyle = C.acc.base; ctx.fill();
+  ctx.lineWidth = LW * 0.85; ctx.strokeStyle = C.acc.line; ctx.stroke();
   ctx.restore();
 }
 
@@ -299,7 +312,7 @@ export function drawHead(ctx, H, S) {
 
   // ---- face
   const face = new Path2D();
-  spline(face, P3(FACE3), true);
+  spline(face, P3(H.face3), true);
   ctx.fillStyle = C.skin; ctx.fill(face);
   ctx.save();
   ctx.clip(face);
@@ -448,11 +461,49 @@ export function drawHead(ctx, H, S) {
       band.push(px(x, z), py(y, z));
     }
     ctx.beginPath(); spline(ctx, band);
-    ctx.lineWidth = 14; ctx.strokeStyle = C.a.line; ctx.stroke();
-    ctx.lineWidth = 14 - LW * 1.6; ctx.strokeStyle = C.a.base; ctx.stroke();
+    ctx.lineWidth = 14; ctx.strokeStyle = C.acc.line; ctx.stroke();
+    ctx.lineWidth = 14 - LW * 1.6; ctx.strokeStyle = C.acc.base; ctx.stroke();
     ctx.translate(0, -2.5);
     ctx.lineWidth = 2.6; ctx.strokeStyle = rgba('#ffffff', 0.55); ctx.stroke();
     ctx.restore();
+  }
+
+  // ---- bandana: cloth over the top of the head, tied at the side, polka dots
+  if (acc.has('bandana')) {
+    const edge = [];
+    for (const [x, y] of [[-105, -26], [-99, -66], [-70, -98], [0, -112], [70, -98], [99, -66], [105, -26]]) {
+      const z = 30 * (1 - Math.abs(x) / 105);
+      edge.push(px(x, z), py(y, z));
+    }
+    // knot + tails at the side (screen right)
+    const kx = 104, ky = -30, lx = clamp(S.lagLight.x * 0.25, -8, 8);
+    ctx.lineWidth = LW; ctx.strokeStyle = C.acc.line;
+    for (const [ax, ay, bx2, by2] of [[30, 14, 12, 34], [16, -2, 40, 6]]) {
+      ctx.beginPath(); ctx.moveTo(kx, ky);
+      ctx.quadraticCurveTo(kx + ax + lx, ky + ay, kx + bx2 + lx, ky + by2);
+      ctx.quadraticCurveTo(kx + bx2 * 0.4, ky + by2 * 0.8, kx, ky); ctx.closePath();
+      ctx.fillStyle = C.acc.shade; ctx.fill(); ctx.stroke();
+    }
+    const cloth = new Path2D();
+    spline(cloth, edge, false, true);
+    cloth.lineTo(108, -30);
+    spline(cloth, [108, -30, 106, -62, 96, -96, 70, -129, 33, -145.5, 0, -149, -33, -145.5, -70, -129, -96, -96, -106, -62, -108, -30], false, false);
+    cloth.closePath();
+    ctx.fillStyle = C.acc.base; ctx.fill(cloth);
+    ctx.save(); ctx.clip(cloth);
+    ctx.fillStyle = rgba(C.acc.shade, 0.8);
+    ctx.beginPath(); ctx.ellipse(-sy * 20, -30, 122, 60, 0, 0, TAU); ctx.ellipse(-sy * 20 + 6, -52, 116, 66, 0, 0, TAU); ctx.fill('evenodd');
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath();
+    for (let r = 0; r < 5; r++) for (let i = -5; i <= 5; i++) {
+      const x = i * 23 + (r % 2 ? 11.5 : 0), y = -138 + r * 19, z = 34 * (1 - Math.min(1, Math.abs(x) / 110));
+      const dx = px(x, z), dy = py(y, z);
+      ctx.moveTo(dx + 4, dy); ctx.arc(dx, dy, 4, 0, TAU);
+    }
+    ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = LW; ctx.strokeStyle = C.acc.line; ctx.stroke(cloth);
+    ctx.beginPath(); ctx.arc(kx - 1, ky, 7.5, 0, TAU); ctx.fillStyle = C.acc.base; ctx.fill(); ctx.stroke();
   }
 
   drawBrows(ctx, H, S);
@@ -466,11 +517,11 @@ export function drawHead(ctx, H, S) {
     for (const dy of [-5, 5]) {
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(-14, dy - 3, 28, 6, 3); else ctx.rect(-14, dy - 3, 28, 6);
-      ctx.fillStyle = C.a.base; ctx.fill();
-      ctx.lineWidth = 1.8; ctx.strokeStyle = C.a.line; ctx.stroke();
+      ctx.fillStyle = C.acc.base; ctx.fill();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = C.acc.line; ctx.stroke();
     }
     ctx.beginPath(); star5(ctx, 15, 0, 8.5, 0.3);
-    ctx.fillStyle = C.a.light; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.acc.light; ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
@@ -502,7 +553,7 @@ export function drawHead(ctx, H, S) {
   }
   if (pose.sparkle > 0.01) {
     const k = pose.sparkle;
-    ctx.fillStyle = rgba('#ffffff', 0.95); ctx.strokeStyle = rgba(C.a.base, 0.9); ctx.lineWidth = 1.4;
+    ctx.fillStyle = rgba('#ffffff', 0.95); ctx.strokeStyle = rgba(C.acc.base, 0.9); ctx.lineWidth = 1.4;
     for (const s of [-1, 1]) {
       const ex = px(s * 43, 55), ey = py(16, 55);
       ctx.beginPath();
@@ -518,7 +569,7 @@ function drawBow(ctx, H, S, x, y, k, rot) {
   const lag = S.lagLight;
   ctx.save();
   ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k);
-  ctx.lineWidth = LW / k; ctx.strokeStyle = C.a.line;
+  ctx.lineWidth = LW / k; ctx.strokeStyle = C.acc.line;
   // tails
   const sx = clamp(lag.x * 0.5, -10, 10);
   for (const s of [-1, 1]) {
@@ -529,7 +580,7 @@ function drawBow(ctx, H, S, x, y, k, rot) {
     ctx.lineTo(s * 25 + sx, 36);
     ctx.quadraticCurveTo(s * 20 + sx * 0.5, 14, s * 6, 0);
     ctx.closePath();
-    ctx.fillStyle = C.a.shade; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.acc.shade; ctx.fill(); ctx.stroke();
   }
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -538,17 +589,17 @@ function drawBow(ctx, H, S, x, y, k, rot) {
     ctx.bezierCurveTo(s * 40, 2, s * 32, 18, s * 26, 17);
     ctx.bezierCurveTo(s * 16, 14, s * 8, 6, 0, 0);
     ctx.closePath();
-    ctx.fillStyle = C.a.base; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.acc.base; ctx.fill(); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(s * 7, -1); ctx.quadraticCurveTo(s * 18, -6, s * 27, -4);
     ctx.moveTo(s * 7, 3); ctx.quadraticCurveTo(s * 15, 6, s * 22, 9);
-    ctx.lineWidth = 1.4 / k; ctx.strokeStyle = rgba(C.a.line, 0.55); ctx.stroke();
-    ctx.lineWidth = LW / k; ctx.strokeStyle = C.a.line;
+    ctx.lineWidth = 1.4 / k; ctx.strokeStyle = rgba(C.acc.line, 0.55); ctx.stroke();
+    ctx.lineWidth = LW / k; ctx.strokeStyle = C.acc.line;
     ctx.beginPath(); ctx.ellipse(s * 25, -11, 7, 3, s * -0.4, 0, TAU);
     ctx.fillStyle = rgba('#ffffff', 0.35); ctx.fill();
   }
   ctx.beginPath(); ctx.ellipse(0, 1, 6.5, 8, 0, 0, TAU);
-  ctx.fillStyle = C.a.light; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.acc.light; ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -671,7 +722,8 @@ function drawBrows(ctx, H, S) {
   const { C } = H;
   const e = S.pose.expr;
   const shape = H.A.eyes.shape;
-  const tilt = shape === 'tsurime' ? -3 : shape === 'tareme' ? 3 : 0;
+  const bs = H.brow, bt = bs.thick;
+  const tilt = (shape === 'tsurime' ? -4 : shape === 'tareme' ? 4 : shape === 'narrow' ? -1 : 0) + bs.tilt;
   for (const side of [-1, 1]) {
     const far = sy * side;
     const sx = far > 0 ? 1 - 0.42 * far : 1 - 0.12 * far;
@@ -679,16 +731,16 @@ function drawBrows(ctx, H, S) {
     const ex = px(side * 43, 57), ey = py(16, 57);
     const lift = -4.5 * e.happy - 11 * e.surprised - 1 * e.relaxed + 2.2 * blink;
     const yi = -37 + lift + 11 * e.angry - 9 * e.sad - tilt * 0.6;
-    const ym = -42.5 + lift + 3 * e.angry - 3 * e.sad;
+    const ym = -42.5 + lift + 3 * e.angry - 3 * e.sad - bs.arch;
     const yo = -38 + lift - 4 * e.angry + 5 * e.sad + tilt;
     ctx.save();
     ctx.translate(ex, ey);
     ctx.scale(side * sx * 1.08, 1.08);
     ctx.beginPath();
-    ctx.moveTo(-19, yi - 2.3);
-    ctx.quadraticCurveTo(2, ym - 3.2, 26, yo - 0.4);
-    ctx.quadraticCurveTo(2, ym + 1.6, -19, yi + 2.6);
-    ctx.quadraticCurveTo(-21.5, yi, -19, yi - 2.3);
+    ctx.moveTo(-19, yi - 2.3 * bt);
+    ctx.quadraticCurveTo(2, ym - 3.2 * bt, 26, yo - 0.4 * bt);
+    ctx.quadraticCurveTo(2, ym + 1.6 * bt, -19, yi + 2.6 * bt);
+    ctx.quadraticCurveTo(-21.5, yi, -19, yi - 2.3 * bt);
     ctx.closePath();
     ctx.fillStyle = rgba(C.brow, 0.92); ctx.fill();
     ctx.restore();
@@ -759,7 +811,7 @@ function drawMouth(ctx, H, S) {
 
 function drawGlasses(ctx, H, S) {
   const { C } = H;
-  const frame = C.a.line, rim = C.a.base;
+  const frame = C.acc.line, rim = C.acc.base;
   const pts = [];
   for (const side of [-1, 1]) {
     const far = sy * side;
