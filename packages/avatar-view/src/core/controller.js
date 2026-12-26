@@ -45,12 +45,12 @@ const EXPRESSION_PRESETS = {
   neutral: {},
   happy: { happy: 0.46, blush: 0.35, pulse: { happy: 0.5, sparkle: 0.5, bounce: 0.6 }, headPitch: -0.03 },
   angry: { angry: 0.95, headPitch: 0.05, lean: 0.03, pulse: { angry: 0.05, lean: 0.03 } },
-  sad: { sad: 0.9, headPitch: 0.1, gazeY: -0.25, lean: 0.02, sway: 0.6 },
+  sad: { sad: 1, headPitch: 0.075, gazeY: -0.45, lean: 0.02, sway: 0.6, lid: 0.22 },
   surprised: { surprised: 0.62, headPitch: -0.05, lean: -0.035, pulse: { surprised: 0.38, bounce: 0.5, lean: -0.03 } },
   relaxed: { relaxed: 0.8, headRoll: 0.045, sway: 1.2 },
   worried: { sad: 0.45, surprised: 0.12, sweat: 0.85, headRoll: -0.04, headPitch: 0.04 },
 };
-const EXPR_KEYS = ['happy', 'angry', 'sad', 'surprised', 'relaxed', 'blush', 'sweat', 'sparkle', 'headPitch', 'headRoll', 'lean', 'gazeY'];
+const EXPR_KEYS = ['happy', 'angry', 'sad', 'surprised', 'relaxed', 'blush', 'sweat', 'sparkle', 'headPitch', 'headRoll', 'lean', 'gazeY', 'lid'];
 
 const GESTURES = {
   nod: { dur: 0.95, apply(p, g) { g.headPitch += 0.2 * (0.5 - 0.5 * Math.cos(p * Math.PI * 4)) * Math.sin(p * Math.PI) ** 0.6 * (1 - 0.35 * p); g.lean += 0.02 * plateau(p); } },
@@ -283,6 +283,8 @@ export class AvatarController {
     }
     const pulseBounce = pulseSet && pulseSet.bounce ? pulseSet.bounce * pulse * Math.sin(Math.min(1, (this.exprPulse ? this.exprPulse.t : 0) / 0.45) * Math.PI) : 0;
     p.expr.happy = clamp01(ex.happy + (g.happy + this.profile.smile) * (1 - ex.angry) * (1 - ex.sad) * (1 - ex.surprised));
+    // a reserved character smiles with the mouth only: keep the eyes from closing into arcs
+    if (this.profile.expressiveness < 0.95) p.expr.happy = Math.min(p.expr.happy, 0.44);
     p.expr.angry = clamp01(ex.angry);
     p.expr.sad = clamp01(ex.sad);
     p.expr.surprised = clamp01(ex.surprised);
@@ -401,7 +403,7 @@ export class AvatarController {
         blink = q < 0.35 ? smooth(q / 0.35) : 1 - smooth((q - 0.35) / 0.65);
       }
     }
-    blink = Math.max(blink, g.blink);
+    blink = Math.max(blink, g.blink, ex.lid); // lowered lids (downcast eyes when sad)
     let bl = blink, br = blink;
     if (this.winkReq) {
       const w = this.winkReq; w.t += dt;
