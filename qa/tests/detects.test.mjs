@@ -134,3 +134,10 @@ test("readings that sound the same are the same, and a wrong one is counted", ()
   assert.equal(sounds("センセイ、ツヅク"), sounds("センセー ツズク"));
   assert.equal(distance(sounds("イチニチ"), sounds("ツイタチ")), 3);
 });
+
+test("a page is checked once more for each look asked for", () => {
+  const file = join(work, "one.html");
+  writeFileSync(file, '<script id="data" type="application/json">[{"persona":{"character_name":"甲"}},{"persona":{"character_name":"乙"}}]</script>');
+  const { pages } = resolveTarget(file, work, { views: ["2d"] });
+  assert.deepEqual(pages.map((p) => [p.name, p.index, p.view]), [["甲", 0, undefined], ["甲-2d", 0, "2d"], ["乙", 1, undefined], ["乙-2d", 1, "2d"]]);
+});

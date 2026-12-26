@@ -38,7 +38,7 @@ const say = (text) => console.error(text);
 
 /** Runs a check; when the tool itself breaks, that is recorded instead of passing for a clean result. */
 async function guard(result, name, fn) {
-  try { Object.assign(result, await fn()); } catch (error) { if (!error.notOffered) result.tool_failures.push(`${name}: ${error.message.split("\n")[0]}`); }
+  try { Object.assign(result, await fn()); } catch (error) { if (error.notOffered) say(`${name}: ${error.message}。飛ばします`); else result.tool_failures.push(`${name}: ${error.message.split("\n")[0]}`); }
 }
 
 async function each(jobs, limit) {
@@ -54,7 +54,7 @@ async function main() {
     const now = resolveTarget(opt.new, join(work, "new"), { views }); targets.push(now);
     const before = opt.old ? resolveTarget(opt.old, join(work, "old"), { views }) : null; if (before) targets.push(before);
     // A single file against a single file is compared whatever the two are called.
-    const pair = (page) => (before?.pages.length === 1 && now.pages.length === 1 ? before.pages[0] : before?.pages.find((p) => p.name === page.name)) ?? null;
+    const pair = (page) => before?.pages.find((p) => (now.single && before.single ? p.index === page.index && p.view === page.view : p.name === page.name)) ?? null;
     const wanted = now.pages.filter((p) => !opt.only || p.name === opt.only || views.some((v) => p.name === `${opt.only}-${v}`));
     if (!wanted.length) throw new Error("調べるキャラがありません");
 
