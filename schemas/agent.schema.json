@@ -11,10 +11,14 @@
       "properties": {
         "kind": {
           "const": "scripted"
+        },
+        "may_use_llm": {
+          "type": "boolean"
         }
       },
       "required": [
-        "kind"
+        "kind",
+        "may_use_llm"
       ],
       "additionalProperties": false
     },

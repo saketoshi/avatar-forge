@@ -416,6 +416,11 @@
                   "pattern": "^[NEOAC][1-6]$"
                 }
               },
+              "weight": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 3
+              },
               "lines": {
                 "type": "array",
                 "items": {
@@ -469,6 +474,284 @@
             ],
             "additionalProperties": false
           }
+        },
+        "replies": {
+          "type": "object",
+          "properties": {
+            "crisis": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "keep_character": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "cannot_act": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "recall": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "recall_none": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "unknown_fact": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "crisis",
+            "keep_character",
+            "cannot_act",
+            "recall",
+            "recall_none",
+            "unknown_fact"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -477,7 +760,8 @@
         "fallback",
         "undecided",
         "undecided_keywords",
-        "topics"
+        "topics",
+        "replies"
       ],
       "additionalProperties": false
     }

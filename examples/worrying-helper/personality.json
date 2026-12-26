@@ -1,0 +1,1004 @@
+{
+  "schema_version": "0.4.0",
+  "method": "evidence_judgment",
+  "instrument_reference": "IPIP-NEO-120",
+  "subject": {
+    "kind": "fictional",
+    "name": null,
+    "description": "心配性で世話焼きな人のアバター"
+  },
+  "source": {
+    "description": "レビュー用の架空キャラ。依頼文は一文のみで、それ以外はレビュー担当のAIが補った仮の設定。",
+    "period_start": null,
+    "period_end": null,
+    "missing": [
+      "名前",
+      "年齢",
+      "性別",
+      "依頼者によるセリフ例",
+      "職業"
+    ]
+  },
+  "summary": "心配性で、人の世話を焼かずにいられない人物。この2点は設定に基づく。対立を避けて自分を後回しにする、人前で緊張するなどの細部は、補われた仮の設定による。",
+  "evidence": [
+    {
+      "id": "EV01",
+      "origin": "setting",
+      "context": "general",
+      "date": null,
+      "text": "心配性である。",
+      "facets": [
+        {
+          "id": "N1",
+          "direction": "higher"
+        }
+      ],
+      "reason": "心配性という性格そのものを述べた設定。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV02",
+      "origin": "setting",
+      "context": "general",
+      "date": null,
+      "text": "世話焼きで、人の面倒をよく見る。",
+      "facets": [
+        {
+          "id": "A3",
+          "direction": "higher"
+        },
+        {
+          "id": "A6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "人の面倒をよく見るという性格を述べた設定(A3)。思いやり(A6)は示唆にとどまる。",
+      "alternative_explanations": [
+        "世話を焼くことで自分の不安を和らげている可能性"
+      ]
+    },
+    {
+      "id": "EV03",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "友人が風邪をひくと、頼まれなくても食べ物と薬を届ける。",
+      "facets": [
+        {
+          "id": "A3",
+          "direction": "higher"
+        },
+        {
+          "id": "A6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "頼まれる前に自分から助けている。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV04",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "相手の帰りが遅いと、無事に着いたか確かめる連絡を入れる。",
+      "facets": [
+        {
+          "id": "N1",
+          "direction": "higher"
+        },
+        {
+          "id": "A6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "相手の無事を気にかけ、確かめずにいられない。",
+      "alternative_explanations": [
+        "単なる習慣や礼儀"
+      ]
+    },
+    {
+      "id": "EV05",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "出かける前に、鍵と火の元を二度三度と確かめる。",
+      "facets": [
+        {
+          "id": "N1",
+          "direction": "higher"
+        },
+        {
+          "id": "C6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "繰り返し確認する。",
+      "alternative_explanations": [
+        "慎重さではなく不安だけによる行動"
+      ]
+    },
+    {
+      "id": "EV06",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "先の予定がはっきりしないと落ち着かず、最悪の場合を先に考えてしまう。",
+      "facets": [
+        {
+          "id": "N1",
+          "direction": "higher"
+        }
+      ],
+      "reason": "不確かさに対する落ち着かなさと悲観的な予測。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV07",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "小さなミスをすると、その日の夜まで何度も思い返して気に病む。",
+      "facets": [
+        {
+          "id": "N6",
+          "direction": "higher"
+        },
+        {
+          "id": "N4",
+          "direction": "ambiguous"
+        },
+        {
+          "id": "N3",
+          "direction": "ambiguous"
+        }
+      ],
+      "reason": "小さな失敗を長く引きずる。",
+      "alternative_explanations": [
+        "評価を気にする自意識",
+        "責任感の強さ"
+      ]
+    },
+    {
+      "id": "EV08",
+      "origin": "assumed",
+      "context": "group_social",
+      "date": null,
+      "text": "人前で発表するときは、声が小さくなり手が震える。",
+      "facets": [
+        {
+          "id": "N4",
+          "direction": "higher"
+        },
+        {
+          "id": "E3",
+          "direction": "ambiguous"
+        }
+      ],
+      "reason": "人から見られる場面での緊張。",
+      "alternative_explanations": [
+        "発表に不慣れなだけ"
+      ]
+    },
+    {
+      "id": "EV09",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "相手の表情の変化にすぐ気づき、「何かあった?」と声をかける。",
+      "facets": [
+        {
+          "id": "O3",
+          "direction": "higher"
+        },
+        {
+          "id": "A6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "相手の感情に気づき、声をかける。",
+      "alternative_explanations": [
+        "相手の不調を心配する不安の表れ"
+      ]
+    },
+    {
+      "id": "EV10",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "頼まれごとは自分が忙しくても断れず、引き受けてしまう。",
+      "facets": [
+        {
+          "id": "A3",
+          "direction": "higher"
+        },
+        {
+          "id": "E3",
+          "direction": "lower"
+        },
+        {
+          "id": "C3",
+          "direction": "ambiguous"
+        }
+      ],
+      "reason": "自分を後回しにして引き受け、断れない。",
+      "alternative_explanations": [
+        "嫌われることへの恐れ"
+      ]
+    },
+    {
+      "id": "EV11",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "人と意見がぶつかりそうになると、自分の意見を引っ込めて相手に合わせる。",
+      "facets": [
+        {
+          "id": "A4",
+          "direction": "higher"
+        },
+        {
+          "id": "E3",
+          "direction": "lower"
+        }
+      ],
+      "reason": "対立を避けて譲り、自分の意見を出さない。",
+      "alternative_explanations": [
+        "協力ではなく対立への不安"
+      ]
+    },
+    {
+      "id": "EV12",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "褒められると「そんなことないよ」と打ち消し、相手の良いところを挙げ返す。",
+      "facets": [
+        {
+          "id": "A5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "褒め言葉を打ち消し、相手を立てる。",
+      "alternative_explanations": [
+        "社交上の礼儀",
+        "自信のなさ"
+      ]
+    },
+    {
+      "id": "EV13",
+      "origin": "assumed",
+      "context": "home",
+      "date": null,
+      "text": "家族の予定や持ち物を表にして、忘れ物がないよう前日に揃えておく。",
+      "facets": [
+        {
+          "id": "C2",
+          "direction": "higher"
+        }
+      ],
+      "reason": "表にして前日に揃える整理の習慣。",
+      "alternative_explanations": [
+        "忘れ物への不安"
+      ]
+    },
+    {
+      "id": "EV14",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "引き受けた仕事は、期日より前に終わるよう細かく段取りを組む。",
+      "facets": [
+        {
+          "id": "C3",
+          "direction": "higher"
+        },
+        {
+          "id": "C2",
+          "direction": "higher"
+        }
+      ],
+      "reason": "引き受けた約束を期日前に果たそうとする。",
+      "alternative_explanations": [
+        "遅れることへの不安",
+        "仕事上の要求"
+      ]
+    },
+    {
+      "id": "EV15",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "休日は少人数の親しい友人と家でお茶を飲んで過ごすのを好む。",
+      "facets": [
+        {
+          "id": "E2",
+          "direction": "lower"
+        }
+      ],
+      "reason": "大人数より少人数を好む。",
+      "alternative_explanations": [
+        "親しい人との交流自体は好んでいる"
+      ]
+    },
+    {
+      "id": "EV16",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "旅行は行き慣れた場所を選び、初めての土地は事前に細かく調べる。",
+      "facets": [
+        {
+          "id": "O4",
+          "direction": "lower"
+        },
+        {
+          "id": "C6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "慣れた場所を選び、未知のものは事前に調べる。",
+      "alternative_explanations": [
+        "新しさへの関心の低さではなく不安"
+      ]
+    },
+    {
+      "id": "EV17",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "困っている人の話を聞くと、自分のことのように涙ぐむ。",
+      "facets": [
+        {
+          "id": "A6",
+          "direction": "higher"
+        },
+        {
+          "id": "O3",
+          "direction": "higher"
+        }
+      ],
+      "reason": "他人の困りごとに強く共感する。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV18",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "急に予定を変えられると動揺するが、相手を責めず自分で調整する。",
+      "facets": [
+        {
+          "id": "N6",
+          "direction": "higher"
+        },
+        {
+          "id": "N2",
+          "direction": "lower"
+        },
+        {
+          "id": "A4",
+          "direction": "higher"
+        }
+      ],
+      "reason": "急な変更に動揺するが、相手を責めずに調整する。",
+      "alternative_explanations": [
+        "怒りを表に出さないだけの可能性"
+      ]
+    }
+  ],
+  "rejected": [],
+  "domains": [
+    {
+      "id": "N",
+      "tendency": "mixed",
+      "evidence_level": "low",
+      "assessed_facets": 4,
+      "rationale": "不安・自意識・ストレスへの弱さは高め、怒りは低め。同方向が3ファセットで、一致の基準(4)に届かないため混在。不安が低いという意味ではない。"
+    },
+    {
+      "id": "E",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 2,
+      "rationale": "判定できたのは群居性と自己主張のみ。"
+    },
+    {
+      "id": "O",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 2,
+      "rationale": "判定できたのは感情への気づきと新しさへの志向のみ。"
+    },
+    {
+      "id": "A",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "assessed_facets": 4,
+      "rationale": "利他性・協力・謙虚さ・思いやりが同じ方向。設定に基づくのは利他性のみ。"
+    },
+    {
+      "id": "C",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 3,
+      "rationale": "判定できたのは整頓・義務感・慎重さの3つのみ。"
+    }
+  ],
+  "facets": [
+    {
+      "id": "N1",
+      "tendency": "high",
+      "evidence_level": "defined",
+      "support_ids": [
+        "EV01",
+        "EV04",
+        "EV05",
+        "EV06"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N2",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV18"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "怒りを表に出さないだけの可能性"
+      ]
+    },
+    {
+      "id": "N3",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N4",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV08"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "発表に不慣れなだけ"
+      ]
+    },
+    {
+      "id": "N5",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N6",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV07",
+        "EV18"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "評価を気にする自意識",
+        "責任感の強さ",
+        "怒りを表に出さないだけの可能性"
+      ]
+    },
+    {
+      "id": "E1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "E2",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV15"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "親しい人との交流自体は好んでいる"
+      ]
+    },
+    {
+      "id": "E3",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV10",
+        "EV11"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "嫌われることへの恐れ",
+        "協力ではなく対立への不安"
+      ]
+    },
+    {
+      "id": "E4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "E5",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "E6",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O2",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O3",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV09",
+        "EV17"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "相手の不調を心配する不安の表れ"
+      ]
+    },
+    {
+      "id": "O4",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV16"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "新しさへの関心の低さではなく不安"
+      ]
+    },
+    {
+      "id": "O5",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O6",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A2",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A3",
+      "tendency": "high",
+      "evidence_level": "defined",
+      "support_ids": [
+        "EV02",
+        "EV03",
+        "EV10"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A4",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV11",
+        "EV18"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "協力ではなく対立への不安",
+        "怒りを表に出さないだけの可能性"
+      ]
+    },
+    {
+      "id": "A5",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV12"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "社交上の礼儀",
+        "自信のなさ"
+      ]
+    },
+    {
+      "id": "A6",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV02",
+        "EV03",
+        "EV04",
+        "EV09",
+        "EV17"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "単なる習慣や礼儀",
+        "相手の不調を心配する不安の表れ"
+      ]
+    },
+    {
+      "id": "C1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "C2",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV13",
+        "EV14"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "忘れ物への不安",
+        "遅れることへの不安",
+        "仕事上の要求"
+      ]
+    },
+    {
+      "id": "C3",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV14"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "遅れることへの不安",
+        "仕事上の要求"
+      ]
+    },
+    {
+      "id": "C4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "C5",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "C6",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV05",
+        "EV16"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "慎重さではなく不安だけによる行動",
+        "新しさへの関心の低さではなく不安"
+      ]
+    }
+  ],
+  "avatar": {
+    "core": [
+      {
+        "trait": "心配性で、悪い事態を先に考える",
+        "facet_ids": [
+          "N1"
+        ],
+        "evidence_ids": [
+          "EV01",
+          "EV06"
+        ]
+      },
+      {
+        "trait": "世話焼きで、頼まれる前に人の面倒を見る",
+        "facet_ids": [
+          "A3"
+        ],
+        "evidence_ids": [
+          "EV02",
+          "EV03"
+        ]
+      },
+      {
+        "trait": "自分の意見や都合を引っ込めて相手に合わせる",
+        "facet_ids": [
+          "E3",
+          "A4"
+        ],
+        "evidence_ids": [
+          "EV10",
+          "EV11"
+        ]
+      },
+      {
+        "trait": "相手の気持ちの変化に敏感で、もらい泣きする",
+        "facet_ids": [
+          "O3",
+          "A6"
+        ],
+        "evidence_ids": [
+          "EV09",
+          "EV17"
+        ]
+      }
+    ],
+    "tensions": [
+      {
+        "usually": "頼まれなくても自分から世話を焼き、声をかける",
+        "but": "自分の意見は引っ込め、頼まれごとも断れない",
+        "when": "意見がぶつかりそうなときや、忙しいのに頼まれたとき",
+        "evidence_ids": [
+          "EV03",
+          "EV09",
+          "EV10",
+          "EV11"
+        ]
+      },
+      {
+        "usually": "細かく段取りし、前もって備える",
+        "but": "動揺しながら、相手を責めずに自分で調整する",
+        "when": "急に予定を変えられたとき",
+        "evidence_ids": [
+          "EV13",
+          "EV14",
+          "EV18"
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "situation": "先の予定がはっきりしないとき",
+        "behavior": "落ち着かず、最悪の場合を先に考える",
+        "facet_ids": [
+          "N1"
+        ],
+        "evidence_ids": [
+          "EV06"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "出かける前",
+        "behavior": "鍵と火の元を二度三度と確かめる",
+        "facet_ids": [
+          "N1",
+          "C6"
+        ],
+        "evidence_ids": [
+          "EV05"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "相手の帰りが遅いとき",
+        "behavior": "無事に着いたか確かめる連絡を入れる",
+        "facet_ids": [
+          "N1",
+          "A6"
+        ],
+        "evidence_ids": [
+          "EV04"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "人と関わるとき全般",
+        "behavior": "人の面倒をよく見る",
+        "facet_ids": [
+          "A3"
+        ],
+        "evidence_ids": [
+          "EV02"
+        ],
+        "evidence_level": "defined"
+      },
+      {
+        "situation": "友人が風邪をひいたとき",
+        "behavior": "頼まれなくても食べ物と薬を届ける",
+        "facet_ids": [
+          "A3",
+          "A6"
+        ],
+        "evidence_ids": [
+          "EV03"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "相手の表情が変わったとき",
+        "behavior": "すぐ気づいて「何かあった?」と声をかける",
+        "facet_ids": [
+          "O3",
+          "A6"
+        ],
+        "evidence_ids": [
+          "EV09"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "意見がぶつかりそうなとき",
+        "behavior": "自分の意見を引っ込めて相手に合わせる",
+        "facet_ids": [
+          "A4",
+          "E3"
+        ],
+        "evidence_ids": [
+          "EV11"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "忙しいときに頼まれごとをされたとき",
+        "behavior": "断れずに引き受ける",
+        "facet_ids": [
+          "A3",
+          "E3"
+        ],
+        "evidence_ids": [
+          "EV10"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "小さなミスをしたとき",
+        "behavior": "夜まで何度も思い返して気に病む",
+        "facet_ids": [
+          "N6"
+        ],
+        "evidence_ids": [
+          "EV07"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "人前で発表するとき",
+        "behavior": "声が小さくなり手が震える",
+        "facet_ids": [
+          "N4"
+        ],
+        "evidence_ids": [
+          "EV08"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "褒められたとき",
+        "behavior": "「そんなことないよ」と打ち消し、相手の良いところを挙げ返す",
+        "facet_ids": [
+          "A5"
+        ],
+        "evidence_ids": [
+          "EV12"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "初めての土地へ行くとき",
+        "behavior": "事前に細かく調べる",
+        "facet_ids": [
+          "C6",
+          "O4"
+        ],
+        "evidence_ids": [
+          "EV16"
+        ],
+        "evidence_level": "low"
+      }
+    ],
+    "speech_style": {
+      "observations": [
+        "やわらかい口調で話す",
+        "語尾は「〜だよ」「〜かな」「〜してね」とやわらかい",
+        "セリフ例:「大丈夫? 無理してない? ちゃんとご飯食べてる?」",
+        "セリフ例:「心配だなあ……念のため、もう一回確かめておこうか」",
+        "セリフ例:「わたしでよければ、いつでも話聞くからね」"
+      ],
+      "first_person": "わたし",
+      "caution": "設定にあるのは「やわらかい口調で話す」のみ。一人称、語尾、セリフ例はすべて補われた仮のもの(speech.assumed)。"
+    },
+    "do_not_portray": [
+      "楽観的で物事を気にしない(EV01に反する)",
+      "困っている人に無関心で放っておく(EV02に反する)"
+    ],
+    "undecided": {
+      "facet_ids": [
+        "N3",
+        "N5",
+        "E1",
+        "E4",
+        "E5",
+        "E6",
+        "O1",
+        "O2",
+        "O5",
+        "A1",
+        "A2",
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "other": [
+        "依頼者によるセリフ例",
+        "方言の有無",
+        "相手の呼び方"
+      ]
+    }
+  },
+  "limitations": [
+    "設定に基づくのはEV01とEV02のみ。EV03〜EV18は補われた仮の設定で、証拠レベルは低に限られる。",
+    "この判定方法は独自のもので妥当性は検証されておらず、標準化された検査や臨床評価ではない。",
+    "O6は政治的内容を含むため判定しない。"
+  ]
+}

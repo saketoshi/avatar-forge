@@ -1,10 +1,11 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://huggingface.co https://*.huggingface.co https://*.hf.co">
+{{CSP}}
 <title>{{TITLE}}</title>
+<meta name="claude:search" content="{{ABOUT}}">
 <style>{{CSS}}</style>
 </head>
 <body>
@@ -17,19 +18,21 @@
   </section>
   <section class="talk" aria-label="会話">
     <header>
+      <div class="cast" id="cast" role="group" aria-label="話す相手" hidden></div>
       <button id="voice" type="button" hidden></button>
-      <button id="open-sheet" type="button">設定を見る</button>
+      <button id="open-sheet" type="button">設定</button>
       <button id="reset" type="button">最初から</button>
     </header>
     <p class="notice" id="notice" role="status" hidden></p>
-    <div class="log" id="log" role="log" aria-live="polite" tabindex="0"></div>
+    <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="会話の記録"></div>
     <div class="chips" id="chips"></div>
     <form id="form"><label class="sr" for="input">話しかける</label>
-      <input id="input" autocomplete="off" placeholder="話しかける" enterkeyhint="send"><button type="submit">送る</button></form>
+      <input id="input" autocomplete="off" placeholder="話しかける" enterkeyhint="send" maxlength="500"><button type="submit">送る</button></form>
   </section>
 </main>
 <dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-body" id="sheet-body"></div></dialog>
 <script id="data" type="application/json">{{DATA}}</script>
+<script id="voice-models" type="application/json">{{MODELS}}</script>
 <script id="voice-worker" type="text/plain">{{WORKER}}</script>
 <script>{{APP}}</script>
 </body>

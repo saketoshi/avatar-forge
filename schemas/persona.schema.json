@@ -161,6 +161,104 @@
       ],
       "additionalProperties": false
     },
+    "core": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "trait": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shows_as": {
+            "type": "string"
+          },
+          "facet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[NEOAC][1-6]$"
+            }
+          },
+          "provenance": {
+            "enum": [
+              "observed",
+              "self_reported",
+              "inferred",
+              "creative",
+              "unknown"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "user_setting",
+              "source_work",
+              "ai_assumed",
+              "self_reported",
+              "observed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "trait",
+          "facet_ids",
+          "provenance",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "usually": {
+            "type": "string",
+            "minLength": 1
+          },
+          "but": {
+            "type": "string",
+            "minLength": 1
+          },
+          "when": {
+            "type": "string",
+            "minLength": 1
+          },
+          "leaks": {
+            "type": "string"
+          },
+          "provenance": {
+            "enum": [
+              "observed",
+              "self_reported",
+              "inferred",
+              "creative",
+              "unknown"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "user_setting",
+              "source_work",
+              "ai_assumed",
+              "self_reported",
+              "observed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "usually",
+          "but",
+          "when",
+          "provenance",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
     "behaviors": {
       "type": "array",
       "items": {
@@ -343,6 +441,8 @@
     "fictional_or_derived",
     "summary",
     "personality",
+    "core",
+    "tensions",
     "behaviors",
     "expression",
     "not_assessed",

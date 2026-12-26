@@ -1,96 +1,135 @@
-import { createAgent } from "../src/agent.mjs";
 import { BASIS, TENDENCY } from "../src/facets.mjs";
+import { createConversation } from "../src/conversation.mjs";
+import { claudeModel, hostedModel, localModel } from "../src/models.mjs";
 import { createAvatarView } from "./view-svg.mjs";
 import { createVoice } from "./voice.mjs";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
-const pkg = JSON.parse($("data").textContent);
-const { persona, appearance, dialogue, voice: voiceSpec } = pkg;
-const name = persona.character_name ?? "名前未定";
-const SPARE = { greeting: 1, crisis: 1, ai: 1 };
+const cast = JSON.parse($("data").textContent);
+const nameOf = (pkg) => pkg.persona.character_name ?? "名前未定";
+const canSpeak = Boolean($("voice-worker").textContent);
 
-const { scene } = appearance.style;
-document.body.dataset.scene = scene.kind;
-document.body.style.setProperty("--scene", scene.color);
-document.body.style.setProperty("--accent", scene.accent);
-$("plate").textContent = name;
-
-const agent = createAgent(pkg);
-let view;
-const voice = voiceSpec.provider === "chibi-tts" && $("voice-worker").textContent ? createVoice(voiceSpec) : null;
-let voiceOn = false;
-let turn = 0;
+let pkg, talk, view, voice, model = null;
+let voiceOn = false, showTraits = false, turn = 0, abort = null;
 
 function notice(text) { $("notice").textContent = text; $("notice").hidden = !text; }
 
 function bubble(who, text, traits = []) {
   const item = el("div", { className: `line ${who}` }, el("p", { textContent: text }));
-  if (traits.length) {
-    item.append(el("small", { textContent: traits.map((t) => `${t.label}: ${TENDENCY[t.tendency]}${t.basis === "ai_assumed" ? "(仮)" : ""}`).join(" / ") }));
-  }
+  if (traits.length) item.append(el("small", { textContent: traits.map((t) => `${t.label}: ${TENDENCY[t.tendency]}${t.basis === "ai_assumed" ? "(仮)" : ""}`).join(" / ") }));
   $("log").append(item);
   $("log").scrollTop = $("log").scrollHeight;
+  return item;
 }
 
+function hush() { view?.stopSpeaking(); voice?.stop(); }
+
 async function act(reply, mine) {
-  view.stopSpeaking();
-  voice?.stop();
   let sound = null;
   if (voiceOn) {
-    view.setState("thinking");
-    try { sound = await voice.speak(reply.utterance, reply); } catch { voiceOn = false; labelVoice(); notice("声を作れなかったので、文字だけで続けます。"); }
+    try { sound = await voice.speak(reply.utterance, reply); } catch (error) {
+      console.warn("voice:", error);
+      voiceOn = false; labelVoice(); notice("声を作れなかったので、文字だけで続けます。");
+    }
     if (mine !== turn) return;
   }
   bubble("them", reply.utterance, reply.traits);
   view.setState("speaking");
   view.setExpression(reply.expression, reply.intensity);
-  view.playGesture(reply.gesture);
-  const durationMs = sound?.durationMs ?? Math.min(6000, 400 + reply.utterance.length * 95);
+  if (reply.gesture !== "none") view.playGesture(reply.gesture);
+  const durationMs = sound?.durationMs ?? Math.min(9000, 400 + reply.utterance.length * 95);
   view.speak({ text: reply.utterance, analyser: sound?.analyser, durationMs });
   setTimeout(() => {
     if (mine !== turn) return;
     view.stopSpeaking(); view.setState("idle");
-    setTimeout(() => { if (mine === turn) view.setExpression("relaxed", 0.5); }, 2500);
+    // The face lingers after the last word, then settles to this character's resting face.
+    setTimeout(() => { if (mine === turn) view.setExpression(restingFace(), 0.5); }, 2500);
   }, durationMs);
 }
 
-function say(text) {
+const restingFace = () => {
+  const cheer = pkg.persona.personality.facets.find((f) => f.id === "E6").tendency;
+  return cheer.endsWith("low") ? "neutral" : "relaxed";
+};
+
+async function say(text) {
   if (!text.trim()) return;
-  bubble("you", text);
+  abort?.abort();
+  abort = new AbortController();
   const mine = ++turn;
+  hush();
+  bubble("you", text);
   view.setState("thinking");
-  let reply;
-  try { reply = agent.respond(text); } catch (error) { notice(`${error.message}。「最初から」で続けられます。`); return; }
-  setTimeout(() => mine === turn && act(reply, mine), 350);
+  const waiting = el("div", { className: "line them wait" }, el("p", { textContent: "……" }));
+  const timer = setTimeout(() => { $("log").append(waiting); $("log").scrollTop = $("log").scrollHeight; }, 500);
+  try {
+    const [reply] = await Promise.all([talk.respond(text, { signal: abort.signal }), new Promise((r) => setTimeout(r, 300))]);
+    if (mine !== turn) return;
+    if (reply.problem) notice(`${reply.problem}。用意したセリフで続けます。`); else if (talk.modelName) notice("");
+    waiting.remove();
+    await act(reply, mine);
+  } catch (error) {
+    if (mine === turn) { view.setState("idle"); notice(`${error.message}。「最初から」で続けられます。`); }
+  } finally { clearTimeout(timer); waiting.remove(); }
 }
 
 function chips() {
-  const topics = dialogue.topics.filter((t) => !SPARE[t.id]);
+  const spare = new Set(["ai", "bye", "hello", "thanks"]);
+  const topics = pkg.dialogue.topics.filter((t) => !spare.has(t.id));
   const start = Math.floor(Math.random() * topics.length);
-  $("chips").replaceChildren(...Array.from({ length: Math.min(4, topics.length) }, (_, i) => topics[(start + i * 7) % topics.length])
-    .filter((t, i, all) => all.indexOf(t) === i)
-    .map((t) => el("button", { type: "button", textContent: t.keywords[0], onclick: () => { say(t.keywords[0]); chips(); } })));
+  const picked = [...new Set(Array.from({ length: 4 }, (_, i) => topics[(start + i * 7) % topics.length]))].filter(Boolean);
+  $("chips").replaceChildren(...picked.map((t) => el("button", { type: "button", textContent: t.keywords[0], onclick: () => { say(t.keywords[0]); chips(); } })));
 }
 
-function labelVoice() { $("voice").textContent = voiceOn ? "声を止める" : "声を出す"; $("voice").setAttribute("aria-pressed", voiceOn); }
-if (voice) {
-  $("voice").hidden = false;
+function labelVoice() {
+  const available = canSpeak && pkg.voice.provider === "chibi-tts";
+  $("voice").hidden = !available;
+  $("voice").textContent = voiceOn ? "声を止める" : "声を出す";
+  $("voice").setAttribute("aria-pressed", voiceOn);
+}
+
+$("voice").onclick = async () => {
+  if (voiceOn) { voiceOn = false; voice.stop(); return labelVoice(); }
+  $("voice").disabled = true;
+  const show = (p) => notice(`声を準備しています${p === undefined ? "" : ` ${Math.round(p * 100)}%`}。声はこの端末の中で作ります。`);
+  show();
+  try { await voice.prepare(show); voiceOn = true; notice(""); } catch (error) {
+    console.warn("voice:", error);
+    notice("声のデータを読み込めませんでした。文字だけで続けられます。");
+  }
+  $("voice").disabled = false;
   labelVoice();
-  $("voice").onclick = async () => {
-    if (voiceOn) { voiceOn = false; voice.stop(); return labelVoice(); }
-    $("voice").disabled = true;
-    notice("声のデータを読み込んでいます(初回は約10MB)。会話の内容は送信しません。");
-    try { await voice.prepare(); voiceOn = true; notice(""); } catch (error) {
-      console.warn("voice:", error);
-      notice("声のデータを読み込めませんでした。文字だけで続けられます。");
-    }
-    $("voice").disabled = false;
-    labelVoice();
-  };
+};
+
+function modelSettings() {
+  const box = el("div", { className: "models" });
+  const status = el("p", { className: "hint" });
+  const describe = () => { status.textContent = model ? `いまは${model.name}が返事を考えています。` : "いまは用意したセリフから選んで返しています。鍵も通信も要りません。"; };
+  const use = (next) => { model = next; talk.setModel(model); describe(); };
+  const attempt = (make) => { try { use(make()); $("sheet").close(); notice(`${model.name}につなぎました。`); } catch (error) { status.textContent = error.message; } };
+  const key = el("input", { type: "password", id: "claude-key", autocomplete: "off", placeholder: "sk-ant-..." });
+  const url = el("input", { id: "local-url", value: "http://localhost:11434", inputMode: "url" });
+  const local = el("input", { id: "local-model", placeholder: "空欄なら最初のモデル" });
+  const label = (text, input) => el("label", { htmlFor: input.id }, text, input);
+  if (!pkg.hosted) {
+    box.append(
+      el("details", {}, el("summary", { textContent: "Claudeにつなぐ" }),
+        el("p", { className: "hint", textContent: "Claude APIのキーを使います。料金はキーの持ち主にかかり、会話はClaudeへ送られます。キーは保存せず、ページを閉じると消えます。" }),
+        label("APIキー", key), el("button", { type: "button", textContent: "つなぐ", onclick: () => { if (key.value.trim()) attempt(() => claudeModel({ apiKey: key.value.trim() })); key.value = ""; } })),
+      el("details", {}, el("summary", { textContent: "このパソコンのAIにつなぐ" }),
+        el("p", { className: "hint", textContent: "OllamaやLM Studioなど、OpenAI互換のサーバーに対応しています。会話はこのパソコンの外に出ません。" }),
+        label("URL", url), label("モデル名", local), el("button", { type: "button", textContent: "つなぐ", onclick: () => attempt(() => localModel({ url: url.value.trim(), model: local.value.trim() })) })));
+  }
+  box.prepend(status);
+  if (hosted) box.append(el("button", { type: "button", textContent: "Claudeと話す", onclick: () => { use(hosted); $("sheet").close(); } }));
+  box.append(el("button", { type: "button", textContent: "用意したセリフに戻す", onclick: () => use(null) }));
+  describe();
+  return box;
 }
 
 function sheet() {
+  const { persona } = pkg;
   const rows = persona.personality.facets.map((f) => el("tr", { className: f.basis },
     el("th", { scope: "row", textContent: f.label }), el("td", { textContent: TENDENCY[f.tendency] }), el("td", { textContent: BASIS[f.basis] })));
   const pending = persona.consent.pending_items;
@@ -98,17 +137,62 @@ function sheet() {
   copy.onclick = async () => {
     try { await navigator.clipboard.writeText(pkg.systemPrompt); copy.textContent = "コピーしました"; } catch { copy.replaceWith(el("textarea", { value: pkg.systemPrompt, readOnly: true, rows: 8 })); }
   };
-  const close = el("button", { type: "button", textContent: "閉じる" });
-  close.onclick = () => $("sheet").close();
+  const traits = el("input", { type: "checkbox", id: "show-traits", checked: showTraits });
+  traits.onchange = () => { showTraits = traits.checked; document.body.dataset.traits = showTraits; };
   $("sheet-body").replaceChildren(
-    el("h2", { id: "sheet-title", tabIndex: -1, autofocus: true, textContent: `${name}の設定` }), el("p", { textContent: persona.summary }),
+    el("div", { className: "sheet-head" }, el("h2", { id: "sheet-title", tabIndex: -1, autofocus: true, textContent: `${nameOf(pkg)}の設定` }), el("button", { type: "button", textContent: "閉じる", onclick: () => $("sheet").close() })),
+    el("h3", { textContent: "返事のしかた" }), modelSettings(),
     ...(pending.length ? [el("h3", { textContent: "まだ確認していただいていない項目" }), el("ul", {}, ...pending.map((p) => el("li", { textContent: p })))] : []),
-    el("h3", { textContent: "性格" }), el("table", {}, el("tbody", {}, ...rows)), el("div", { className: "actions" }, copy, close));
+    el("h3", { textContent: "性格" }), el("p", { textContent: persona.summary }),
+    el("label", { className: "check", htmlFor: "show-traits" }, traits, "用意したセリフの下に、元になった性格を表示する"),
+    el("table", {}, el("tbody", {}, ...rows)), el("div", { className: "actions" }, copy));
   $("sheet").showModal();
+  $("sheet").scrollTop = 0;
 }
 
+async function start() {
+  abort?.abort();
+  const mine = ++turn;
+  hush();
+  $("log").replaceChildren();
+  chips();
+  await act(talk.start(), mine);
+}
+
+async function meet(index) {
+  abort?.abort();
+  hush();
+  ++turn;
+  pkg = cast[index];
+  const { scene } = pkg.appearance.style;
+  document.body.dataset.scene = scene.kind;
+  document.body.style.setProperty("--scene", scene.color);
+  document.body.style.setProperty("--accent", scene.accent);
+  $("plate").textContent = document.title = nameOf(pkg);
+  for (const [i, b] of [...$("cast").children].entries()) b.setAttribute("aria-pressed", i === index);
+  talk = createConversation(pkg, pkg.systemPrompt);
+  talk.setModel(model);
+  view?.dispose();
+  view = await createAvatarView($("figure"), { appearance: pkg.appearance, name: nameOf(pkg) });
+  view.setExpression(restingFace(), 0.5);
+  if (canSpeak) voice = voice ? voice.as(pkg.voice) : createVoice(pkg.voice);
+  labelVoice();
+  await start();
+}
+
+let hosted = null;
+hostedModel().then((m) => {
+  if (!m) return;
+  hosted = model = m;
+  talk?.setModel(m);
+}).catch(() => {});
+
 $("open-sheet").onclick = sheet;
+$("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").close(); };
 $("form").onsubmit = (e) => { e.preventDefault(); say($("input").value); $("input").value = ""; };
-function start() { agent.reset(); $("log").replaceChildren(); notice(""); chips(); act(agent.greet(), ++turn); }
-$("reset").onclick = start;
-createAvatarView($("figure"), { appearance, name }).then((v) => { view = v; start(); });
+$("reset").onclick = () => { notice(""); start(); };
+if (cast.length > 1) {
+  $("cast").hidden = false;
+  $("cast").append(...cast.map((p, i) => el("button", { type: "button", textContent: nameOf(p), onclick: () => meet(i) })));
+}
+meet(0);

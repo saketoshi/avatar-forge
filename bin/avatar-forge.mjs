@@ -3,24 +3,28 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { createAgent } from "../src/agent.mjs";
 import { readPackage, writeZip } from "../src/archive.mjs";
 import { buildPackage } from "../src/build.mjs";
+import { createConversation } from "../src/conversation.mjs";
 import { leakedEvidence, validatePackage } from "../src/validate.mjs";
 
 const USAGE = `使い方:
   avatar-forge build <性格.json> <design.json> --out <フォルダ> [--approved]
   avatar-forge validate <フォルダまたはzip> [--public]
-  avatar-forge chat <フォルダまたはzip> [--say <文>]
-  avatar-forge demo <フォルダまたはzip> --out <ファイル.html>
+  avatar-forge chat <フォルダまたはzip> [--say <文>] [--claude | --local <URL> [--model <名前>]]
+  avatar-forge demo <フォルダまたはzip>... --out <ファイル.html> [--with-voice] [--hosted]
   avatar-forge export <フォルダまたはzip> --out <ファイル.zip> [--public]
 
   --approved  AIが補った名前・外見・性格などを、利用者が確認して了承したときだけ付ける
+  --with-voice 声のデータ(約10MB)をHTMLに入れ、通信なしで話せるようにする
+  --hosted    claude.aiで公開するページ用に作る
+  --claude    Claudeが返事を考える(ANTHROPIC_API_KEYなどの認証情報を使う)
+  --local     手元のOpenAI互換サーバー(Ollamaなど)が返事を考える
   --public    ほかの人に渡す前提で検査する`;
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { out: { type: "string" }, say: { type: "string", multiple: true }, approved: { type: "boolean" }, public: { type: "boolean" }, help: { type: "boolean", short: "h" } },
+  options: { out: { type: "string" }, say: { type: "string", multiple: true }, approved: { type: "boolean" }, public: { type: "boolean" }, "with-voice": { type: "boolean" }, hosted: { type: "boolean" }, claude: { type: "boolean" }, local: { type: "string" }, model: { type: "string" }, help: { type: "boolean", short: "h" } },
 });
 const [command, ...args] = positionals;
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -33,7 +37,7 @@ function load(path) {
   for (const w of warnings) console.error(`注意: ${w}`);
   if (errors.length) throw new Error(`検査で問題が見つかりました\n- ${errors.join("\n- ")}`);
   const doc = (name) => JSON.parse(new TextDecoder().decode(files.get(`${name}.json`)));
-  return { files, docs: Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)])) };
+  return { files, prompt: new TextDecoder().decode(files.get("generated/system-prompt.md")), docs: Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)])) };
 }
 
 const commands = {
@@ -61,20 +65,31 @@ const commands = {
   },
   validate() { load(args[0]); console.log("問題はありません"); },
   async chat() {
-    const { docs } = load(args[0]);
-    const agent = createAgent(docs);
+    const { docs, prompt } = load(args[0]);
+    const talk = createConversation(docs, prompt);
+    if (opt.claude || opt.local) {
+      const { claudeModel, localModel } = await import("../src/models.mjs");
+      talk.setModel(opt.claude ? claudeModel({ model: opt.model }) : localModel({ url: opt.local, model: opt.model }));
+    }
     const name = docs.persona.character_name ?? "名前未定";
-    const show = (r) => console.log(`${name}: ${r.utterance}  [${r.expression}/${r.gesture}]`);
-    show(agent.greet());
-    if (opt.say) { for (const s of opt.say) { console.log(`あなた: ${s}`); show(agent.respond(s)); } return; }
+    const show = (r) => {
+      if (r.problem) console.error(`注意: ${r.problem}。用意したセリフで続けます`);
+      console.log(`${name}: ${r.utterance}  [${r.expression}/${r.gesture}]`);
+    };
+    const first = talk.start();
+    if (opt.say) { for (const s of opt.say) { console.log(`あなた: ${s}`); show(await talk.respond(s)); } return; }
+    show(first);
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     rl.setPrompt("あなた: "); rl.prompt();
-    for await (const text of rl) { if (text.trim()) show(agent.respond(text)); rl.prompt(); }
+    for await (const text of rl) { if (text.trim()) show(await talk.respond(text)); rl.prompt(); }
   },
   async demo() {
     const { demoPage } = await import("../src/demo.mjs");
-    const { docs, files } = load(args[0]);
-    write(need(opt.out, "--out"), await demoPage(docs, new TextDecoder().decode(files.get("generated/system-prompt.md"))));
+    need(args[0], "パッケージ");
+    const cast = args.map(load).map(({ docs, prompt }) => ({ docs, systemPrompt: prompt }));
+    const { html, files } = await demoPage(cast, { withVoice: opt["with-voice"], hosted: opt.hosted });
+    write(need(opt.out, "--out"), html);
+    for (const [name, bytes] of files) write(join(dirname(opt.out), name), bytes);
     console.log(`作成しました: ${opt.out}`);
   },
   export() {
