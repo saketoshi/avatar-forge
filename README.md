@@ -1,6 +1,6 @@
 # Avatar Forge
 
-[personality-insight](https://github.com/saketoshi/personality-insight)の性格データから、話して動くアバターを作ります。見本は、関西弁の店員、寡黙な研究者、心配性の世話焼き、ぶっきらぼうな自転車屋の4人です。
+[personality-insight](https://github.com/saketoshi/personality-insight)の性格データから、話して動くアバターを作ります。見本は、明るい店員、寡黙な研究者、心配性の世話焼き、ぶっきらぼうな自転車屋の4人です。
 
 ## 動かす
 

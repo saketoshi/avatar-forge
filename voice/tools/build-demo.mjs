@@ -9,7 +9,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 /** The lines of a dialogue that are always the same, {text, expression, intensity}. */
 const spoken = (value) => (typeof value?.text === "string" && value.expression ? (value.text.includes("{") ? [] : [{ text: value.text, expression: value.expression, intensity: value.intensity }])
   : value && typeof value === "object" ? Object.values(value).flatMap(spoken) : []);
-const cast = [["kansai-clerk", "ひなた"], ["quiet-researcher", "真木"], ["worrying-helper", "小春"]].map(([folder, name]) => {
+const cast = [["bright-clerk", "ひなた"], ["quiet-researcher", "真木"], ["worrying-helper", "小春"]].map(([folder, name]) => {
   const design = JSON.parse(read(`examples/${folder}/design.json`));
   const voice = buildVoice(JSON.parse(read(`examples/${folder}/personality.json`)), design.voice);
   const all = spoken(design.dialogue);

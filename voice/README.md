@@ -26,7 +26,7 @@ always makes it.
 `speak` stops what is being said; `{queue: true}` waits for it instead. `voice.as(other)` changes the character.
 
 ```
-node voice/tools/say.mjs dist/kansai-clerk/voice.json out.wav "まいど!" happy 0.8
+node voice/tools/say.mjs dist/bright-clerk/voice.json out.wav "まいど!" happy 0.8
 node voice/tools/build-demo.mjs voice-demo.html             # one page to listen, opens from disk
 ```
 

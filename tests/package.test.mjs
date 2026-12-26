@@ -12,7 +12,7 @@ import { renderPortrait } from "../src/portrait.mjs";
 import { checkUpstream } from "../src/upstream.mjs";
 import { leakedEvidence, validatePackage } from "../src/validate.mjs";
 
-const read = (p) => JSON.parse(readFileSync(new URL(`../examples/kansai-clerk/${p}.json`, import.meta.url), "utf8"));
+const read = (p) => JSON.parse(readFileSync(new URL(`../examples/bright-clerk/${p}.json`, import.meta.url), "utf8"));
 const profile = () => read("personality");
 const design = () => read("design");
 const fixed = { avatarId: "00000000-0000-4000-8000-000000000001", createdAt: "2026-12-26T00:00:00.000Z" };
@@ -137,7 +137,7 @@ test("the command line builds, keeps identity on rebuild, and makes a self-conta
   const dir = mkdtempSync(join(tmpdir(), "af-"));
   const out = join(dir, "a");
   const cli = (...args) => execFileSync(process.execPath, ["bin/avatar-forge.mjs", ...args], { cwd: new URL("..", import.meta.url), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  const input = ["examples/kansai-clerk/personality.json", "examples/kansai-clerk/design.json"];
+  const input = ["examples/bright-clerk/personality.json", "examples/bright-clerk/design.json"];
   cli("build", ...input, "--out", out);
   const first = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
   cli("build", ...input, "--out", out);
@@ -153,7 +153,7 @@ test("the command line builds, keeps identity on rebuild, and makes a self-conta
 });
 
 test("the script does not cheer when something may be wrong, whatever the words", () => {
-  for (const name of ["kansai-clerk", "quiet-researcher", "worrying-helper", "bike-shop"]) {
+  for (const name of ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"]) {
     const of = (p) => JSON.parse(readFileSync(new URL(`../examples/${name}/${p}.json`, import.meta.url), "utf8"));
     const agent = createAgent(docsOf(buildPackage(of("personality"), of("design"), fixed).files));
     for (const [remark, topic] of [
@@ -174,7 +174,7 @@ test("the script does not cheer when something may be wrong, whatever the words"
 test("rebuilding removes nothing outside the package, whatever its old manifest says", () => {
   const dir = mkdtempSync(join(tmpdir(), "forge-"));
   const out = join(dir, "avatar"), kept = join(dir, "important.txt");
-  const build = () => execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/kansai-clerk/personality.json", "examples/kansai-clerk/design.json", "--out", out], { cwd: new URL("..", import.meta.url), stdio: "ignore" });
+  const build = () => execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/bright-clerk/personality.json", "examples/bright-clerk/design.json", "--out", out], { cwd: new URL("..", import.meta.url), stdio: "ignore" });
   build();
   writeFileSync(kept, "keep");
   const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));

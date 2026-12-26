@@ -6,7 +6,7 @@ import { buildPackage } from "../src/build.mjs";
 import { createConversation, parseReply } from "../src/conversation.mjs";
 import { localModel } from "../src/models.mjs";
 
-const CAST = ["kansai-clerk", "quiet-researcher", "worrying-helper", "bike-shop"];
+const CAST = ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop"];
 function talkWith(name) {
   const read = (f) => JSON.parse(readFileSync(new URL(`../examples/${name}/${f}.json`, import.meta.url), "utf8"));
   const { files } = buildPackage(read("personality"), read("design"));
@@ -63,21 +63,21 @@ test("errands are refused, memory questions find what they ask about, and an AI 
 });
 
 test("a follow-up continues the last line, and a question about something else does not", async () => {
-  const talk = talkWith("kansai-clerk");
+  const talk = talkWith("bright-clerk");
   await talk.respond("旅行は好き?");
   assert.equal((await talk.respond("なんで?")).topic, "travel");
   assert.notEqual((await talk.respond("なんで空は青いの?")).topic, "travel");
 });
 
 test("ordinary words do not trip the refusals", async () => {
-  const talk = talkWith("kansai-clerk");
+  const talk = talkWith("bright-clerk");
   for (const text of ["メールが来た", "約束、覚えててね", "写真を送ってもらった", "電話が苦手", "予約した店がよかった"]) {
     assert.ok(!["cannot_act", "recall", "recall_none", "keep_character"].includes((await talk.respond(text)).topic), text);
   }
 });
 
 test("a model gets the character and the history, and its reply is reduced to words, a face and a gesture", async () => {
-  const talk = talkWith("kansai-clerk");
+  const talk = talkWith("bright-clerk");
   const seen = [];
   talk.setModel({ name: "fake", async reply(request) { seen.push(request); return JSON.stringify({ utterance: "せやな", expression: "evil", strength: "strong", gesture: "bow", action_proposal: "rm -rf" }); } });
   await talk.respond("こんにちは");
@@ -120,7 +120,7 @@ test("a local model is reached through its OpenAI-compatible API, and only on th
     });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const talk = talkWith("kansai-clerk");
+  const talk = talkWith("bright-clerk");
   talk.setModel(localModel({ url: `http://127.0.0.1:${server.address().port}/` }));
   assert.equal((await talk.respond("こんにちは")).utterance, "ほな");
   assert.equal(bodies[0].model, "tiny");
@@ -130,7 +130,7 @@ test("a local model is reached through its OpenAI-compatible API, and only on th
 });
 
 test("a reply that arrives after a restart does not come back into the conversation", async () => {
-  const talk = talkWith("kansai-clerk");
+  const talk = talkWith("bright-clerk");
   const asked = [];
   let answer;
   talk.setModel({ name: "slow", reply: ({ messages }) => { asked.push(messages); return new Promise((done) => { answer = () => done("はい"); }); } });

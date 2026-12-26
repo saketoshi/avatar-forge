@@ -9,9 +9,9 @@ description: Use when someone wants a talking avatar or character made from a pe
 
 ## 手順
 
-1. **性格データを用意する。** personality-insight の出力JSON(0.3.x か 0.4.x)があればそれを使う。「明るい関西弁の店員」のような指定だけなら、その文と、あなたが補った設定を personality-insight の入力形式に書き、skillに判断させる。補った設定の origin は `assumed` にする。
+1. **性格データを用意する。** personality-insight の出力JSON(0.3.x か 0.4.x)があればそれを使う。「明るい店員」のような指定だけなら、その文と、あなたが補った設定を personality-insight の入力形式に書き、skillに判断させる。補った設定の origin は `assumed` にする。
 2. **対象を確かめる。** 本人か架空の人物だけを扱う。実在の第三者や、既存作品のキャラクターの名前・外見・セリフは使わない。
-3. **`design.json` を書く。** 形は [design.schema.json](../../schemas/design.schema.json)、手本は [kansai-clerk](../../examples/kansai-clerk/design.json)。声の種類は [voice/voices.mjs](../../voice/voices.mjs) にある。会話の書き方は [references/dialogue.md](references/dialogue.md) を先に読む。AIに渡る指示文には、利用者の依頼文と話し方だけが入り、性格の一覧は入らない。声の調子、崩し方、話の広げ方を `speech.notes` に2〜3行で書き、弱いAIでも人柄が出るようにする。利用者が決めた項目の origin は `user`、あなたの案は `ai_proposal`。
+3. **`design.json` を書く。** 形は [design.schema.json](../../schemas/design.schema.json)、手本は [bright-clerk](../../examples/bright-clerk/design.json)。声の種類は [voice/voices.mjs](../../voice/voices.mjs) にある。会話の書き方は [references/dialogue.md](references/dialogue.md) を先に読む。AIに渡る指示文には、利用者の依頼文と話し方だけが入り、性格の一覧は入らない。声の調子、崩し方、話の広げ方を `speech.notes` に2〜3行で書き、弱いAIでも人柄が出るようにする。利用者が決めた項目の origin は `user`、あなたの案は `ai_proposal`。
 4. **組み立てて検査する。** リポジトリの最上位で実行する。
 
    ```sh
