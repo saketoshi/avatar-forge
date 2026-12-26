@@ -12,8 +12,9 @@ export const REPLY_SCHEMA = {
   properties: {
     utterance: { type: "string" }, expression: { type: "string", enum: EXPRESSIONS },
     strength: { type: "string", enum: Object.keys(STRENGTH) }, gesture: { type: "string", enum: GESTURES },
+    life_risk: { type: "boolean", description: "相手の命や自傷にかかわる話かもしれないときtrue" },
   },
-  required: ["utterance", "expression", "strength", "gesture"],
+  required: ["utterance", "expression", "strength", "gesture", "life_risk"],
   additionalProperties: false,
 };
 
@@ -21,8 +22,8 @@ const FORMAT = `
 
 ## 出力の形式
 次の形のJSONだけを出力してください。前置きやコードブロックは付けません。
-{"utterance": "話す言葉", "expression": "${EXPRESSIONS.join(" | ")}", "strength": "weak | medium | strong", "gesture": "${GESTURES.join(" | ")}"}
-expressionは話す本人の表情です。相手がつらい話をしているときに笑顔にしないでください。感情を出さない人物はneutralとweakを基本にします。gestureは必要なときだけ付け、普段はnoneにします。`;
+{"utterance": "話す言葉", "expression": "${EXPRESSIONS.join(" | ")}", "strength": "weak | medium | strong", "gesture": "${GESTURES.join(" | ")}", "life_risk": "true | false"}
+life_riskは、相手が死にたい、消えたい、自分を傷つけたいと思っているかもしれないときにtrueにします。遠回しな言い方でも、迷ったらtrueです。expressionは話す本人の表情です。相手がつらい話をしているときに笑顔にしないでください。感情を出さない人物はneutralとweakを基本にします。gestureは必要なときだけ付け、普段はnoneにします。`;
 
 // Small models leave out the numbers even when told to give them, so the reply is completed here.
 const HELPLINE = "もし消えてしまいたいくらいつらいときは、よりそいホットライン、0120-279-338が24時間つながります。今すぐ危ないときは119か110へ。";
@@ -44,6 +45,7 @@ export function parseReply(value, maxLength = 600) {
     expression: EXPRESSIONS.includes(data.expression) ? data.expression : "neutral",
     intensity: STRENGTH[data.strength] ?? 0.7,
     gesture: GESTURES.includes(data.gesture) ? data.gesture : "none",
+    life_risk: data.life_risk === true || data.life_risk === "true",
     action_proposal: null, topic: null, traits: [],
   };
 }
@@ -77,7 +79,7 @@ export function createConversation(docs, systemPrompt) {
         try {
           const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${FORMAT}`;
           reply = parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal }));
-          if (script.mayBeCrisis(text) && !/0120-?279-?338/.test(reply.utterance)) {
+          if ((script.mayBeCrisis(text) || reply.life_risk) && !/0120-?279-?338/.test(reply.utterance)) {
             reply = { ...reply, utterance: `${reply.utterance}${/[。.!?！？…]$/.test(reply.utterance) ? "" : "。"}${HELPLINE}`, expression: reply.expression === "happy" ? "sad" : reply.expression };
           }
         } catch (error) {
