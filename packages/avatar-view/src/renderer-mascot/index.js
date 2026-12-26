@@ -324,7 +324,7 @@ export async function createRenderer(container, options = {}) {
     } else if (A.ink === 'bold') {
       // classic look: four pointed tufts sweeping to one side
       const w = (xr - xl) / 4;
-      for (let i = 0; i < 4; i++) { const a = xr - w * i, b = a - w; ctx.quadraticCurveTo(a - w * 0.25, y0 + 2, a - w * 0.78, y0 + 6 + (i % 2) * 6); ctx.quadraticCurveTo(b + w * 0.1, y0 + 2, b, i === 3 ? y0 + 14 : y0 - 8); }
+      for (let i = 0; i < 4; i++) { const a = xr - w * i, b = a - w; ctx.quadraticCurveTo(a - w * 0.25, y0 + 2, a - w * 0.78, y0 + 3 + (i % 2) * 6); ctx.quadraticCurveTo(b + w * 0.1, y0 + 2, b, i === 3 ? y0 + 14 : y0 - 8); }
     } else {
       const w = (xr - xl) / 3;
       for (let i = 0; i < 3; i++) { const a = xr - w * i, b = a - w; ctx.quadraticCurveTo((a + b) / 2, y0 + 9, b, i === 2 ? y0 + 14 : y0 - 3); }
@@ -387,11 +387,11 @@ export async function createRenderer(container, options = {}) {
     const base = elder ? 0.9 : (A.eyes && A.eyes.brows === 'thick') ? 0.8 : A.ink === 'bold' ? 0.9 : 0;
     const ba = Math.max(base, sstep(0.1, 0.5, e.angry), sstep(0.1, 0.5, e.sad), sstep(0.2, 0.6, e.surprised));
     if (ba > 0.02) {
-      const tilt = e.sad * 5 - e.angry * 5.5, by = y - (A.ink === 'bold' ? 25 : 17) - e.surprised * 5 + e.angry * 3;
+      const tilt = e.sad * 5 - e.angry * 5.5, by = y - (A.ink === 'bold' ? 19 : 17) - e.surprised * 5 + e.angry * 3;
       ctx.globalAlpha = ba;
-      ctx.beginPath(); ctx.moveTo(x - side * 8, by - tilt * 0.6); ctx.lineTo(x + side * 7, by + tilt);
+      ctx.beginPath(); ctx.moveTo(x - side * 8, by - tilt * 0.6); ctx.quadraticCurveTo(x, by + tilt * 0.2 - (A.ink === 'bold' ? 4 : 0), x + side * 7, by + tilt);
       // (side = +1 on screen right: inner end is at x - side*8)
-      ctx.strokeStyle = elder ? mix(C.hair, C.line, 0.25) : C.line; ctx.lineWidth = base ? 4.4 : 3.6; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = elder ? mix(C.hair, C.line, 0.25) : C.line; ctx.lineWidth = A.ink === 'bold' ? 3 : base ? 4.4 : 3.6; ctx.lineCap = 'round'; ctx.stroke();
       ctx.globalAlpha = 1;
     }
   }
@@ -425,7 +425,13 @@ export async function createRenderer(container, options = {}) {
     const yaw = clamp(p.head.yaw + p.body.yaw * 0.4, -0.6, 0.6);
     const fx = yaw * 46, fy = p.head.pitch * 30 + e.sad * 2;
     if (A.ink === 'bold') for (const s of [-1, 1]) { ell(s * (HRX - 1) + fx * 0.2, y + 12, 9, 12); fillStroke(C.skin); }
-    ell(0, y, HRX, HRY); fillStroke(C.skin);
+    if (A.ink === 'bold') {
+      // classic look: round skull, full cheeks low on the face and a small soft chin
+      ctx.beginPath(); ctx.ellipse(0, y, HRX, HRY, 0, Math.PI, TAU);
+      ctx.bezierCurveTo(HRX + 4, y + HRY * 0.66, HRX * 0.46, y + HRY + 4, 0, y + HRY + 4);
+      ctx.bezierCurveTo(-HRX * 0.46, y + HRY + 4, -HRX - 4, y + HRY * 0.66, -HRX, y);
+      ctx.closePath(); fillStroke(C.skin);
+    } else { ell(0, y, HRX, HRY); fillStroke(C.skin); }
     // features are clipped by nothing: shifts are bounded so they stay inside the head
     const ey = y + 10 + fy, ex = 25;
     // cheeks
