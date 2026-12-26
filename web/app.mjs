@@ -9,47 +9,51 @@ const el = (tag, props = {}, ...children) => { const n = Object.assign(document.
 const cast = JSON.parse($("data").textContent);
 const nameOf = (pkg) => pkg.persona.character_name ?? "名前未定";
 const canSpeak = Boolean($("voice-worker").textContent);
-const has3d = Boolean($("view-3d").textContent);
 
 let pkg, talk, view, voice, model = null;
 let voiceOn = false, showTraits = false, turn = 0, abort = null;
-let viewMode = "2d", kit3d = null;
+let viewMode = "2d";
 
-// The 3D view is a second script kept as text in the page; it runs the first time 3D is asked for.
-async function load3d() {
-  if (!kit3d) {
-    const url = URL.createObjectURL(new Blob([$("view-3d").textContent], { type: "text/javascript" }));
-    await new Promise((done, fail) => document.head.append(el("script", { src: url, onload: done, onerror: () => fail(new Error("3D表示の部品を読み込めませんでした")) })));
+// Every look other than the illustration is a second script kept as text in the page; it runs the first time it is asked for.
+const LOOKS = {
+  "2d": { label: "イラスト", fits: () => true },
+  "3d": { label: "3D", script: "view-3d", kit: "avatarForge3d", fits: () => pkg.appearance.style.age !== "elder" }, // no base model looks old
+  doll: { label: "人形", script: "view-doll", kit: "avatarForgeDoll", fits: () => true },
+};
+const looks = () => Object.keys(LOOKS).filter((id) => (!LOOKS[id].script || $(LOOKS[id].script).textContent) && LOOKS[id].fits());
+
+async function loadLook({ script, kit }) {
+  if (!globalThis[kit]) {
+    const url = URL.createObjectURL(new Blob([$(script).textContent], { type: "text/javascript" }));
+    await new Promise((done, fail) => document.head.append(el("script", { src: url, onload: done, onerror: () => fail(new Error("表示の部品を読み込めませんでした")) })));
     URL.revokeObjectURL(url);
-    kit3d = { ...globalThis.avatarForge3d, models: JSON.parse($("view-3d-models").textContent) };
   }
-  return kit3d;
+  return globalThis[kit];
 }
 
 async function makeView() {
   const options = { appearance: pkg.appearance, name: nameOf(pkg), persona: pkg.persona };
-  if (viewMode === "3d" && can3d()) {
+  const look = looks().includes(viewMode) ? viewMode : "2d";
+  if (look !== "2d") {
     try {
-      const kit = await load3d();
-      const made = await kit.createAvatarView($("figure"), { ...options, models: kit.models });
-      $("figure").dataset.view = "3d";
+      const kit = await loadLook(LOOKS[look]);
+      const made = await kit.createAvatarView($("figure"), { ...options, models: look === "3d" ? JSON.parse($("view-3d-models").textContent) : undefined });
+      $("figure").dataset.view = look;
       return made;
     } catch (error) {
-      console.warn("3d:", error);
+      console.warn(`${look}:`, error);
       viewMode = "2d";
-      notice("3Dで表示できなかったので、イラストに戻しました。");
+      notice(`${LOOKS[look].label}で表示できなかったので、イラストに戻しました。`);
     }
   }
   $("figure").dataset.view = "2d";
   return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, pack: pkg.illustration ?? undefined });
 }
 
-const can3d = () => has3d && pkg.appearance.style.age !== "elder"; // no base model looks old
-
 function labelView() {
-  $("view-mode").hidden = !can3d();
-  $("view-mode").textContent = viewMode === "3d" ? "2D" : "3D";
-  $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
+  $("view-mode").hidden = looks().length < 2;
+  $("view-mode").replaceChildren(...looks().map((id) => el("option", { value: id, textContent: LOOKS[id].label })));
+  $("view-mode").value = $("figure").dataset.view;
 }
 
 function notice(text) { $("notice").textContent = text; $("notice").hidden = !text; }
@@ -243,15 +247,16 @@ hostedModel().then((m) => {
 
 $("connect").onclick = () => sheet();
 
-$("view-mode").onclick = async () => {
+$("view-mode").onchange = async () => {
   $("view-mode").disabled = true;
-  viewMode = viewMode === "3d" ? "2d" : "3d";
-  if (viewMode === "3d") notice("3Dの姿を準備しています。");
+  viewMode = $("view-mode").value;
+  const wanted = viewMode;
+  notice(wanted === "2d" ? "" : `${LOOKS[wanted].label}の姿を準備しています。`);
   hush();
   view?.dispose();
   view = await makeView();
   view.setExpression(restingFace(), 0.5);
-  if (viewMode === "3d") notice("");
+  if (viewMode === wanted) notice("");
   $("view-mode").disabled = false;
   labelView();
 };
