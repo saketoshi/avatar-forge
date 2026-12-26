@@ -22,6 +22,8 @@ test("numbers, dates, units and English are read as a person would", () => {
     ["気温は-3℃", "キオンワマイナスサンド"],
     ["ChatGPTやClaudeのAI", "チャットジーピーティーヤクロードノエーアイ"],
     ["やったー🎉(笑)", "ヤッター"],
+    ["危ないときは119か110へ。#8008か189へ。", "アブナイトキワヒャクジューキューバンカヒャクトーバンエ。シャープハチゼロゼロハチカイチハチキューバンエ"],
+    ["0120-279-338です", "ゼロイチニーゼロニーナナキューサンサンハチデス"],
   ]) assert.equal(read(text).replace(/ジュッ/g, "ジッ").replace(/ヲ/g, "オ"), kana, text);
 });
 
@@ -43,6 +45,7 @@ test("the personality moves the delivery, and says which facets did", () => {
   assert.ok(lively.speed > quiet.speed && lively.delivery.range > quiet.delivery.range && lively.delivery.pause < quiet.delivery.pause);
   assert.notEqual(lively.voice_id, quiet.voice_id);
   assert.ok(lively.basis_facet_ids.includes("E4"));
+  assert.equal(buildVoice(profile("kansai-clerk"), { dialect: "kansai" }).dialect, "kansai");
   const unknown = buildVoice({ facets: [] }, { voice_id: "haru" });
   assert.deepEqual([unknown.speed, unknown.delivery.range, unknown.basis_facet_ids], [1, 1, []]);
 });

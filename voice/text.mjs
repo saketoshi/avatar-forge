@@ -1,5 +1,6 @@
 // A reply as written -> text that is read right: symbols, emoji, numbers, dates and English words.
 const DIGITS = "ゼロ,イチ,ニー,サン,ヨン,ゴー,ロク,ナナ,ハチ,キュー".split(",");
+const digits = (n) => [...n].map((d) => DIGITS[d]).join("");
 const LETTERS = { A: "エー", B: "ビー", C: "シー", D: "ディー", E: "イー", F: "エフ", G: "ジー", H: "エイチ", I: "アイ", J: "ジェー", K: "ケー", L: "エル", M: "エム", N: "エヌ", O: "オー", P: "ピー", Q: "キュー", R: "アール", S: "エス", T: "ティー", U: "ユー", V: "ブイ", W: "ダブリュー", X: "エックス", Y: "ワイ", Z: "ゼット" };
 const UNITS = { km: "キロメートル", cm: "センチメートル", mm: "ミリメートル", kg: "キログラム", mg: "ミリグラム", ml: "ミリリットル", mL: "ミリリットル", kcal: "キロカロリー", GB: "ギガバイト", MB: "メガバイト", TB: "テラバイト", "℃": "度", "°C": "度", "%": "パーセント", m: "メートル", g: "グラム", L: "リットル", W: "ワット", V: "ボルト" };
 const unit = new RegExp(`(\\d)\\s?(${Object.keys(UNITS).sort((a, b) => b.length - a.length).join("|")})(?![A-Za-z])`, "g");
@@ -52,14 +53,20 @@ const CONTEXT = [
 /** Two commas (、、) stand for …, a longer pause. `english` is a Map of lower-case words to their readings in katakana. */
 export function speakable(text, english = new Map()) {
   let s = String(text).normalize("NFKC").replace(/^[ \t]*(\d{1,2})[.)][ \t]+/gm, "$1、").replace(/^[ \t]*[・•*-][ \t]*(?=\S)(?!\*)/gm, "");
-  s = s.replace(/```[\s\S]*?```/g, "。").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "リンク").replace(/[*_`#]+/g, "");
+  s = s.replace(/```[\s\S]*?```/g, "。").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "リンク").replace(/[*_`]+|#+(?!\d{3})/g, "");
   s = s.replace(/[(（](笑|笑い|泣|汗|怒)[)）]/g, "").replace(/(?<=[ぁ-ヿ一-鿿!?。])[wｗ]+(?=$|[\s。、!?])/g, "");
   s = s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}♪♫★☆♡♥]+/gu, "。");
   s = s.replace(/ー*[〜~]+(?=[。、!?\s]|$)/g, "ー").replace(/([\da-zA-Z℃%時分日月年円度個人歳回])\s?[〜~→]\s?(?=\d)/g, "$1から").replace(/[〜~]/g, "ー");
   s = s.replace(/(?<![\d/])([1-9])\/([2-9]|10)(?![\d/])(?=\s*(?:以[上下]|くらい|ぐらい|ほど|程度|に減|を占|の[量値確割]|カップ))|(?<=約|の)([1-9])\/([2-9]|10)(?![\d/])/g, (all, a, b, c, d) => (+(a ?? c) < +(b ?? d) ? `${b ?? d}分の${a ?? c}` : all));
   s = s.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/g, "$1年$2月$3日").replace(/(?<![\d/])(1[0-2]|[1-9])\/([12]\d|3[01]|[1-9])(?![\d/])/g, "$1月$2日");
   s = s.replace(/(?<!\d)([01]?\d|2[0-4]):([0-5]\d)(?!\d)/g, (_, h, m) => `${+h}時${+m ? `${+m}分` : ""}`);
-  s = s.replace(/(?<![\d,])0\d{1,4}(?:-\d{1,4}){1,3}(?!\d)/g, (n) => n.split("-").map((part) => [...part].map((d) => DIGITS[d]).join("")).join("、"));   // telephone
+  // Numbers to call for help are said as people say them, so that they are heard right.
+  if (/110|119|118|189/.test(s) && /危|あぶな|あぶね|危険|警察|救急|消防|通報|電話|相談|番/.test(s)) {
+    const call = { 110: "ヒャクトーバン", 118: "イチイチハチバン", 119: "ヒャクジューキューバン", 189: "イチハチキューバン" };
+    s = s.replace(/(?<![\d.,])(110|118|119|189)(?:番)?(?=[にへかだでとやをは。、!?\s)]|なら|まで|$)/g, (_, n) => call[n]);
+  }
+  s = s.replace(/[#♯](\d{3,})/g, (_, n) => `シャープ${digits(n)}`);
+  s = s.replace(/(?<![\d,])0\d{1,4}(?:-\d{1,4}){1,3}(?!\d)/g, (n) => n.split("-").map((part) => digits(part)).join("、"));   // telephone
   s = s.replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
   s = s.replace(/(\d+)\.(\d+)\.(\d+)/g, "$1てん$2てん$3");
   s = s.replace(/(?<=\d)[-−](?=\d)/g, "の");

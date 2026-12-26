@@ -8,7 +8,7 @@ const WAYS = {
   live: ["その場で作る", "どの文も、この端末の中で今作ります。AIとの自由な会話はこちらの声になります。"],
 };
 const recorded = Object.values(JSON.parse($("voice-lines").textContent || "{}")).some((lines) => Object.keys(lines).length);
-let who = cast[0], feeling = "neutral", way = recorded ? "recorded" : "live";
+let who = cast[0], feeling = "neutral", way = "live";
 const voice = createVoice(who.voice);
 
 const buttons = (box, items, press) => $(box).replaceChildren(...items.map(([label, value, on]) => {
