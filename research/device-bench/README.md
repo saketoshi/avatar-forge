@@ -1,0 +1,61 @@
+# Device bench
+
+A page that shows whether a phone can run a talking avatar. It shows each look in turn, lets it speak lines made on the spot by
+[`voice/`](../../voice/README.md), and reports how it went, in Japanese or English. It is a research tool, not part of the product.
+
+```sh
+npm ci && npm run setup:3d                              # setup:3d only for the 3D anime model
+node research/device-bench/build.mjs                    # writes dist/device-bench/
+python3 -m http.server 8000 -d dist/device-bench        # on a phone, serve it over https
+```
+
+`?seconds=10` shortens every look and `?looks=drawing,photo` picks some, for trying the page itself.
+
+## What is measured
+
+| Number | How | Provisional target |
+|---|---|---|
+| Frames a second | Gaps between the page's animation frames, time in other apps left out. Also every 10 s, idle and talking apart, and in the slowest seconds | 30 on average |
+| Voice starts after | From handing over the finished text to the first sound, each line made anew. The browser's own output delay is added where it tells it | 1.0 s, slowest line |
+| Voice stops after | From `stop()` in mid-sound until the signal is silent, plus the same delay | 0.2 s, slowest stop |
+| Ran to the end | See below. The long run takes 10 minutes and speaks throughout | no crash |
+| Voice memory | The size of the WebAssembly memory in the voice worker | none |
+
+The short run gives each look a minute. The long one keeps to a single look, so that heat shows in the 10-second rates.
+
+## What a page cannot see
+
+- **Total memory.** Safari has no way to ask for it: `measureUserAgentSpecificMemory()` is
+  [not supported there](https://web-platform-dx.github.io/web-features-explorer/features/measure-memory). The voice's memory is only a
+  part. For the total, attach the phone to a Mac and use Web Inspector or Instruments.
+- **Why a page was closed.** The page writes down every 2 seconds how far it is. If it opens again and finds a run that was in front and
+  never ended, it reports a crash. Memory is the usual reason, but that is an inference. A run that ended behind another app is not counted.
+- **Temperature.** Only its effect on the frame rate shows.
+- **How it looks and sounds.** A person has to judge that.
+- **A native app.** These are Safari's numbers. A web view inside an app can have other limits.
+
+## Reading the results
+
+- Low Power Mode [holds animation to about 30 frames a second](https://motion.dev/magazine/when-browsers-throttle-requestanimationframe). The
+  page measures the empty screen first (`screenFps`) and says so when it is that slow.
+- The 3D anime model draws fewer pixels when it falls behind, so read its frame rate with `lowestResolutionScale`.
+- `drawn` counts the frames that the avatar drew. If it is well below `frames`, the page was smooth but the avatar was not.
+- The page asks for the `playback` audio session, because by default
+  [the ringer switch silences Web Audio](https://bugs.webkit.org/show_bug.cgi?id=237322) on an iPhone.
+- A new phone that passes says nothing about an older one. The target is for the oldest phone to be supported.
+
+## The photoreal head
+
+The fourth look is a head of Gaussian splats made with [LAM](https://github.com/aigc3d/LAM). It is not in this repository, because the
+terms of the LAM-20K weights are stated differently on GitHub (CC BY-NC 4.0) and on
+[Hugging Face](https://huggingface.co/3DAIGC/LAM-20K/discussions/2) (CC BY 4.0). Without it the page measures the other looks.
+`--splats <folder>` adds one for evaluation: `renderer.js` (exports `GaussianSplatRenderer` from
+`@myned-ai/gsplat-flame-avatar-renderer` 1.4.0 and `JSZip`), and `skin.json`, `animation.json` and `gaussians.json`, each
+`{"files": {name: base64}}`.
+
+## Files
+
+`build.mjs` builds the page. In `src/`, `bench.mjs` runs it, `metrics.mjs` counts and judges (tested in `tests/device-bench.test.mjs`),
+`journal.mjs` keeps a run through a crash, and `looks/` has one adapter for each way of drawing. To measure another look, add an adapter
+that returns `setState`, `setExpression`, `setViseme`, `playGesture`, `speak`, `stopSpeaking`, `draws`, `notes` and `dispose`, name it
+in `looks/index.mjs` and `strings.mjs`, and give it its entry in `build.mjs`.

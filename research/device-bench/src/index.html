@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>アバターの動作測定</title>
+<meta name="claude:search" content="A phone benchmark for talking avatars. It shows each avatar in turn, lets it speak, and counts frames a second, the wait for the voice and crashes, then gives a result card for each look. In Japanese or English.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1f8);--soft:light-dark(#4c5b6e,#a9bccd);--line:light-dark(#d5dde5,#2a3d52);--sky:#4fb3e8;--hot:light-dark(#c24a00,#ff9a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1{margin:0 0 8px;font-size:28px;line-height:1.2;text-wrap:balance}
+h2{margin:0 0 8px;font-size:20px}
+p{margin:0 0 12px}
+header{background:var(--sky);color:#10223a;padding:32px 20px 24px}
+header>*,.body{max-width:720px;margin-inline:auto}
+.body{padding:20px}
+label{display:block;font-weight:600;margin-bottom:16px}
+input,select,textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:8px}
+textarea{height:240px;font:13px/1.4 ui-monospace,monospace}
+button{width:100%;min-height:48px;margin-bottom:12px;padding:10px 16px;font:inherit;font-weight:600;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:10px;cursor:pointer}
+button.main{color:var(--bg);background:var(--ink)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+ul{margin:0 0 20px;padding-left:20px}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0 20px}
+small,.soft{color:var(--soft);font-size:14px}
+#measure{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;background:#bdb9a9;overflow:hidden}
+#figure{position:absolute;inset:0}
+#figure canvas{display:block}
+#tag{position:absolute;left:12px;top:12px;margin:0;padding:2px 10px;font-size:14px;color:#fff;background:#10223acc;border-radius:12px}
+#tag:empty{display:none}
+#panel{padding:12px 20px 16px}
+#panel button{margin:8px 0 0}
+#numbers-now{display:flex;align-items:baseline;gap:8px;margin:0}
+#rate{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#doing{margin-left:auto}
+#track{height:6px;margin:8px 0;background:var(--line);border-radius:3px;overflow:hidden}
+#bar{height:100%;width:0;background:var(--sky)}
+#notice{margin:0;color:var(--hot);font-size:14px}
+#cards section{padding:16px 0;border-top:1px solid var(--line)}
+dl{margin:0}
+dl div{display:flex;gap:12px;padding:4px 0}
+dt{flex:0 0 9.5em;color:var(--soft)}
+dd{margin:0}
+dd small{display:block;line-height:1.35}
+.ok b::before{content:"✓ "}
+.bad b{color:var(--hot)}.bad b::before{content:"✕ "}
+summary{min-height:44px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<div id="ask">
+  <header><h1 data-t="title"></h1><p data-t="lead"></p></header>
+  <div class="body">
+    <label><span data-t="model"></span><input id="model" autocomplete="off"></label>
+    <ul id="before"></ul>
+    <button id="short" class="main" disabled></button>
+    <p class="soft" data-t="keeps"></p>
+    <hr>
+    <label><span data-t="look"></span><select id="look"></select></label>
+    <button id="long" data-t="long" disabled></button>
+  </div>
+</div>
+<div id="measure" hidden>
+  <div id="stage"><div id="figure"></div><p id="tag"></p></div>
+  <div id="panel">
+    <p id="numbers-now"><span id="rate">…</span><span data-t="fps"></span><span id="doing"></span></p>
+    <div id="track"><div id="bar"></div></div>
+    <p id="count" class="soft" style="margin:0"></p>
+    <p id="notice" hidden></p>
+    <button id="stop" data-t="stop"></button>
+  </div>
+</div>
+<div id="report" hidden>
+  <header><h1 id="result"></h1><p id="why"></p><p id="kept"></p></header>
+  <div class="body">
+    <button id="resume" class="main" data-t="resume" hidden></button>
+    <button id="again" data-t="again"></button>
+    <div id="cards"></div>
+    <button id="copy" data-t="copy"></button>
+    <details id="numbers"><summary>JSON</summary><textarea id="raw" readonly aria-label="JSON"></textarea></details>
+  </div>
+</div>
+</main>
+<script type="module" src="bench.js"></script>
+</body>
+</html>
