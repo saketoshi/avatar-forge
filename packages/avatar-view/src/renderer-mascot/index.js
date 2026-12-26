@@ -21,7 +21,9 @@ function mix(a, b, t) {
 const lum = (c) => { const v = rgb(c); return (0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) / 255; };
 const col = (c, d) => (isHex(c) ? c : d);
 /** Pulls extremes towards a warm pastel: very dark colours are lifted, everything gets a little cream. */
+let BOLD = false; // classic manga-like look: black ink, flat vivid colours
 function soften(c) {
+  if (BOLD) return c;
   const l = lum(c);
   let o = mix(c, '#fff3e4', 0.14);
   if (l < 0.3) o = mix(o, '#b9a090', (0.3 - l) * 0.9);
@@ -78,13 +80,14 @@ function makeSpring(k, c, limit) {
 }
 
 function buildPalette(A) {
+  BOLD = A.ink === 'bold';
   const o = A.outfit || {}, h = A.hair || {}, bg = A.background || {};
   const skin = mix(col(A.skin, '#f7dcc9'), '#fff1e6', 0.12);
   const hair = soften(col(h.color, '#4a332b'));
   const primary = soften(col(o.primary, '#5b8def'));
   const secondary = mix(col(o.secondary, '#f4f6fb'), '#fff8ee', 0.1);
   const accent = soften(col(o.accent, '#ffc857'));
-  const line = '#5b3f31';
+  const line = BOLD ? '#1b1512' : '#5b3f31';
   const acc = soften(col(A.accessoryColor, '') || col(o.accent, '#ff8a7a'));
   return {
     line, skin, skinShade: mix(skin, '#e08a6a', 0.22), hair, hairShade: mix(hair, line, 0.22),
@@ -168,8 +171,17 @@ export async function createRenderer(container, options = {}) {
   }
 
   // ---- small drawing helpers (all in design units)
-  const ink = (w = LINE) => { ctx.strokeStyle = C.line; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; };
-  const fillStroke = (fill, w) => { ctx.fillStyle = fill; ctx.fill(); ink(w); ctx.stroke(); };
+  const INKK = A.ink === 'bold' ? 0.62 : 1;
+  const ink = (w = LINE) => { ctx.strokeStyle = C.line; ctx.lineWidth = w * INKK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; };
+  const fillStroke = (fill, w) => {
+    ctx.fillStyle = fill; ctx.fill(); ink(w);
+    if (A.ink === 'bold') {
+      // brush-like weight: a thin stroke plus the same stroke shifted down-right, so lines swell where they turn across that direction
+      ctx.lineWidth *= 0.78;
+      ctx.shadowColor = C.line; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0.8 * sc; ctx.shadowOffsetY = 1.2 * sc;
+      ctx.stroke(); ctx.shadowColor = 'transparent'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    } else ctx.stroke();
+  };
   const ell = (x, y, rx, ry, rot = 0) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); };
   function drop(x, y, s, fill) {
     ctx.beginPath(); ctx.moveTo(x, y - 9 * s);
@@ -195,12 +207,20 @@ export async function createRenderer(container, options = {}) {
   }
   const shortSleeve = outfit === 'tshirt' || outfit === 'apron';
   const sleeve = outfit === 'apron' ? C.secondary : C.primary;
+  const isFront = (K) => K.front || (A.ink === 'bold' && K.sx < 0 && K.hy - K.sy - 30 > 12);
   function drawArm(K) {
+    let hip = false;
+    if (A.ink === 'bold' && K.sx < 0) {
+      // classic look: the resting arm on screen left sits on the hip with the elbow out
+      const t = clamp((K.hy - K.sy - 30) / 25, 0, 1), sg = -1;
+      hip = t > 0.5;
+      if (t > 0) K = { ...K, hx: lerp(K.hx, sg * 44, t), hy: lerp(K.hy, -88, t), ex: lerp(K.ex, sg * 96, t), ey: lerp(K.ey, -126, t) };
+    }
     const path = () => { ctx.beginPath(); ctx.moveTo(K.sx, K.sy); ctx.quadraticCurveTo(K.ex, K.ey, K.hx, K.hy); };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     path(); ctx.strokeStyle = C.line; ctx.lineWidth = ARM_W + LINE * 2; ctx.stroke();
-    path(); ctx.strokeStyle = shortSleeve ? C.skin : sleeve; ctx.lineWidth = ARM_W; ctx.stroke();
-    if (shortSleeve) {
+    path(); ctx.strokeStyle = shortSleeve && !hip ? C.skin : sleeve; ctx.lineWidth = ARM_W; ctx.stroke();
+    if (shortSleeve && !hip) {
       const mx = (K.sx + K.ex) / 2 * 0.5 + (K.sx + K.hx) / 4 * 0.5, my = (K.sy + K.ey) / 2 * 0.5 + (K.sy + K.hy) / 4 * 0.5 + 0;
       ctx.beginPath(); ctx.moveTo(K.sx, K.sy); ctx.lineTo(lerp(K.sx, mx, 0.9), lerp(K.sy, my, 0.9));
       ctx.strokeStyle = C.line; ctx.lineWidth = ARM_W + LINE * 2 + 3; ctx.stroke();
@@ -317,6 +337,10 @@ export async function createRenderer(container, options = {}) {
     } else if (bangs === 'parted') {
       ctx.bezierCurveTo(xr - 6, y0 - 4, 22 + f, y0 - 14, 2 + f, y0 - 42);
       ctx.bezierCurveTo(-18 + f, y0 - 14, xl + 6, y0 - 4, xl, y0 + 14);
+    } else if (A.ink === 'bold') {
+      // classic look: four pointed tufts sweeping to one side
+      const w = (xr - xl) / 4;
+      for (let i = 0; i < 4; i++) { const a = xr - w * i, b = a - w; ctx.quadraticCurveTo(a - w * 0.25, y0 + 2, a - w * 0.78, y0 + 3 + (i % 2) * 6); ctx.quadraticCurveTo(b + w * 0.1, y0 + 2, b, i === 3 ? y0 + 14 : y0 - 8); }
     } else {
       const w = (xr - xl) / 3;
       for (let i = 0; i < 3; i++) { const a = xr - w * i, b = a - w; ctx.quadraticCurveTo((a + b) / 2, y0 + 9, b, i === 2 ? y0 + 14 : y0 - 3); }
@@ -353,7 +377,8 @@ export async function createRenderer(container, options = {}) {
     const sur = e.surprised * (1 - cl);
     const curve = (hp * -1 + rl * 0.8) * (1 - blink * 0.7) ;
     const gx = p.gazeX * 3.2 * (1 - cl), gy = -p.gazeY * 2.6 * (1 - cl);
-    const rx = 5.6 + sur * 1.6, ry = (7.2 + sur * 1.8) * (1 - cl);
+    const bold = A.ink === 'bold';
+    const rx = (bold ? 7.6 : 5.6) + sur * 1.6, ry = ((bold ? 11.2 : 7.2) + sur * 1.8) * (1 - cl);
     if (sur > 0.02) { ctx.globalAlpha = sur; ell(x, y, rx + 4.5, ry + 4.5 * (1 - cl)); ctx.fillStyle = C.white; ctx.fill(); ink(2.4); ctx.stroke(); ctx.globalAlpha = 1; }
     if (cl > 0.5) {
       const w = 9 + hp * 1.5;
@@ -363,25 +388,31 @@ export async function createRenderer(container, options = {}) {
     }
     if (ry > 0.9) {
       ctx.globalAlpha = 1 - sstep(0.75, 0.95, cl);
-      ell(x + gx, y + gy, rx, ry); ctx.fillStyle = '#3a2a24'; ctx.fill();
+      ell(x + gx, y + gy, rx, ry); ctx.fillStyle = bold ? '#17110f' : '#3a2a24'; ctx.fill();
+      if (bold) {
+        // classic look: big glossy highlight, small second light, a firm upper lash stroke that flicks outwards
+        ctx.fillStyle = C.white; ell(x + gx - 2.2, y + gy - ry * 0.36, 3.3, Math.min(4.2, ry * 0.42), -0.25); ctx.fill();
+        ell(x + gx + 2.6, y + gy + ry * 0.42, 1.5, Math.min(1.5, ry * 0.2)); ctx.fill();
+      } else {
       ctx.fillStyle = C.white; ell(x + gx - 1.8, y + gy - ry * 0.38, 2.1, Math.min(2.1, ry * 0.4)); ctx.fill();
+      }
       if (p.sparkle > 0.05) { ctx.globalAlpha *= p.sparkle; ell(x + gx + 2, y + gy + ry * 0.35, 1.3, Math.min(1.3, ry * 0.3)); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
     // brows: only when the expression (or the character) calls for them
-    const base = elder ? 0.9 : (A.eyes && A.eyes.brows === 'thick') ? 0.8 : 0;
+    const base = elder ? 0.9 : (A.eyes && A.eyes.brows === 'thick') ? 0.8 : A.ink === 'bold' ? 0.9 : 0;
     const ba = Math.max(base, sstep(0.1, 0.5, e.angry), sstep(0.1, 0.5, e.sad), sstep(0.2, 0.6, e.surprised));
     if (ba > 0.02) {
-      const tilt = e.sad * 5 - e.angry * 5.5, by = y - 17 - e.surprised * 5 + e.angry * 3;
+      const tilt = e.sad * 5 - e.angry * 5.5, by = y - (A.ink === 'bold' ? 19 : 17) - e.surprised * 5 + e.angry * 3;
       ctx.globalAlpha = ba;
-      ctx.beginPath(); ctx.moveTo(x - side * 8, by - tilt * 0.6); ctx.lineTo(x + side * 7, by + tilt);
+      ctx.beginPath(); ctx.moveTo(x - side * 8, by - tilt * 0.6); ctx.quadraticCurveTo(x, by + tilt * 0.2 - (A.ink === 'bold' ? 4 : 0), x + side * 7, by + tilt);
       // (side = +1 on screen right: inner end is at x - side*8)
-      ctx.strokeStyle = elder ? mix(C.hair, C.line, 0.25) : C.line; ctx.lineWidth = base ? 4.4 : 3.6; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = elder ? mix(C.hair, C.line, 0.25) : C.line; ctx.lineWidth = A.ink === 'bold' ? 3 : base ? 4.4 : 3.6; ctx.lineCap = 'round'; ctx.stroke();
       ctx.globalAlpha = 1;
     }
   }
 
-  const MSH = { aa: [10.5, 15, 0.15], ih: [13.5, 2.6, 0.5], ou: [4, 5, 1], ee: [11.5, 7.5, 0.35], oh: [7, 11.5, 1] };
+  const MSH = { aa: [13, 19, 0.15], ih: [15.5, 4, 0.5], ou: [5.5, 7, 1], ee: [13.5, 10, 0.35], oh: [9, 14.5, 1] };
   function drawMouth(x, y, p) {
     const e = p.expr, m = p.mouth;
     let w = 7 + e.happy * 3.5 - e.surprised * 3, o = e.happy * 5.5 * sstep(0.3, 0.8, e.happy) + e.surprised * 7, rnd = e.surprised;
@@ -409,14 +440,21 @@ export async function createRenderer(container, options = {}) {
     const y = HEAD_Y, e = p.expr;
     const yaw = clamp(p.head.yaw + p.body.yaw * 0.4, -0.6, 0.6);
     const fx = yaw * 46, fy = p.head.pitch * 30 + e.sad * 2;
-    ell(0, y, HRX, HRY); fillStroke(C.skin);
+    if (A.ink === 'bold') for (const s of [-1, 1]) { ell(s * (HRX - 1) + fx * 0.2, y + 12, 9, 12); fillStroke(C.skin); }
+    if (A.ink === 'bold') {
+      // classic look: round skull, full cheeks low on the face and a small soft chin
+      ctx.beginPath(); ctx.ellipse(0, y, HRX, HRY, 0, Math.PI, TAU);
+      ctx.bezierCurveTo(HRX + 4, y + HRY * 0.66, HRX * 0.46, y + HRY + 4, 0, y + HRY + 4);
+      ctx.bezierCurveTo(-HRX * 0.46, y + HRY + 4, -HRX - 4, y + HRY * 0.66, -HRX, y);
+      ctx.closePath(); fillStroke(C.skin);
+    } else { ell(0, y, HRX, HRY); fillStroke(C.skin); }
     // features are clipped by nothing: shifts are bounded so they stay inside the head
     const ey = y + 10 + fy, ex = 25;
     // cheeks
     const ca = 0.5 + e.happy * 0.25 + p.blush * 0.45;
     ctx.save(); ell(0, y, HRX - 1, HRY - 1); ctx.clip();
     // one soft shadow tone under the fringe / chin side
-    ctx.fillStyle = C.skinShade; ctx.globalAlpha = 0.16; ell(-fx * 0.5, y + HRY + 8, HRX, 22); ctx.fill();
+    ctx.fillStyle = C.skinShade; ctx.globalAlpha = A.ink === 'bold' ? 0 : 0.16; ell(-fx * 0.5, y + HRY + 8, HRX, 22); ctx.fill();
     ctx.fillStyle = C.cheek;
     for (const s of [-1, 1]) {
       ctx.globalAlpha = Math.min(1, ca); ell(s * 39 + fx * 0.9, ey + 15, 10.5 + p.blush * 2, 7 + p.blush * 1.2); ctx.fill();
@@ -514,12 +552,12 @@ export async function createRenderer(container, options = {}) {
     const hx = p.body.yaw * 5 + p.body.roll * 8, hy = p.body.lean * 7 - p.breath * 1.4, lx = spring.lx, ly = spring.ly;
     const headT = () => { ctx.save(); ctx.translate(hx, hy + NECK_Y); ctx.rotate(p.head.roll * 0.85); ctx.scale(HEAD_K, HEAD_K); ctx.translate(0, -NECK_Y - 3); };
     headT(); drawBackHair(p, lx, ly); ctx.restore();
-    if (!armK.R.front) drawArm(armK.R);
-    if (!armK.L.front) drawArm(armK.L);
+    if (!isFront(armK.R)) drawArm(armK.R);
+    if (!isFront(armK.L)) drawArm(armK.L);
     drawTorso(p);
     headT(); drawHead(p, lx, ly); ctx.restore();
-    if (armK.R.front) drawArm(armK.R);
-    if (armK.L.front) drawArm(armK.L);
+    if (isFront(armK.R)) drawArm(armK.R);
+    if (isFront(armK.L)) drawArm(armK.L);
   }
 
   function render(src, dt) {

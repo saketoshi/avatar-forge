@@ -28,6 +28,7 @@ export { textToUnits } from './core/lipsync.js';
 export async function createAvatarView(container, options = {}) {
   const appearance = adaptAppearance(options.appearance, options.name);
   if (options.look === 'mascot' || options.look === 'anime') appearance.style = options.look;
+  if (options.look === 'classic') { appearance.style = 'mascot'; appearance.ink = 'bold'; }
   const reduced = options.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const controller = new AvatarController({ seed: options.seed, reducedMotion: reduced, thinkingPose: options.thinkingPose, motion: options.motion || (options.personality ? motionFromPersonality(options.personality) : undefined) });
   const make = options.createRenderer || (options.pack ? createIllust : appearance.style === 'mascot' ? createMascot : create2d);

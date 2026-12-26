@@ -4,6 +4,7 @@ body{margin:0;color:var(--ink);background:var(--paper)}
 main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);height:100dvh}
 .stage{position:relative;overflow:hidden;background:var(--scene);display:flex;align-items:flex-end;justify-content:center}
 .figure{width:min(84%,60dvh);margin-bottom:9dvh}.figure{aspect-ratio:400/540}[data-scene=shop] .figure:is([data-view="2d"],[data-view=mascot],[data-view=doll]){inset:7dvh 0 15dvh}.stage:has(.figure:is([data-view="2d"],[data-view=mascot],[data-view=doll])) .awning{z-index:1}.figure:is([data-view="2d"],[data-view=mascot],[data-view=doll]){position:absolute;inset:0 0 15dvh;width:auto;margin:0;aspect-ratio:auto}
+@media (min-width:761px){[data-scene=shop] .figure[data-view="2d"]{top:10dvh!important}}
 .head,.head-back{transform-origin:240px 380px}
 .awning{display:none}[data-scene=shop] .awning{display:block;position:absolute;inset:0 0 auto;height:11dvh;background:repeating-linear-gradient(90deg,var(--accent) 0 56px,#fff 56px 112px);-webkit-mask:radial-gradient(28px 28px at 28px calc(100% - 28px),#000 98%,#0000) 0 0/56px 100%,linear-gradient(#000 0 0) 0 0/100% calc(100% - 28px) no-repeat;mask:radial-gradient(28px 28px at 28px calc(100% - 28px),#000 98%,#0000) 0 0/56px 100%,linear-gradient(#000 0 0) 0 0/100% calc(100% - 28px) no-repeat}
 .counter{position:absolute;inset:auto 0 0;height:15dvh;background:color-mix(in srgb,var(--accent) 22%,#fff);border-top:10px solid var(--accent)}

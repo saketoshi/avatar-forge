@@ -19,25 +19,25 @@
   },
   "appearance": {
     "origin": "ai_proposal",
-    "description": "こげ茶のボブに水玉の赤いバンダナ。山吹色のシャツに藍色のエプロンを着けた、親しみやすい店員。",
+    "description": "だいだい色のボブにお団子を2つ、水色の帽子。白い長袖に若草色のエプロン、ベージュのズボンをはいた、親しみやすい店員。",
     "style": {
       "hair": {
         "shape": "bob",
-        "color": "#5a3424"
+        "color": "#e8935c"
       },
       "eyes": {
-        "color": "#c8742a"
+        "color": "#5a3424"
       },
       "skin": "#fbdcc4",
       "outfit": {
         "kind": "apron",
-        "color": "#1f5f8b",
-        "inner": "#f4d35e",
-        "accent": "#ee6352"
+        "color": "#8aa884",
+        "inner": "#ffffff",
+        "accent": "#4a9fd0"
       },
       "accessory": {
         "kind": "bandana",
-        "color": "#ee4b3a"
+        "color": "#4a9fd0"
       },
       "scene": {
         "kind": "shop",
@@ -789,7 +789,7 @@
             }
           },
           {
-            "text": "わたしは山吹色と赤が好きです。このバンダナ、自分でも似合ってると思ってますから。",
+            "text": "わたしは水色と緑が好きです。この帽子、自分でも似合ってると思ってますから。",
             "expression": "happy",
             "intensity": 0.7,
             "gesture": "nod",
