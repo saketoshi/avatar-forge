@@ -1,0 +1,17 @@
+{
+  "name": "@avatar-forge/avatar-view",
+  "version": "0.1.0",
+  "description": "2D avatar display: procedural anime-style character with expressions, lip sync, idle motion and gestures",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "license": "MIT",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
