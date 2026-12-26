@@ -1,0 +1,100 @@
+// Text -> speech with the shape of the mouth, sentence by sentence. Runs in a worker of the page and in Node.
+import { limitPeak, load } from "chibi-runtime/tts";
+import { delivery } from "./delivery.mjs";
+import { loadOpenJTalk } from "./openjtalk.mjs";
+import { Reader } from "./reading.mjs";
+import { englishWords, sentences, speakable } from "./text.mjs";
+
+const VOWELS = { a: "aa", i: "ih", u: "ou", e: "ee", o: "oh" };
+const LIPS = new Set(["m", "b", "p", "my", "by", "py"]);
+const LOUDNESS = 0.085;     // the root mean square every voice is brought to where it speaks
+
+/**
+ * The shapes of the mouth over time: [[seconds, shape, how open 0 to 1], ...] in order, `shape` being aa ih ou ee oh or
+ * null for closed. Between two of them the mouth moves from one to the other.
+ */
+export function mouthShapes(symbols, frames, frameSeconds) {
+  const out = [[0, null, 0]];
+  let at = 0;
+  symbols.forEach((symbol, i) => {
+    const length = frames[i] * frameSeconds, middle = at + length / 2;
+    at += length;
+    if (!length) return;
+    const vowel = VOWELS[symbol.toLowerCase()];
+    if (vowel) {
+      const devoiced = symbol !== symbol.toLowerCase();
+      out.push([middle, vowel, devoiced ? 0.35 : Math.min(1, 0.72 + length * 2)]);
+      if (length > 0.12) out.push([at - 0.03, vowel, devoiced ? 0.3 : 0.75]);
+    } else if (LIPS.has(symbol) || symbol === "N" || symbol === "cl") {
+      out.push([middle, symbol === "N" ? "ou" : null, symbol === "N" ? 0.12 : 0]);
+    } else if (symbol === "_" || symbol.startsWith("<") || /[?!]/.test(symbol)) {
+      if (length > 0.06) out.push([at - length + 0.05, null, 0], [Math.max(at - 0.04, at - length + 0.05), null, 0]);
+    }
+  });
+  out.push([at, null, 0]);
+  return out;
+}
+
+/** Longer or shorter pauses, and a last ン or vowel long enough to be heard (〜やねん。). */
+function timing({ symbols, frames }, pause) {
+  const out = frames.map((n, i) => (symbols[i] === "_" ? Math.round(n * pause) : n));
+  let last = symbols.length - 1;
+  while (last > 0 && !/^[a-zA-Z]+$/.test(symbols[last])) last -= 1;
+  if (symbols[last] === "N") out[last] = Math.max(out[last], 12);
+  return out;
+}
+
+function level(audio, gain) {
+  let sum = 0, count = 0;
+  for (const v of audio) if (Math.abs(v) > 0.01) { sum += v * v; count += 1; }
+  const scale = Math.min(4, count ? LOUDNESS / Math.sqrt(sum / count) : 1) * gain;
+  for (let i = 0; i < audio.length; i++) audio[i] *= scale;
+  limitPeak(audio);
+}
+
+export class VoiceEngine {
+  /** The bytes of `tts`, `openjtalk`, `dictionary`, `placeholder` and `english` (see README.md). */
+  static async load({ tts, openjtalk, dictionary, placeholder, english }) {
+    const reader = new Reader(await loadOpenJTalk({ wasm: openjtalk, dictionary, voice: placeholder }));
+    const engine = new VoiceEngine();
+    engine.speaker = await load(tts, { reader });
+    engine.english = englishWords(new TextDecoder().decode(english));
+    return engine;
+  }
+
+  get voices() { return this.speaker.voices; }
+
+  /** What will be said: the sentences as they are read, and about how long it takes in seconds. */
+  plan(text, voice, { emotion, intensity } = {}) {
+    const how = delivery(voice, emotion, intensity);
+    const parts = sentences(speakable(text, this.english));
+    const letters = parts.join("").replace(/[ゃゅょャュョ、。!?「」]/g, "").length;
+    return { parts, how, seconds: (letters * 0.165) / how.speed + parts.length * 0.35 * how.pause };
+  }
+
+  /** One sentence of a plan: {audio, sampleRate, mouth, pause}, or null when there is nothing to read in it. */
+  sentence(part, voice, how) {
+    const { speaker } = this;
+    const index = speaker.voices.indexOf(voice.voice_id);
+    if (index < 0) throw new Error(`no voice ${voice.voice_id}; the voices are ${speaker.voices.join(", ")}`);
+    speaker.reader.dialect = voice.dialect ?? "standard";
+    const chunks = [], mouth = [];
+    let samples = 0;
+    for (const utterance of speaker.utterances(part)) {
+      const symbols = utterance.ids.map((id) => speaker.symbols[id]);
+      let frames;
+      const chunk = speaker.synthesizer.synthesize(Uint32Array.from(utterance.ids), Uint32Array.from(utterance.stress), index, how.speed, how.pitch, how.range, 0,
+        new Float32Array(0), new Float32Array(0), (chosen) => (frames = Uint32Array.from(timing({ symbols, frames: Array.from(chosen) }, how.pause))));
+      const from = samples / speaker.sampleRate;
+      for (const [t, shape, open] of mouthShapes(symbols, frames, speaker.frameMs / 1000)) mouth.push([from + t, shape, open]);
+      chunks.push(chunk);
+      samples += chunk.length;
+    }
+    if (!samples) return null;
+    const audio = new Float32Array(samples);
+    let at = 0;
+    for (const chunk of chunks) { audio.set(chunk, at); at += chunk.length; }
+    level(audio, how.gain);
+    return { audio, sampleRate: speaker.sampleRate, mouth, pause: (/[?!]/.test(part.at(-1)) ? 0.22 : 0.16) * how.pause };
+  }
+}
