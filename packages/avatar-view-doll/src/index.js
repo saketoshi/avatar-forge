@@ -2,6 +2,7 @@
 // createDollAvatarView(container, opts) は avatar-view / avatar-view-vrm と同じ操作を返す。
 import * as THREE from 'three';
 import { outlineMaterial, addOutline } from './outline.js';
+import { toonMaterial } from './toon-shade.js';
 import { createTextVisemes, textToMorae } from './kana.js';
 
 export const DOLL_VARIANTS = {
@@ -156,7 +157,7 @@ export function createDollAvatarView(container, opts = {}) {
   const bump = V.surface === 'clay' || toon ? null : noiseTexture(V.surface);
   const grad = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
   const lookB = V.look === 'B';
-  const mOutline = outlineMaterial(lookB ? { color: '#4a3540', width: 0.02 } : { color: '#5a3a44', width: 0.032 });
+  const mOutline = outlineMaterial({ ...(lookB ? { color: '#4a3540', width: 0.02 } : { color: '#5a3a44', width: 0.032 }), ...(V.outline || {}) }); // V.outline: { screen: true, width: 0.004 } で画面上の太さを一定に
   let marker = null;
   if (lookB && opts.marker) { // マーカーのむらと斜線の模様（古い漫画風。既定では使わない）
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
@@ -165,7 +166,7 @@ export function createDollAvatarView(container, opts = {}) {
     for (let k = 0; k < 3; k++) { const cx = rnd() * 256, cy = rnd() * 256; g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.3; for (let j = 0; j < 7; j++) { g.beginPath(); g.moveTo(cx + j * 6, cy); g.lineTo(cx + j * 6 - 16, cy + 26 + rnd() * 8); g.stroke(); } }
     marker = new THREE.CanvasTexture(c); marker.wrapS = marker.wrapT = THREE.RepeatWrapping; marker.repeat.set(1, 1); marker.colorSpace = THREE.SRGBColorSpace; }
   const mat = (color, o = {}) => {
-    if (toon) return new THREE.MeshToonMaterial({ color, gradientMap: grad, map: marker, ...o });
+    if (toon) return toonMaterial(color, { gradientMap: grad, map: marker, shade: V.shades === 'auto' ? 'auto' : undefined, ...o }); // o.shade で部品ごとの影色、V.shades: 'auto' で色ごとの影色
     if (V.surface === 'clay') return new THREE.MeshPhysicalMaterial({ color, roughness: 0.6, clearcoat: 0.22, clearcoatRoughness: 0.5, ...o });
     return new THREE.MeshStandardMaterial({ color, roughness: 1, bumpMap: bump, bumpScale: V.surface === 'knit' ? 1.6 : 0.9, ...o });
   };
