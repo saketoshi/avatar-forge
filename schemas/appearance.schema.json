@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "appearance",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "origin": {
+      "enum": [
+        "user",
+        "ai_proposal"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "hair": {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "enum": [
+                "bob",
+                "short",
+                "long",
+                "ponytail"
+              ]
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "shape",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "eyes": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "skin": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "outfit": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "apron",
+                "shirt",
+                "hoodie",
+                "jacket"
+              ]
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "inner": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "kind",
+            "color",
+            "inner",
+            "accent"
+          ],
+          "additionalProperties": false
+        },
+        "accessory": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "none",
+                "hairclip",
+                "glasses",
+                "bandana"
+              ]
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "kind",
+            "color"
+          ],
+          "additionalProperties": false
+        },
+        "scene": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "shop",
+                "plain"
+              ]
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "kind",
+            "color",
+            "accent"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "hair",
+        "eyes",
+        "skin",
+        "outfit",
+        "accessory",
+        "scene"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "origin",
+    "description",
+    "style"
+  ],
+  "additionalProperties": false
+}

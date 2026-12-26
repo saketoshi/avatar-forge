@@ -1,10 +1,21 @@
-# Avatar Forge (planning)
+# Avatar Forge
 
-A proposed open-source pipeline for transforming an AI-derived personality profile into a portable, embodied avatar agent.
+[personality-insight](https://github.com/saketoshi/personality-insight)の性格データから、会話できるアバター一式を作ります。
 
-人格分析を入口に、キャラクター設定・画像・声・3D・実行可能なAgentを生成する計画。現在は実装担当への引継ぎ資料のみ。上流: [personality-insight](https://github.com/saketoshi/personality-insight)。
+## 動かす
 
-- [開発計画・実装指示書](IMPLEMENTATION_PLAN.md)
-- [OSS・先行研究候補](OSS_RESEARCH.md)
+Node.js 22以上が必要です。APIキーは要りません。
 
-No runtime has been implemented or validated. Use only consensual self-reflection and fictional or authorized assets.
+```sh
+npm ci
+npm run example
+```
+
+`dist/kansai-clerk.html` をブラウザで開くと、見本の「関西弁の店員」と会話できます。端末だけで試すなら次のとおりです。
+
+```sh
+node bin/avatar-forge.mjs chat dist/kansai-clerk
+```
+
+- [開発計画・実装指示書](docs/IMPLEMENTATION_PLAN.md)
+- [OSS・先行研究候補](docs/OSS_RESEARCH.md)

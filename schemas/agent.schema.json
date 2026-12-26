@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "scripted"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "system_prompt": {
+      "const": "generated/system-prompt.md"
+    },
+    "dialogue": {
+      "const": "dialogue.json"
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 0
+        },
+        "network": {
+          "const": "none"
+        },
+        "external_actions": {
+          "const": "deny"
+        }
+      },
+      "required": [
+        "tools",
+        "network",
+        "external_actions"
+      ],
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "max_input_chars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000
+        },
+        "max_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "max_input_chars",
+        "max_turns"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "model",
+    "system_prompt",
+    "dialogue",
+    "permissions",
+    "limits"
+  ],
+  "additionalProperties": false
+}

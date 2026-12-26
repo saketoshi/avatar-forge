@@ -1,0 +1,26 @@
+{
+  "name": "avatar-forge",
+  "version": "0.1.0",
+  "description": "Turn a personality-insight profile into a portable avatar package you can talk to",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "avatar-forge": "bin/avatar-forge.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "example": "node bin/avatar-forge.mjs build examples/kansai-clerk/personality.json examples/kansai-clerk/design.json --out dist/kansai-clerk && node bin/avatar-forge.mjs demo dist/kansai-clerk --out dist/kansai-clerk.html"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "chibi-runtime": "0.6.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

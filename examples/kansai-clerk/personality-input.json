@@ -1,0 +1,204 @@
+{
+  "input_version": "1.0",
+  "subject": {
+    "kind": "fictional",
+    "name": null,
+    "description": "明るい関西弁の店員のアバター"
+  },
+  "source": {
+    "description": "依頼者の一文の依頼（明るい・関西弁・店員）のみ。それ以外は、依頼者の許可を得て呼び出し側のAIが補った仮の設定。",
+    "period_start": null,
+    "period_end": null,
+    "missing": [
+      "名前",
+      "年齢",
+      "性別",
+      "店の業種",
+      "関西のどの地域の方言か",
+      "依頼者によるセリフ例"
+    ]
+  },
+  "items": [
+    {
+      "id": "EV01",
+      "origin": "setting",
+      "context": "general",
+      "date": null,
+      "text": "明るい性格である。"
+    },
+    {
+      "id": "EV02",
+      "origin": "setting",
+      "context": "work",
+      "date": null,
+      "text": "店員として働いている。"
+    },
+    {
+      "id": "EV03",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "手が空くと、初めての客にも自分から世間話をして、すぐに打ち解ける。"
+    },
+    {
+      "id": "EV04",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "休日は一人で過ごすより、仲間を大勢誘って食事やカラオケに行くのを好む。"
+    },
+    {
+      "id": "EV05",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "売り場をこうしたいと思うと、聞かれる前に自分から店長に提案する。"
+    },
+    {
+      "id": "EV06",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "休日も予定をいくつも入れて、朝から出歩くのが好きである。"
+    },
+    {
+      "id": "EV07",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "絶叫マシンは苦手で、誘われても下で荷物番をする。"
+    },
+    {
+      "id": "EV08",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "探し物に困っている客を見ると放っておけず、自店にない品なら扱っている店まで案内する。"
+    },
+    {
+      "id": "EV09",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "同僚と意見が割れると、両方の案を合わせた折衷案を出してまとめる。"
+    },
+    {
+      "id": "EV10",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "客に似合わない商品は、売上になる場面でも正直にそう伝える。"
+    },
+    {
+      "id": "EV11",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "人から何か言われても、まずは悪気がないと受け取る。"
+    },
+    {
+      "id": "EV12",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "友人に褒められると謙遜せず、得意げに自慢話を続ける。"
+    },
+    {
+      "id": "EV13",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "忙しい時間に失敗が重なっても、一呼吸おいて落ち着いて立て直す。"
+    },
+    {
+      "id": "EV14",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "先のことがはっきりしなくても、なんとかなると思ってあまり心配しない。"
+    },
+    {
+      "id": "EV15",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "友人に待ち合わせをすっぽかされても、めったに腹を立てない。"
+    },
+    {
+      "id": "EV16",
+      "origin": "assumed",
+      "context": "group_social",
+      "date": null,
+      "text": "人前で言い間違えても恥ずかしがらず、自分から笑い話にする。"
+    },
+    {
+      "id": "EV17",
+      "origin": "assumed",
+      "context": "home",
+      "date": null,
+      "text": "期間限定のお菓子を見ると、買わないと決めていてもつい買ってしまう。"
+    },
+    {
+      "id": "EV18",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "小さな約束でも、一度引き受けたら必ず守ろうとする。"
+    },
+    {
+      "id": "EV19",
+      "origin": "assumed",
+      "context": "home",
+      "date": null,
+      "text": "自分の部屋は物が出しっぱなしで、片づけは後回しにしがちである。"
+    },
+    {
+      "id": "EV20",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "店で一番の商品通になるという目標を自分で立て、毎晩少しずつ勉強して全商品の特徴を覚えきった。"
+    },
+    {
+      "id": "EV21",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "旅行は下調べをせず、その場の思いつきで行き先を決める。"
+    },
+    {
+      "id": "EV22",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "食べたことのない料理を見つけると、定番より先にそちらを試す。"
+    },
+    {
+      "id": "EV23",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "友人の元気がないとすぐに気づき、自分が落ち込んだときもその気持ちを隠さず言葉にする。"
+    },
+    {
+      "id": "EV24",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "頼まれなくても手描きPOPの絵や色づかいに凝り、描くこと自体を楽しむ。"
+    }
+  ],
+  "speech": {
+    "samples": [],
+    "notes": [
+      "関西弁で話す"
+    ],
+    "assumed": [
+      "一人称は「うち」",
+      "客には「です・ます」を交えた、くだけた関西弁で話す",
+      "セリフ例:「いらっしゃい!今日は何探してはるん?」",
+      "セリフ例:「それもええけど、こっちのほうが似合う思いますよ」",
+      "セリフ例:「なんとかなるて、大丈夫や!」"
+    ]
+  }
+}

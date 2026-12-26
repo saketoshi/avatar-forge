@@ -1,0 +1,495 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "design",
+  "type": "object",
+  "properties": {
+    "design_version": {
+      "const": "1.0"
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "hair": {
+              "type": "object",
+              "properties": {
+                "shape": {
+                  "enum": [
+                    "bob",
+                    "short",
+                    "long",
+                    "ponytail"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "shape",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "eyes": {
+              "type": "object",
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "skin": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "outfit": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "apron",
+                    "shirt",
+                    "hoodie",
+                    "jacket"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "inner": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "accent": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "kind",
+                "color",
+                "inner",
+                "accent"
+              ],
+              "additionalProperties": false
+            },
+            "accessory": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "none",
+                    "hairclip",
+                    "glasses",
+                    "bandana"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "kind",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "scene": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "shop",
+                    "plain"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "accent": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "kind",
+                "color",
+                "accent"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "hair",
+            "eyes",
+            "skin",
+            "outfit",
+            "accessory",
+            "scene"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "origin",
+        "description",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "provider": {
+          "enum": [
+            "chibi-tts",
+            "none"
+          ]
+        },
+        "voice_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "provider",
+        "voice_id",
+        "speed",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "dialogue": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "greeting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "angry",
+                  "sad",
+                  "surprised",
+                  "relaxed"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gesture": {
+                "enum": [
+                  "none",
+                  "nod",
+                  "shake",
+                  "wave",
+                  "bow",
+                  "think"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "expression"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "angry",
+                  "sad",
+                  "surprised",
+                  "relaxed"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gesture": {
+                "enum": [
+                  "none",
+                  "nod",
+                  "shake",
+                  "wave",
+                  "bow",
+                  "think"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "expression"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2
+        },
+        "undecided": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "angry",
+                  "sad",
+                  "surprised",
+                  "relaxed"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gesture": {
+                "enum": [
+                  "none",
+                  "nod",
+                  "shake",
+                  "wave",
+                  "bow",
+                  "think"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "expression"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "undecided_keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              },
+              "facet_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[NEOAC][1-6]$"
+                }
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "expression": {
+                      "enum": [
+                        "neutral",
+                        "happy",
+                        "angry",
+                        "sad",
+                        "surprised",
+                        "relaxed"
+                      ]
+                    },
+                    "intensity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "gesture": {
+                      "enum": [
+                        "none",
+                        "nod",
+                        "shake",
+                        "wave",
+                        "bow",
+                        "think"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "expression"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "keywords",
+              "facet_ids",
+              "lines"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "origin",
+        "greeting",
+        "fallback",
+        "undecided",
+        "undecided_keywords",
+        "topics"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "design_version",
+    "locale",
+    "name",
+    "scenario",
+    "appearance",
+    "voice",
+    "dialogue"
+  ],
+  "additionalProperties": false
+}
