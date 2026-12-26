@@ -115,7 +115,14 @@ async function loadVrm({ vrmData, vrmUrl }) {
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.combineSkeletons(gltf.scene);
   VRMUtils.rotateVRM0(vrm);
-  vrm.scene.traverse((object) => { object.frustumCulled = false; });
+  vrm.scene.traverse((object) => {
+    object.frustumCulled = false;
+    // a skirt's waistband sits just under the hem of the top and pokes through when the body bends,
+    // so the top is drawn as if a few millimetres nearer
+    for (const material of object.isMesh ? [object.material].flat() : []) {
+      if (/Tops/i.test(material.name) && !material.isOutline) { material.polygonOffset = true; material.polygonOffsetFactor = -2; material.polygonOffsetUnits = -2500; }
+    }
+  });
   return vrm;
 }
 

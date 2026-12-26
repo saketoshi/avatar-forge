@@ -43,7 +43,7 @@ WebGLが使えないとき、またはモデルを読めないときは例外を
 
 口の動きは、`setViseme` の値、`analyser` の音量と文字から決めた形、文字だけ、の順に使います。文字だけの場合はかなを母音に直して動かすので、音声と厳密には一致しません。
 
-`appearance.style.accessory` の glasses（眼鏡）、hairclip（髪留め）、bandana（リボンで代用）は、読み込んだモデルの瞳と髪の位置を測って頭に付けます。
+`appearance.style.accessory` の glasses（眼鏡）、hairclip（髪留め）、bandana（水玉のバンダナ）は、読み込んだモデルの瞳と髪の位置を測って頭に付けます。
 
 `motionFromPersona` は性格の特性（活動性、陽気さ、不安など）から、動きの大きさ、速さ、話すときの手ぶり、視線を落とす頻度、まばたきの頻度を決めます。不明の特性は中間として扱います。
 

@@ -1,4 +1,4 @@
-// Small props built from primitives and fixed to the head: glasses, a hair clip, a bow standing in for a bandana.
+// Small props built from primitives and fixed to the head: glasses, a hair clip, a dotted bandana (a bow for anything else).
 // Positions are found by casting rays at the loaded model, so they sit on the surface whatever the base model is.
 import * as THREE from "three";
 
@@ -73,6 +73,38 @@ export function addAccessory(vrm, accessory) {
       temple.rotation.x = Math.PI / 2;
       temple.position.set(centre.x + side * (span * 0.5 + radius), centre.y + span * 0.02, z - span * 0.55);
       group.add(temple);
+    }
+  } else if (kind === "bandana") {
+    // a band over the top of the head from ear to ear, laid on the hair by casting rays inwards, and a knot at one side
+    const inside = centre.clone().add(new THREE.Vector3(0, span * 0.35, -span * 1.1));
+    const points = [];
+    for (let i = 0; i <= 8; i++) {
+      const angle = Math.PI * (0.06 + 0.88 * (i / 8)); // from the avatar's left ear, over the top, to the right ear
+      const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0.32 * Math.sin(angle)).normalize();
+      const at = hit(meshes, inside.clone().add(out.clone().multiplyScalar(0.6)), out.clone().negate());
+      if (at) points.push(at.add(out.multiplyScalar(span * 0.05)));
+    }
+    if (points.length < 5) return null;
+    const band = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, span * 0.19, 10), material);
+    group.add(band);
+    const dots = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const curve = new THREE.CatmullRomCurve3(points);
+    for (let i = 1; i < 12; i++) {
+      const p = curve.getPoint(i / 12), next = curve.getPoint(i / 12 + 0.01);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(span * 0.045, 8, 6), dots);
+      const forward = new THREE.Vector3(0, 0.25, 1).normalize();
+      dot.position.copy(p).add(forward.multiplyScalar(span * 0.17)).add(next.sub(p).normalize().multiplyScalar(i % 2 ? span * 0.02 : 0));
+      dot.position.y += (i % 2 ? 1 : -1) * span * 0.05;
+      group.add(dot);
+    }
+    const knotAt = points[1];
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(span * 0.26, span * 0.55, 12), material);
+      wing.position.copy(knotAt).add(new THREE.Vector3(span * 0.22, side * span * 0.3 - span * 0.1, 0));
+      wing.rotation.z = side > 0 ? Math.PI : 0;
+      wing.rotation.x = 0.3;
+      wing.scale.z = 0.5;
+      group.add(wing);
     }
   } else {
     // on the hair: up and to the avatar's left for a clip, higher for the bow
