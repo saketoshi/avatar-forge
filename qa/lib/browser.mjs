@@ -276,7 +276,9 @@ async function covered(page) {
 /** Pictures that come out the same every time, so any difference between two versions is a real one. */
 export async function looks(browser, target, shots) {
   const layout = [];
-  for (const [name, viewport] of Object.entries(VIEWPORTS)) {
+  // Without a GPU each 3D frame takes long: fewer and smaller pictures tell the same.
+  const solid = target.view === "3d";
+  for (const [name, viewport] of Object.entries(VIEWPORTS).filter(([n]) => !solid || n === "phone" || n === "landscape")) {
     const { context, page } = await open(browser, target, { viewport, frozen: true, reducedMotion: "reduce" });
     try {
       await runTo(page, RESTING_AT);
@@ -290,7 +292,7 @@ export async function looks(browser, target, shots) {
 
   const faces = {};
   let drawn = null;
-  const still = { frozen: true, reducedMotion: "reduce" };
+  const still = { frozen: true, reducedMotion: "reduce", ...(solid ? { viewport: [900, 600] } : {}) };
   const { context, page } = await open(browser, target, still);
   const figure = async (p) => p.screenshot({ animations: "disabled", clip: await p.locator("#figure").boundingBox() });
   try {

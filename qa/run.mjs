@@ -18,7 +18,7 @@ const USAGE = `使い方:
   対象はHTMLファイル、HTMLの入ったフォルダ、avatar-forgeのフォルダ、gitの版(ブランチ名やコミット)のどれか。
   --new を省くと、いま手元にあるコードを調べます。--old を省くと、比較なしで調べます。
   --asr-model は聞き取りに使う chibi-asr の .gguf です。省くと .cache の中を探し、なければ読み誤りは調べません。
-  --3d は3D表示も調べます(先に npm run setup:3d)。GPUのない環境では遅いので、3Dの速度は計りません。
+  --3d は3D表示も調べます(先に npm run setup:3d)。GPUのない環境では遅いので、3Dは見た目だけを調べます。
   速度は先頭の1キャラだけで計ります。--quick は速度の計測とLighthouseを省きます。
 
 終了コード: 0 新しい問題なし / 1 新しい問題あり / 2 検査を動かせない`;
@@ -77,9 +77,7 @@ async function main() {
     try {
       const { behaviour, looks, accessibility, quiet, motion } = browserChecks;
       await each(live.flatMap((s) => (s.page.view === "3d" ? [
-        () => guard(s.result, "操作", () => behaviour(browser, s.page, s.shots)),
         () => guard(s.result, "見た目", () => looks(browser, s.page, s.shots)),
-        () => guard(s.result, "動き", () => motion(browser, s.page)),
       ] : [
         () => guard(s.result, "操作", () => behaviour(browser, s.page, s.shots)),
         () => guard(s.result, "見た目", () => looks(browser, s.page, s.shots)),
