@@ -14,7 +14,7 @@ node run.mjs --old 前.html --new 後.html
 
 | 見るもの | 道具 |
 |---|---|
-| 画面5種と表情の新旧差分、表情の見分け、動いているか | Playwright、pixelmatch |
+| 画面5種と表情の新旧差分、頭が隠れていないか、表情の見分け、動いているか | Playwright、pixelmatch |
 | 会話台本、割り込み、長文、タグ入力、上限、キーボード操作、外部通信、エラー | Playwright |
 | 起動時間、fps、メモリ、低速スマホでの表示速度 | Playwright、Lighthouse |
 | アクセシビリティ | axe-core、Lighthouse |
