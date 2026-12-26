@@ -6,4 +6,5 @@ import ehon from './ehon.js';
 import katei from './katei.js';
 import modern from './modern.js';
 import anime from './anime.js';
-export const PACKS = { hinata, maki, koharu, misaki, ehon, katei, modern, anime, };
+import makiAnime from './maki-anime.js';
+export const PACKS = { 'maki-anime': makiAnime, hinata, maki, koharu, misaki, ehon, katei, modern, anime, };
