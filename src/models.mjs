@@ -40,21 +40,30 @@ export function localModel({ url = "http://localhost:11434", model } = {}) {
       if (init?.signal?.aborted) throw error;
       throw new Error("ローカルAIに接続できません。起動しているか、このページからの接続を許可しているか確認してください");
     }
-    if (!response.ok) throw new Error(`ローカルAIがエラーを返しました(${response.status})`);
+    if (!response.ok) throw Object.assign(new Error(`ローカルAIがエラーを返しました(${response.status})`), { status: response.status });
     return response.json();
   };
+  let quick = true;
   return {
     name: "ローカルAI",
     async reply({ system, messages, signal }) {
       model ||= (await get("/v1/models", { signal })).data?.[0]?.id;
       if (!model) throw new Error("ローカルAIに使えるモデルがありません");
-      const data = await get("/v1/chat/completions", {
+      const ask = (extra) => get("/v1/chat/completions", {
         method: "POST", signal, headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          model, stream: false, messages: [{ role: "system", content: system }, ...messages],
-          response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema: REPLY_SCHEMA } },
+          model, stream: false, max_tokens: 1000, messages: [{ role: "system", content: system }, ...messages],
+          response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema: REPLY_SCHEMA } }, ...extra,
         }),
       });
+      let data;
+      try { // thinking first takes a small model tens of seconds; a server that does not know these settings is asked without
+        data = await ask(quick ? { reasoning_effort: "none", chat_template_kwargs: { enable_thinking: false } } : {});
+      } catch (error) {
+        if (!quick || error.status !== 400) throw error;
+        quick = false;
+        data = await ask({});
+      }
       return (data.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "");
     },
   };

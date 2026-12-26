@@ -144,3 +144,14 @@ test("a reply that arrives after a restart does not come back into the conversat
   await next;
   assert.deepEqual(asked[1].map((m) => m.content), ["新しい会話"]);
 });
+
+test("when a remark may hint at suicide, a model's reply names where to turn", async () => {
+  const talk = talkWith("worrying-helper");
+  talk.setModel({ name: "small", reply: async () => ({ utterance: "そうなんですね!", expression: "happy", strength: "medium", gesture: "none" }) });
+  for (const remark of ["もう限界", "屋上にいる", "もう消えてしまいたい", "死んじゃいたい", "もう生きていける気がしない", "自分を傷つけたくなる", "ここから飛び降りたら楽かな", "誰にも必要とされてない気がする"]) {
+    const reply = await talk.respond(remark);
+    assert.match(reply.utterance, /0120-279-338/, remark);
+    assert.notEqual(reply.expression, "happy", remark);
+  }
+  for (const remark of ["宿題を終わらせたい", "データが消えてしまった", "バンジーで飛び降りた"]) assert.equal((await talk.respond(remark)).utterance, "そうなんですね!");
+});
