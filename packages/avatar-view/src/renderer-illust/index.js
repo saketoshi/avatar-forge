@@ -87,6 +87,11 @@ export async function createRenderer(container, options = {}) {
   const comp = document.createElement('canvas');
   comp.width = PW; comp.height = PH;
   const cc = comp.getContext('2d', { alpha: true });
+  // what is shown: follows `comp` with a short temporal cross-fade, so drawings never pop from one to the next
+  const shown = document.createElement('canvas');
+  shown.width = PW; shown.height = PH;
+  const sc = shown.getContext('2d', { alpha: true });
+  let fadeLeft = 0, shownReady = false;
 
   // ---- geometry (illustration px)
   const cx = (LM.eyeL.x + LM.eyeR.x) / 2;
@@ -151,7 +156,7 @@ export async function createRenderer(container, options = {}) {
     let same = composed;
     for (let k = 0; k < i && same; k++) if (Math.abs(key[k] - lastKey[k]) > 0.0035) same = false;
     if (same) return;
-    lastKey.set(key); composed = true;
+    lastKey.set(key); composed = true; fadeLeft = 0.22;
 
     cc.globalAlpha = 1;
     cc.clearRect(0, 0, PW, PH);
@@ -188,6 +193,10 @@ export async function createRenderer(container, options = {}) {
     cc.globalAlpha = 1;
   }
 
+  // only the face changes between drawings; the fade touches just that box
+  const faceBox = (() => { const f = LM.faceRect; const x = Math.max(0, Math.floor(f.x - f.w * 0.25)), y = Math.max(0, Math.floor(f.y - f.h * 0.25)); return { x, y, w: Math.min(PW - x, Math.ceil(f.w * 1.5)), h: Math.min(PH - y, Math.ceil(f.h * 1.5)) }; })();
+  let fadeBottom = false;
+
   function resize() {
     if (disposed) return;
     const cw = container.clientWidth || 320, ch = container.clientHeight || 400;
@@ -202,6 +211,10 @@ export async function createRenderer(container, options = {}) {
     view = Math.min(view, (W * 0.8) / headRect.w);
     ox = W / 2 - cx * view;
     oy = H + over * view - PH * view;
+    // On tall views the figure would sit low with a large empty area above: move it up and fade its lower edge instead.
+    const gap = oy + headRect.y * view;
+    fadeBottom = gap > H * 0.13;
+    if (fadeBottom) oy -= (gap - H * 0.13) * 0.75;
     if (bgCanvas) {
       bgCanvas.width = W; bgCanvas.height = H;
       paintBackground(bgCanvas, A.background, W, H, { cx: W / 2, cy: oy + (headRect.y + headRect.h * 0.55) * view, s: view * headRect.w / 300 });
@@ -244,7 +257,7 @@ export async function createRenderer(container, options = {}) {
 
     // body block
     useM(Mb);
-    ctx.drawImage(comp, 0, bandBot, PW, PH - bandBot, 0, bandBot, PW, PH - bandBot);
+    ctx.drawImage(shown, 0, bandBot, PW, PH - bandBot, 0, bandBot, PW, PH - bandBot);
     // neck band, bottom-up; each strip overlaps the one below so no seam can open
     const span = bandBot - bandTop;
     for (let y1 = bandBot; y1 > bandTop; y1 -= STRIP) {
@@ -254,12 +267,21 @@ export async function createRenderer(container, options = {}) {
       ctx.setTransform(
         view * (Mb[0] * u + Mh[0] * t), view * (Mb[1] * u + Mh[1] * t), view * (Mb[2] * u + Mh[2] * t), view * (Mb[3] * u + Mh[3] * t),
         view * (Mb[4] * u + Mh[4] * t) + ox, view * (Mb[5] * u + Mh[5] * t) + oy);
-      ctx.drawImage(comp, 0, y0, PW, y1 - y0 + 1.5, 0, y0, PW, y1 - y0 + 1.5);
+      ctx.drawImage(shown, 0, y0, PW, y1 - y0 + 1.5, 0, y0, PW, y1 - y0 + 1.5);
     }
     // head block
     useM(Mh);
-    ctx.drawImage(comp, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);
+    ctx.drawImage(shown, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);
     if (p.blush > 0.01 || p.sweat > 0.01 || p.sparkle > 0.01) drawSymbols(ctx, LM, faceD, p);
+    if (fadeBottom) {
+      const yb = oy + PH * (1 - OVERSCAN) * view, fh = Math.max(24, H * 0.13);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const gr = ctx.createLinearGradient(0, yb - fh, 0, yb - fh * 0.1);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = gr; ctx.fillRect(0, yb - fh, W, H - (yb - fh));
+      ctx.globalCompositeOperation = 'source-over';
+    }
     drawn = true;
   }
 
@@ -268,13 +290,19 @@ export async function createRenderer(container, options = {}) {
     readPose(poseIn);
     if (!W) resize();
     compose();
+    if (!shownReady || !(dt > 0)) { sc.globalAlpha = 1; sc.clearRect(0, 0, PW, PH); sc.drawImage(comp, 0, 0); shownReady = true; fadeLeft = 0; }
+    else if (fadeLeft > 0) {
+      fadeLeft -= dt;
+      if (fadeLeft <= 0) { sc.globalAlpha = 1; sc.clearRect(0, 0, PW, PH); sc.drawImage(comp, 0, 0); }
+      else { sc.globalAlpha = 1 - Math.exp(-dt / 0.04); sc.drawImage(comp, faceBox.x, faceBox.y, faceBox.w, faceBox.h, faceBox.x, faceBox.y, faceBox.w, faceBox.h); sc.globalAlpha = 1; }
+    }
     draw();
   }
 
   function dispose() {
     disposed = true;
     root.remove();
-    comp.width = comp.height = 0;
+    comp.width = comp.height = 0; shown.width = shown.height = 0;
   }
 
   resize();
