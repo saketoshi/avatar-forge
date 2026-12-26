@@ -1,9 +1,15 @@
 // The avatar's voice in a page.
 //   const voice = createVoice(voiceJson, {models, lines, createWorker});
 //   await voice.prepare()                                        from a click; rejects when there can be no voice
-//   await voice.speak(text, {expression, intensity, queue, live}) ->  once it is heard: {analyser, durationMs, done}, null if it was stopped before
-//   voice.stop(); voice.as(otherVoiceJson); voice.close()
-//   voice.on("start" | "sentence" | "viseme" | "end" | "error", callback) -> a function that takes it off
+//   await voice.speak(text, {expression, intensity, queue, live, id}) ->  once it is heard: {analyser, durationMs, done}, null if it was stopped before
+//   voice.stop() -> how far each text got: [{id, text, stopped, heard, estimated, playedMs}], the one being said first; [] when silent
+//   voice.as(otherVoiceJson); voice.close()
+//   voice.on("start" | "sentence" | "viseme" | "end" | "report" | "error", callback) -> a function that takes it off
+// "report" gives the same for every text once, also for one that nobody heard; "end" and `done` only for one that began.
+// `heard` is the beginning of `text` that came out of the speaker, "" for a text still waiting; `estimated` says that it ends
+// inside a sentence, where the place is right to a character or two.
+import { heardTo } from "./heard.mjs";
+
 const SHAPES = ["aa", "ih", "ou", "ee", "oh"];
 const closed = () => ({ aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 });
 
@@ -76,25 +82,44 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
     if (!speaking.length) emit("viseme", closed());
   }
 
+  /** What has come out of the speaker by now. */
+  function report(item, stopped) {
+    const { label: id, text, parts } = item;
+    if (!stopped) return { id, text, stopped, heard: text, estimated: false, playedMs: parts.length ? Math.round(1000 * (parts.at(-1).to - parts[0].from)) : 0 };
+    const now = parts.length ? context.currentTime - (context.outputLatency || 0) : 0;     // still on its way to the speaker
+    const begun = parts.filter((p) => p.from < now), last = begun.at(-1);
+    if (!last) return { id, text, stopped, heard: "", estimated: false, playedMs: 0 };
+    const end = heardTo(text, last, now - last.from);
+    return {
+      id, text, stopped, heard: text.slice(0, end), estimated: end !== last.end && end !== last.start,
+      playedMs: Math.round(1000 * (Math.min(now, last.to) - parts[0].from)),
+    };
+  }
+
   function finish(item, stopped) {
     if (item.finished) return;
+    const told = report(item, stopped);
     item.finished = true;
     item.isReady();
     leave(item);
     item.resolve(null);                                 // when nothing was heard yet; later calls do nothing
-    if (item.started) emit("end", { text: item.text, stopped });
-    item.done();
+    if (item.started) emit("end", told);
+    emit("report", told);
+    item.done(told);
+    return told;
   }
 
   const stop = () => {
+    const told = [];
     for (const item of speaking) {
       worker?.postMessage({ type: "cancel", id: item.id });
       for (const { source, gain } of item.parts) {      // 15 ms down, without a click
         gain.gain.setTargetAtTime(0, context.currentTime, 0.004);
         source.stop(context.currentTime + 0.015);
       }
-      finish(item, true);
+      told.push(finish(item, true));
     }
+    return told;
   };
 
   function made({ audio, sampleRate }) {
@@ -111,14 +136,14 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
     else finish(item, false);
   }
 
-  function play(item, buffer, { mouth, pause, part }) {
+  function play(item, buffer, { mouth, pause, part, start, end, stretches }) {
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffer;
     source.connect(gain).connect(analyser);
     const before = speaking.flatMap((s) => s.parts).at(-1);
     const from = Math.max(context.currentTime + 0.02, before ? before.to + before.pause : 0);
     source.start(from);
-    item.parts.push({ source, gain, from, to: from + buffer.duration, mouth, pause });
+    item.parts.push({ source, gain, from, to: from + buffer.duration, mouth, pause, start, end, stretches });
     setTimeout(() => {
       if (item.finished) return;
       if (!item.started) {
@@ -151,9 +176,9 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
       const voices = await ready;
       if (!voices.includes(voice.voice_id)) throw new Error(`声 ${voice.voice_id} がありません`);
     },
-    async speak(text, { expression = "neutral", intensity, queue = false, live = false } = {}) {
+    async speak(text, { expression = "neutral", intensity, queue = false, live = false, id = null } = {}) {
       if (!queue) stop();
-      const item = { id: ++seq, text, parts: [], seconds: 0, complete: false, started: false, finished: false };
+      const item = { id: ++seq, label: id, text, parts: [], seconds: 0, complete: false, started: false, finished: false };
       item.end = new Promise((resolve) => { item.done = resolve; });
       item.ready = new Promise((resolve) => { item.isReady = resolve; });     // all of it is made
       const before = speaking.at(-1)?.ready;
@@ -172,7 +197,7 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
             try {
               const buffer = await context.decodeAudioData(bytes(line.audio));
               if (item.finished) return;
-              play(item, buffer, { mouth: line.mouth, pause: 0.2, part: text });
+              play(item, buffer, { mouth: line.mouth, pause: 0.2, part: text, start: 0, end: text.length, stretches: [[0, buffer.duration]] });
               return complete(item);
             } catch (error) { console.warn("voice line:", error); }          // made here instead
             if (item.finished) return;
