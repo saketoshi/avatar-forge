@@ -10,3 +10,5 @@
 - speak は本体と同じ `speak({ text, analyser, durationMs })` を受ける。analyser があれば音の大きさで口の開きを変える（実際の声では未確認）。
 - 未確認: 本体（PR 1）への組み込み、appearance の色の受け取り方の本体スキーマとの照合、実機での表示、音声との口の同期（setViseme は対応、speak は文字からの簡易な口の動き）。
 - キャラの描き分け（12:40追加）: appearance.style の skin、hair.color、hair.shape（bob/short/long/ponytail/buzz/balding）、eyes.color、outfit.kind/type（apron、jacketやlabcoatなどの上着、hoodie）、outfit.color/inner/accent、accessory（glasses、bandana、hairclip）を読む。`?cast` で本体の4人を人形で表示（8_本体の4人.jpg）。`background: false` で背景を透明にする。
+- 12:38追加: レビュー v2（軸G 4.5、見た目4.25、動き3.75）の指摘を反映。バンダナに水玉と結び目、怒りマークを大きく、style.build（slim/sturdy）と age（elder は背を丸めて低く）で体型に差、motion.expressiveness で表情と口の大きさを性格から受け取る。フェルト人形は手本の絵（tool-research/doll/人形_女性_基準.png）に寄せて、前髪をひとかたまりに、まゆを細く、ほおを大きく、口を珊瑚色にした。
+- 声での口の動き: 音を鳴らした analyser を渡すと口が開き（開き0.19）、音を止めると閉じる（0.0003）ことを自動試験で確認。本体の実際の声（mofu）では未確認。
