@@ -56,7 +56,7 @@ export function normalizeAppearance(input) {
   const imp = IMPRESSION_DEFAULTS[impression] || { shape: d.eyes.shape, brows: d.eyes.brows, face: d.face };
   return {
     name: typeof a.name === 'string' ? a.name.slice(0, 80) : d.name,
-    style: 'anime',
+    style: a.style === 'mascot' ? 'mascot' : 'anime',
     skin: color(a.skin, d.skin),
     hair: {
       color: color(hair.color, d.hair.color),

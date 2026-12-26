@@ -102,7 +102,7 @@ export class AvatarController {
     this.rand = mulberry32(options.seed ?? (Date.now() & 0xffffffff));
     this.noise = makeNoise(this.rand);
     this.profile = { ...DEFAULT_MOTION };
-    this.reduced = options.reducedMotion ? 0.3 : 1;
+    this.reduced = options.reducedMotion ? 0.2 : 1;
     this.motion = this.reduced;
     this.setMotionProfile(options.motion);
     this.thinkingPose = options.thinkingPose !== false;

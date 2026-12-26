@@ -30,7 +30,7 @@ function mix(a, b, t) {
 export function adaptAppearance(input, name) {
   const src = input && typeof input === 'object' ? input : {};
   if (!src.style || typeof src.style !== 'object') {
-    return normalizeAppearance({ ...src, name: src.name || name || '' });
+    return normalizeAppearance({ ...src, name: src.name || name || '', style: src.style === 'mascot' || src.look === 'mascot' ? 'mascot' : 'anime' });
   }
   const s = src.style;
   const hair = s.hair || {};
@@ -39,6 +39,7 @@ export function adaptAppearance(input, name) {
   const acc = s.accessory || {};
   const out = {
     name: name || src.name || '',
+    style: s.look === 'mascot' || src.look === 'mascot' ? 'mascot' : 'anime',
     skin: s.skin,
     hair: { style: hair.style || hair.shape, bangs: hair.bangs, color: hair.color, highlight: hair.highlight, receding: hair.receding },
     eyes: { color: s.eyes && s.eyes.color, shape: s.eyes && s.eyes.shape, brows: s.eyes && s.eyes.brows },
