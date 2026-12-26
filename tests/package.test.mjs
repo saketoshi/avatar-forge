@@ -223,6 +223,18 @@ test("words put into a page cannot leave the place they are put in", () => {
   assert.doesNotMatch(script(hostile), /<\/script|<!--/i);
 });
 
+test("a photo3d pack is accepted, and refused when its mesh does not add up", () => {
+  const good = JSON.parse(readFileSync(new URL("../examples/photo-listener/illustration.json", import.meta.url), "utf8"));
+  const errors = (illustration) => validatePackage(built({ illustration })).errors.join();
+  assert.equal(errors(good), "");
+  const { mesh } = good;
+  for (const bad of [
+    { ...mesh, tris: [...mesh.tris.slice(0, -1), mesh.z.length] }, { ...mesh, xy: mesh.xy.slice(2) }, { ...mesh, masks: { ...mesh.masks, head: null } },
+    { ...mesh, deltas: { ...mesh.deltas, aa: ["x"] } }, null,
+  ]) assert.match(errors({ ...good, mesh: bad }), /パックの形/);
+  assert.match(errors({ ...good, targets: { ...good.targets, aa: "https://example.com/a.webp" } }), /外部の画像/);
+});
+
 test("the evidence stays outside the package even when --out ends in a slash", () => {
   const dir = mkdtempSync(join(tmpdir(), "forge-"));
   execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/bright-clerk/personality.json", "examples/bright-clerk/design.json", "--out", `${dir}/a/`], { cwd: new URL("..", import.meta.url), stdio: "ignore" });

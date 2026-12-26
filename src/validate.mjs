@@ -59,7 +59,8 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     let pack = null;
     try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} がJSONとして読めません`); }
     const size = (v) => Number.isInteger(v) && v > 0 && v <= 4096;
-    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && pack.layers && typeof pack.layers === "object")) errors.push(`${ILLUSTRATION}: 絵のパックの形ではありません(width、height、base、landmarks、layersが必要です)`);
+    const flat = pack?.layers && typeof pack.layers === "object";
+    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: 絵のパックの形ではありません(width、height、base、landmarksと、layersかphoto3dのmeshが必要です)`);
     if (pack && outside({ ...pack, meta: null })) errors.push(`${ILLUSTRATION}: 外部の画像や、画像でないデータを指しています`);
   }
 
@@ -68,6 +69,19 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     (visibility === "public" ? errors : warnings).push(message);
   }
   return { errors, warnings };
+}
+
+/** A photo3d pack: every list has one entry (or two) per point, and no triangle names a point that is not there. */
+function photoMesh({ mesh, crop, targets, landmarks }) {
+  const numbers = (list, length) => Array.isArray(list) && list.length === length && list.every(Number.isFinite);
+  const points = mesh?.z?.length;
+  return points > 0 && points <= 20000 && numbers(mesh.z, points) && numbers(mesh.xy, points * 2)
+    && Array.isArray(mesh.tris) && mesh.tris.length > 0 && mesh.tris.length <= 120000 && mesh.tris.length % 3 === 0
+    && mesh.tris.every((i) => Number.isInteger(i) && i >= 0 && i < points) && numbers(mesh.inner, mesh.tris.length / 3)
+    && ["mouth", "eyeL", "eyeR", "face", "head"].every((k) => numbers(mesh.masks?.[k], points))
+    && Object.values(mesh.deltas ?? {}).every((d) => numbers(d, points * 2))
+    && numbers(crop, 4) && crop[2] > 0 && crop[3] > 0 && !!targets && typeof targets === "object"
+    && numbers(landmarks.pivot, 3) && numbers(landmarks.faceCenter, 2);
 }
 
 /** Evidence quoted in a package made from a real person. Evidence is private; the package holds only judgments. */

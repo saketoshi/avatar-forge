@@ -49,9 +49,17 @@ async function makeView() {
       look = own;
     }
   }
-  const drawn = look === "2d" ? { pack: pkg.illustration ?? undefined } : { look: "mascot" };
-  $("figure").dataset.view = look;
-  return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, ...drawn });
+  const draw = (id) => {
+    $("figure").dataset.view = id;
+    return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, ...(id === "2d" ? { pack: pkg.illustration ?? undefined } : { look: "mascot" }) });
+  };
+  try { return await draw(look); } catch (error) {
+    if (look === "mascot") throw error;
+    console.warn(`${look}:`, error); // a photo3d picture needs WebGL
+    $("figure").replaceChildren();
+    notice(`${LOOKS[look].label}で表示できなかったので、${LOOKS.mascot.label}にしました。`);
+    return draw("mascot");
+  }
 }
 
 function labelView() {
