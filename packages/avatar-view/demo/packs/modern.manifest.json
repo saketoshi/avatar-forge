@@ -1,0 +1,21 @@
+{
+  "name": "modern",
+  "dir": "/mnt/project-files/tool-research/anime-style/現代版/",
+  "roles": {
+    "base": "3_基準.png",
+    "cutout": "3_基準_透過.png",
+    "eyes_closed": "3_目閉じ.png",
+    "mouth_aa": "3_口_あ.png",
+    "mouth_ih": "3_口_い.png",
+    "mouth_ou": "3_口_う.png",
+    "mouth_ee": "3_口_え.png",
+    "mouth_oh": "3_口_お.png",
+    "expr_happy": "3_喜び.png",
+    "expr_sad": "3_悲しみ.png",
+    "expr_angry": "3_怒り.png",
+    "expr_surprised": "3_驚き.png"
+  },
+  "meta": {
+    "license": "generated images; fictional character"
+  }
+}

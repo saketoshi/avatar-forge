@@ -1,0 +1,19 @@
+{
+  "name": "koharu",
+  "dir": "/mnt/project-files/tool-research/2d/",
+  "roles": {
+    "base": "小春_基準.png",
+    "cutout": "小春_基準_透過.png",
+    "eyes_closed": "小春_目閉じ.png",
+    "mouth_aa": "小春_口_あ.png",
+    "mouth_ih": "小春_口_い.png",
+    "mouth_ou": "小春_口_う.png",
+    "mouth_ee": "小春_口_え.png",
+    "mouth_oh": "小春_口_お.png",
+    "expr_happy": "小春_喜び.png",
+    "expr_angry": "小春_怒り.png",
+    "expr_sad": "小春_悲しみ.png",
+    "expr_surprised": "小春_驚き.png"
+  },
+  "meta": { "model": "FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp", "license": "generated images; fictional character" }
+}

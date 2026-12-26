@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{CSP}}
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{ABOUT}}">
+<style>{{CSS}}</style>
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="アバター">
+    <div class="awning" aria-hidden="true"></div>
+    <div class="figure" id="figure"></div>
+    <div class="counter" aria-hidden="true"></div>
+    <p class="plate" id="plate"></p>
+    <p class="fictional" id="fictional" hidden>AIで作った架空の人物です</p>
+  </section>
+  <section class="talk" aria-label="会話">
+    <header>
+      <div class="cast" id="cast" role="group" aria-label="話す相手" hidden></div>
+      <select id="view-mode" aria-label="見た目" hidden></select>
+      <button id="voice" type="button" hidden></button>
+      <button id="open-sheet" type="button">設定</button>
+      <button id="reset" type="button">最初から</button>
+    </header>
+    <p class="scripted" id="scripted" hidden>見本の会話。相談はできません。<button type="button" id="connect">AIにつなぐ</button> <button type="button" id="turn-to">相談先</button></p>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <p class="help" id="help" role="note" hidden>つらいとき <a href="tel:0120279338">0120-279-338</a>(24時間) 危ないとき <a href="tel:119">119</a> <a href="tel:110">110</a></p>
+    <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="会話の記録"></div>
+    <div class="chips" id="chips"></div>
+    <form id="form"><label class="sr" for="input">話しかける</label>
+      <input id="input" autocomplete="off" placeholder="話しかける" enterkeyhint="send" maxlength="500"><button type="submit">送る</button></form>
+  </section>
+</main>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-body" id="sheet-body"></div></dialog>
+<script id="data" type="application/json">{{DATA}}</script>
+<script id="voice-models" type="application/json">{{MODELS}}</script>
+<script id="voice-lines" type="application/json">{{LINES}}</script>
+<script id="voice-worker" type="text/plain">{{WORKER}}</script>
+<script id="view-3d-models" type="application/json">{{VRMMODELS}}</script>
+<script id="view-3d" type="text/plain">{{VRMVIEW}}</script>
+<script id="view-doll" type="text/plain">{{DOLLVIEW}}</script>
+<script>{{APP}}</script>
+</body>
+</html>

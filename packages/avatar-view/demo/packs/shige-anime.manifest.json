@@ -1,0 +1,22 @@
+{
+  "name": "shige-anime",
+  "dir": "/mnt/project-files/tool-research/anime-style/現代版/",
+  "roles": {
+    "base": "shige_基準.png",
+    "cutout": "shige_基準_透過.png",
+    "eyes_closed": "shige_目閉じ.png",
+    "mouth_aa": "shige_口_あ.png",
+    "mouth_ih": "shige_口_い.png",
+    "mouth_ou": "shige_口_う.png",
+    "mouth_ee": "shige_口_え.png",
+    "mouth_oh": "shige_口_お.png",
+    "expr_happy": "shige_喜び.png",
+    "expr_sad": "shige_悲しみ.png",
+    "expr_angry": "shige_怒り.png",
+    "expr_surprised": "shige_驚き.png"
+  },
+  "meta": {
+    "license": "generated images; fictional character",
+    "look": "細い線のアニメ"
+  }
+}

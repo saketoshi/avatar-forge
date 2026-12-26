@@ -1,0 +1,473 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "persona",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "character_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]{1,40}$"
+    },
+    "name_origin": {
+      "enum": [
+        "user",
+        "ai_proposal"
+      ]
+    },
+    "fictional_or_derived": {
+      "enum": [
+        "fictional",
+        "derived"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "personality": {
+      "type": "object",
+      "properties": {
+        "instrument_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "N",
+                  "E",
+                  "O",
+                  "A",
+                  "C"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tendency": {
+                "enum": [
+                  "high",
+                  "somewhat_high",
+                  "mixed",
+                  "somewhat_low",
+                  "low",
+                  "unknown"
+                ]
+              },
+              "evidence_level": {
+                "enum": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "defined"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "tendency",
+              "evidence_level"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 5,
+          "maxItems": 5
+        },
+        "facets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[NEOAC][1-6]$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tendency": {
+                "enum": [
+                  "high",
+                  "somewhat_high",
+                  "mixed",
+                  "somewhat_low",
+                  "low",
+                  "unknown"
+                ]
+              },
+              "evidence_level": {
+                "enum": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "defined"
+                ]
+              },
+              "provenance": {
+                "enum": [
+                  "observed",
+                  "self_reported",
+                  "inferred",
+                  "creative",
+                  "unknown"
+                ]
+              },
+              "basis": {
+                "enum": [
+                  "user_setting",
+                  "source_work",
+                  "ai_assumed",
+                  "self_reported",
+                  "observed",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "tendency",
+              "evidence_level",
+              "provenance",
+              "basis"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 30,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "instrument_reference",
+        "method",
+        "domains",
+        "facets"
+      ],
+      "additionalProperties": false
+    },
+    "core": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "trait": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shows_as": {
+            "type": "string"
+          },
+          "facet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[NEOAC][1-6]$"
+            }
+          },
+          "provenance": {
+            "enum": [
+              "observed",
+              "self_reported",
+              "inferred",
+              "creative",
+              "unknown"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "user_setting",
+              "source_work",
+              "ai_assumed",
+              "self_reported",
+              "observed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "trait",
+          "facet_ids",
+          "provenance",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "usually": {
+            "type": "string",
+            "minLength": 1
+          },
+          "but": {
+            "type": "string",
+            "minLength": 1
+          },
+          "when": {
+            "type": "string",
+            "minLength": 1
+          },
+          "leaks": {
+            "type": "string"
+          },
+          "provenance": {
+            "enum": [
+              "observed",
+              "self_reported",
+              "inferred",
+              "creative",
+              "unknown"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "user_setting",
+              "source_work",
+              "ai_assumed",
+              "self_reported",
+              "observed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "usually",
+          "but",
+          "when",
+          "provenance",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "behaviors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "behavior": {
+            "type": "string",
+            "minLength": 1
+          },
+          "facet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[NEOAC][1-6]$"
+            }
+          },
+          "evidence_level": {
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high",
+              "defined"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "observed",
+              "self_reported",
+              "inferred",
+              "creative",
+              "unknown"
+            ]
+          },
+          "basis": {
+            "enum": [
+              "user_setting",
+              "source_work",
+              "ai_assumed",
+              "self_reported",
+              "observed",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "situation",
+          "behavior",
+          "facet_ids",
+          "evidence_level",
+          "provenance",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "expression": {
+      "type": "object",
+      "properties": {
+        "first_person": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "first_person",
+        "observations",
+        "caution"
+      ],
+      "additionalProperties": false
+    },
+    "not_assessed": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "values",
+          "cognition",
+          "interests",
+          "goals"
+        ]
+      }
+    },
+    "boundaries": {
+      "type": "object",
+      "properties": {
+        "do_not_portray": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "undecided_facets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[NEOAC][1-6]$"
+          }
+        },
+        "undecided_other": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "do_not_portray",
+        "undecided_facets",
+        "undecided_other"
+      ],
+      "additionalProperties": false
+    },
+    "source_scope": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "description",
+        "missing"
+      ],
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "consent": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "approved"
+          ]
+        },
+        "pending_items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "pending_items"
+      ],
+      "additionalProperties": false
+    },
+    "request": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "speech_notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "schema_version",
+    "character_name",
+    "name_origin",
+    "fictional_or_derived",
+    "summary",
+    "personality",
+    "core",
+    "tensions",
+    "behaviors",
+    "expression",
+    "not_assessed",
+    "boundaries",
+    "source_scope",
+    "limitations",
+    "consent",
+    "request",
+    "speech_notes"
+  ],
+  "additionalProperties": false
+}

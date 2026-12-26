@@ -1,0 +1,22 @@
+{
+  "name": "maki-anime",
+  "dir": "/mnt/project-files/tool-research/anime-style/現代版/",
+  "roles": {
+    "base": "maki_基準.png",
+    "cutout": "maki_基準_透過.png",
+    "eyes_closed": "maki_目閉じ.png",
+    "mouth_aa": "maki_口_あ.png",
+    "mouth_ih": "maki_口_い.png",
+    "mouth_ou": "maki_口_う.png",
+    "mouth_ee": "maki_口_え.png",
+    "mouth_oh": "maki_口_お.png",
+    "expr_happy": "maki_喜び.png",
+    "expr_sad": "maki_悲しみ.png",
+    "expr_angry": "maki_怒り.png",
+    "expr_surprised": "maki_驚き.png"
+  },
+  "meta": {
+    "license": "generated images; fictional character",
+    "look": "細い線のアニメ"
+  }
+}

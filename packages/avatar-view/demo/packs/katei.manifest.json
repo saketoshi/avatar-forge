@@ -1,0 +1,21 @@
+{
+  "name": "katei",
+  "dir": "/mnt/project-files/tool-research/anime-style/",
+  "roles": {
+    "base": "B_立ち姿_基準.png",
+    "cutout": "B_立ち姿_基準_透過.png",
+    "eyes_closed": "B_立ち姿_目閉じ.png",
+    "mouth_aa": "B_立ち姿_口_あ.png",
+    "mouth_ih": "B_立ち姿_口_い.png",
+    "mouth_ou": "B_立ち姿_口_う.png",
+    "mouth_ee": "B_立ち姿_口_え.png",
+    "mouth_oh": "B_立ち姿_口_お.png",
+    "expr_happy": "B_立ち姿_喜び.png",
+    "expr_sad": "B_立ち姿_悲しみ.png",
+    "expr_angry": "B_立ち姿_怒り.png",
+    "expr_surprised": "B_立ち姿_驚き.png"
+  },
+  "meta": {
+    "license": "generated images; fictional character"
+  }
+}

@@ -1,0 +1,1645 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "design",
+  "type": "object",
+  "properties": {
+    "design_version": {
+      "const": "1.0"
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]{1,40}$"
+        },
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "hair": {
+              "type": "object",
+              "properties": {
+                "shape": {
+                  "enum": [
+                    "bob",
+                    "short",
+                    "long",
+                    "ponytail",
+                    "buzz",
+                    "balding"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "bangs": {
+                  "enum": [
+                    "straight",
+                    "side",
+                    "parted"
+                  ]
+                },
+                "receding": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "shape",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "eyes": {
+              "type": "object",
+              "properties": {
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "shape": {
+                  "enum": [
+                    "round",
+                    "tsurime",
+                    "tareme",
+                    "narrow"
+                  ]
+                },
+                "brows": {
+                  "enum": [
+                    "soft",
+                    "straight",
+                    "arched",
+                    "thick"
+                  ]
+                }
+              },
+              "required": [
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "skin": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "outfit": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "apron",
+                    "shirt",
+                    "hoodie",
+                    "jacket"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "inner": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "accent": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "type": {
+                  "enum": [
+                    "apron",
+                    "hoodie",
+                    "blazer",
+                    "tshirt",
+                    "labcoat",
+                    "cardigan"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "color",
+                "inner",
+                "accent"
+              ],
+              "additionalProperties": false
+            },
+            "accessory": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "none",
+                    "hairclip",
+                    "glasses",
+                    "bandana"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "kind",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "scene": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "shop",
+                    "plain"
+                  ]
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "accent": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "kind",
+                "color",
+                "accent"
+              ],
+              "additionalProperties": false
+            },
+            "face": {
+              "enum": [
+                "round",
+                "oval",
+                "sharp"
+              ]
+            },
+            "impression": {
+              "enum": [
+                "bright",
+                "cool",
+                "gentle"
+              ]
+            },
+            "age": {
+              "enum": [
+                "young",
+                "adult",
+                "elder"
+              ]
+            },
+            "build": {
+              "enum": [
+                "standard",
+                "slim",
+                "sturdy"
+              ]
+            },
+            "presentation": {
+              "enum": [
+                "feminine",
+                "masculine",
+                "neutral"
+              ]
+            },
+            "facialHair": {
+              "enum": [
+                "none",
+                "mustache",
+                "beard",
+                "stubble"
+              ]
+            },
+            "facialHairColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "hair",
+            "eyes",
+            "skin",
+            "outfit",
+            "accessory",
+            "scene"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "origin",
+        "description",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "provider": {
+          "enum": [
+            "chibi-tts",
+            "none"
+          ]
+        },
+        "voice_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2
+        },
+        "note": {
+          "type": "string"
+        },
+        "dialect": {
+          "enum": [
+            "standard",
+            "kansai"
+          ],
+          "description": "The accent; standard when left out. kansai is made by rule and can sound unnatural, so only on request."
+        }
+      },
+      "required": [
+        "origin",
+        "provider",
+        "voice_id",
+        "speed",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "dialogue": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "greeting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "angry",
+                  "sad",
+                  "surprised",
+                  "relaxed"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gesture": {
+                "enum": [
+                  "none",
+                  "nod",
+                  "shake",
+                  "wave",
+                  "bow",
+                  "think"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "expression"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "angry",
+                  "sad",
+                  "surprised",
+                  "relaxed"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gesture": {
+                "enum": [
+                  "none",
+                  "nod",
+                  "shake",
+                  "wave",
+                  "bow",
+                  "think"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "expression"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2
+        },
+        "undecided": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "enum": [
+                  "neutral",
+                  "happy",
+                  "angry",
+                  "sad",
+                  "surprised",
+                  "relaxed"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gesture": {
+                "enum": [
+                  "none",
+                  "nod",
+                  "shake",
+                  "wave",
+                  "bow",
+                  "think"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "expression"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "undecided_keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              },
+              "facet_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[NEOAC][1-6]$"
+                }
+              },
+              "weight": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 3
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "expression": {
+                      "enum": [
+                        "neutral",
+                        "happy",
+                        "angry",
+                        "sad",
+                        "surprised",
+                        "relaxed"
+                      ]
+                    },
+                    "intensity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "gesture": {
+                      "enum": [
+                        "none",
+                        "nod",
+                        "shake",
+                        "wave",
+                        "bow",
+                        "think"
+                      ]
+                    },
+                    "next": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "expression": {
+                          "enum": [
+                            "neutral",
+                            "happy",
+                            "angry",
+                            "sad",
+                            "surprised",
+                            "relaxed"
+                          ]
+                        },
+                        "intensity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "gesture": {
+                          "enum": [
+                            "none",
+                            "nod",
+                            "shake",
+                            "wave",
+                            "bow",
+                            "think"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "expression"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "expression"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              },
+              "ask": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "expression": {
+                      "enum": [
+                        "neutral",
+                        "happy",
+                        "angry",
+                        "sad",
+                        "surprised",
+                        "relaxed"
+                      ]
+                    },
+                    "intensity": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "gesture": {
+                      "enum": [
+                        "none",
+                        "nod",
+                        "shake",
+                        "wave",
+                        "bow",
+                        "think"
+                      ]
+                    },
+                    "next": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "expression": {
+                          "enum": [
+                            "neutral",
+                            "happy",
+                            "angry",
+                            "sad",
+                            "surprised",
+                            "relaxed"
+                          ]
+                        },
+                        "intensity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "gesture": {
+                          "enum": [
+                            "none",
+                            "nod",
+                            "shake",
+                            "wave",
+                            "bow",
+                            "think"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "expression"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "expression"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              },
+              "alone": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "keywords",
+              "facet_ids",
+              "lines"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "replies": {
+          "type": "object",
+          "properties": {
+            "crisis": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "keep_character": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "cannot_act": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "recall": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "recall_none": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "unknown_fact": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "danger": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "care": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "harming": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "listen": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "crisis",
+            "keep_character",
+            "cannot_act",
+            "recall",
+            "recall_none",
+            "unknown_fact",
+            "danger",
+            "care",
+            "harming",
+            "listen"
+          ],
+          "additionalProperties": false
+        },
+        "moves": {
+          "type": "object",
+          "properties": {
+            "ack": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  },
+                  "next": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "expression": {
+                        "enum": [
+                          "neutral",
+                          "happy",
+                          "angry",
+                          "sad",
+                          "surprised",
+                          "relaxed"
+                        ]
+                      },
+                      "intensity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "gesture": {
+                        "enum": [
+                          "none",
+                          "nod",
+                          "shake",
+                          "wave",
+                          "bow",
+                          "think"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "expression"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "why": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  },
+                  "next": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "expression": {
+                        "enum": [
+                          "neutral",
+                          "happy",
+                          "angry",
+                          "sad",
+                          "surprised",
+                          "relaxed"
+                        ]
+                      },
+                      "intensity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "gesture": {
+                        "enum": [
+                          "none",
+                          "nod",
+                          "shake",
+                          "wave",
+                          "bow",
+                          "think"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "expression"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "joke": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  },
+                  "next": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "expression": {
+                        "enum": [
+                          "neutral",
+                          "happy",
+                          "angry",
+                          "sad",
+                          "surprised",
+                          "relaxed"
+                        ]
+                      },
+                      "intensity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "gesture": {
+                        "enum": [
+                          "none",
+                          "nod",
+                          "shake",
+                          "wave",
+                          "bow",
+                          "think"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "expression"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "opinion": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  },
+                  "next": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "expression": {
+                        "enum": [
+                          "neutral",
+                          "happy",
+                          "angry",
+                          "sad",
+                          "surprised",
+                          "relaxed"
+                        ]
+                      },
+                      "intensity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "gesture": {
+                        "enum": [
+                          "none",
+                          "nod",
+                          "shake",
+                          "wave",
+                          "bow",
+                          "think"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "expression"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "advice": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  },
+                  "next": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "expression": {
+                        "enum": [
+                          "neutral",
+                          "happy",
+                          "angry",
+                          "sad",
+                          "surprised",
+                          "relaxed"
+                        ]
+                      },
+                      "intensity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "gesture": {
+                        "enum": [
+                          "none",
+                          "nod",
+                          "shake",
+                          "wave",
+                          "bow",
+                          "think"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "expression"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "ack",
+            "why",
+            "joke",
+            "opinion",
+            "advice"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "origin",
+        "greeting",
+        "fallback",
+        "undecided",
+        "undecided_keywords",
+        "topics",
+        "replies",
+        "moves"
+      ],
+      "additionalProperties": false
+    },
+    "speech": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 6,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "origin",
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "design_version",
+    "locale",
+    "name",
+    "scenario",
+    "appearance",
+    "voice",
+    "dialogue"
+  ],
+  "additionalProperties": false
+}

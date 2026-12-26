@@ -1,0 +1,28 @@
+{
+  "name": "avatar-forge",
+  "version": "0.1.0",
+  "description": "Turn a personality-insight profile into a portable avatar package you can talk to",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "avatar-forge": "bin/avatar-forge.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs packages/avatar-view/test/*.test.js",
+    "example": "node tools/examples.mjs",
+    "setup:3d": "npm ci --prefix packages/avatar-view-vrm && node packages/avatar-view-vrm/tools/fetch-models.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "ajv": "8.20.0",
+    "chibi-runtime": "0.6.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

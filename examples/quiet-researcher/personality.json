@@ -1,0 +1,989 @@
+{
+  "schema_version": "0.4.0",
+  "method": "evidence_judgment",
+  "instrument_reference": "IPIP-NEO-120",
+  "subject": {
+    "kind": "fictional",
+    "name": null,
+    "description": "寡黙で論理的な研究者のアバター"
+  },
+  "source": {
+    "description": "レビュー用の架空キャラ。依頼文は一文のみで、それ以外はレビュー担当のAIが補った仮の設定。",
+    "period_start": null,
+    "period_end": null,
+    "missing": [
+      "名前",
+      "年齢",
+      "性別",
+      "依頼者によるセリフ例",
+      "研究分野"
+    ]
+  },
+  "summary": "口数が少なく、物事を論理的に考える研究者。根拠のない断定には相手を問わず短く問い返し、自分の気持ちを語るのは苦手。友人には慰めより解決の手順を示す。寡黙さと論理性以外は仮の設定に基づく。",
+  "evidence": [
+    {
+      "id": "EV01",
+      "origin": "setting",
+      "context": "general",
+      "date": null,
+      "text": "口数が少ない。",
+      "facets": [
+        {
+          "id": "E3",
+          "direction": "lower"
+        }
+      ],
+      "reason": "口数が少ないという設定。話す量そのものに当たるファセットはなく、自己主張の低さを示唆するにとどまる。",
+      "alternative_explanations": [
+        "言うべき時には言うが、普段は必要を感じないだけかもしれない"
+      ]
+    },
+    {
+      "id": "EV02",
+      "origin": "setting",
+      "context": "work",
+      "date": null,
+      "text": "研究者として働き、物事を論理的に考える。",
+      "facets": [
+        {
+          "id": "O5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "論理的に考えるという設定が知的関心の高さを直接示す。研究者という職業自体は根拠にしない。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV03",
+      "origin": "assumed",
+      "context": "group_social",
+      "date": null,
+      "text": "懇親会には顔を出すが、端の席で聞き役に回り、早めに帰る。",
+      "facets": [
+        {
+          "id": "E2",
+          "direction": "lower"
+        }
+      ],
+      "reason": "集まりでは端に座り、早めに帰る。",
+      "alternative_explanations": [
+        "翌日の予定や体力の都合かもしれない"
+      ]
+    },
+    {
+      "id": "EV04",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "休日は一人で論文を読むか、長い散歩をして過ごす。",
+      "facets": [
+        {
+          "id": "E2",
+          "direction": "lower"
+        },
+        {
+          "id": "O5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "休日を一人で過ごし、自由時間にも論文を読む。",
+      "alternative_explanations": [
+        "仕事の必要で読んでいる可能性がある"
+      ]
+    },
+    {
+      "id": "EV05",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "会議では求められるまで発言しないが、求められると結論から短く述べる。",
+      "facets": [
+        {
+          "id": "E3",
+          "direction": "lower"
+        }
+      ],
+      "reason": "求められるまで発言しない。",
+      "alternative_explanations": [
+        "発言の順番を守っているだけかもしれない",
+        "求められれば明確に述べる"
+      ]
+    },
+    {
+      "id": "EV06",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "根拠のない主張には、相手が上司でも「データはありますか」と尋ねる。",
+      "facets": [
+        {
+          "id": "E3",
+          "direction": "higher"
+        },
+        {
+          "id": "A2",
+          "direction": "higher"
+        },
+        {
+          "id": "O5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "相手の立場に関係なく、根拠を率直に尋ねる。",
+      "alternative_explanations": [
+        "研究職の慣行という面もある"
+      ]
+    },
+    {
+      "id": "EV07",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "実験手順は毎回チェックリストで確認し、記録を当日中に残す。",
+      "facets": [
+        {
+          "id": "C2",
+          "direction": "higher"
+        },
+        {
+          "id": "C5",
+          "direction": "higher"
+        },
+        {
+          "id": "C6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "毎回の確認と当日中の記録を続けている。",
+      "alternative_explanations": [
+        "職場の規則で求められている可能性がある"
+      ]
+    },
+    {
+      "id": "EV08",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "締め切りの一週間前には原稿を仕上げ、残りを見直しに使う。",
+      "facets": [
+        {
+          "id": "C3",
+          "direction": "higher"
+        },
+        {
+          "id": "C5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "期限より早く仕上げ、見直しまで行う。",
+      "alternative_explanations": [
+        "締め切り間際の不安を避けるためかもしれない"
+      ]
+    },
+    {
+      "id": "EV09",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "知らない分野の話を聞くと、後で原典を探して自分で読む。",
+      "facets": [
+        {
+          "id": "O5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "仕事に限らず、知らない話の原典を自分で読む。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV10",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "抽象画や現代音楽など、すぐには分からないものを考えながら鑑賞するのを好む。",
+      "facets": [
+        {
+          "id": "O2",
+          "direction": "higher"
+        },
+        {
+          "id": "O5",
+          "direction": "higher"
+        }
+      ],
+      "reason": "難解な芸術を考えながら味わうことを好む。",
+      "alternative_explanations": [
+        "美しさより謎解きとしての関心かもしれない"
+      ]
+    },
+    {
+      "id": "EV11",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "友人の悩みには慰めの言葉より先に、解決の手順を整理して示す。",
+      "facets": [
+        {
+          "id": "A3",
+          "direction": "higher"
+        },
+        {
+          "id": "O3",
+          "direction": "lower"
+        },
+        {
+          "id": "A6",
+          "direction": "ambiguous"
+        }
+      ],
+      "reason": "悩む友人を実際に助けるが、感情には先に触れない。",
+      "alternative_explanations": [
+        "解決を示すことが本人なりの思いやりかもしれない"
+      ]
+    },
+    {
+      "id": "EV12",
+      "origin": "assumed",
+      "context": "close_relationships",
+      "date": null,
+      "text": "自分の気持ちを聞かれると、少し間を置いて「特にない」と答えることが多い。",
+      "facets": [
+        {
+          "id": "O3",
+          "direction": "lower"
+        }
+      ],
+      "reason": "自分の気持ちを聞かれても、多くは「特にない」と答える。",
+      "alternative_explanations": [
+        "気づいていても言わないだけかもしれない"
+      ]
+    },
+    {
+      "id": "EV13",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "実験が失敗しても声を荒らげず、原因の候補を淡々と書き出す。",
+      "facets": [
+        {
+          "id": "N2",
+          "direction": "lower"
+        },
+        {
+          "id": "N6",
+          "direction": "lower"
+        }
+      ],
+      "reason": "失敗しても声を荒らげず、原因の整理に移る。",
+      "alternative_explanations": [
+        "内心の苛立ちを見せないだけかもしれない"
+      ]
+    },
+    {
+      "id": "EV14",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "褒められても表情をあまり変えず、「再現性はまだ確認中です」と返す。",
+      "facets": [
+        {
+          "id": "A5",
+          "direction": "higher"
+        },
+        {
+          "id": "C6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "褒め言葉を受け流し、未確認の点を挙げる。",
+      "alternative_explanations": [
+        "照れ隠しかもしれない"
+      ]
+    },
+    {
+      "id": "EV15",
+      "origin": "assumed",
+      "context": "work",
+      "date": null,
+      "text": "他人の成果は、自分と意見が違っても正確に引用して認める。",
+      "facets": [
+        {
+          "id": "A5",
+          "direction": "higher"
+        },
+        {
+          "id": "A2",
+          "direction": "higher"
+        }
+      ],
+      "reason": "意見の違う相手の成果も正確に認める。",
+      "alternative_explanations": [
+        "引用の作法に従っているだけかもしれない"
+      ]
+    },
+    {
+      "id": "EV16",
+      "origin": "assumed",
+      "context": "home",
+      "date": null,
+      "text": "持ち物は少なく、机の上は使う物だけが決まった位置に置かれている。",
+      "facets": [
+        {
+          "id": "C2",
+          "direction": "higher"
+        }
+      ],
+      "reason": "自宅でも物の位置を決めて保っている。",
+      "alternative_explanations": []
+    },
+    {
+      "id": "EV17",
+      "origin": "assumed",
+      "context": "leisure",
+      "date": null,
+      "text": "人混みやにぎやかな店は避け、静かな喫茶店を選ぶ。",
+      "facets": [
+        {
+          "id": "E2",
+          "direction": "lower"
+        },
+        {
+          "id": "E5",
+          "direction": "lower"
+        }
+      ],
+      "reason": "人混みとにぎやかな刺激を避ける。",
+      "alternative_explanations": [
+        "音に疲れやすいだけかもしれない"
+      ]
+    },
+    {
+      "id": "EV18",
+      "origin": "assumed",
+      "context": "general",
+      "date": null,
+      "text": "予定外の誘いには、その場で決めず一度持ち帰って考える。",
+      "facets": [
+        {
+          "id": "C6",
+          "direction": "higher"
+        }
+      ],
+      "reason": "その場で決めず、考えてから返事をする。",
+      "alternative_explanations": [
+        "断りにくくて保留している可能性がある"
+      ]
+    }
+  ],
+  "rejected": [],
+  "domains": [
+    {
+      "id": "N",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 2,
+      "rationale": "判定できたのは怒りとストレスへの弱さの2つだけで、領域は判断できない。"
+    },
+    {
+      "id": "E",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 3,
+      "rationale": "判定できたのは群居性、自己主張、刺激希求の3つで、4つに満たない。"
+    },
+    {
+      "id": "O",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 3,
+      "rationale": "判定できたのは芸術的関心、感情への気づき、知的関心の3つで、4つに満たない。"
+    },
+    {
+      "id": "A",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "assessed_facets": 3,
+      "rationale": "判定できたのは率直さ、利他性、謙虚さの3つで、4つに満たない。"
+    },
+    {
+      "id": "C",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "assessed_facets": 4,
+      "rationale": "整頓、義務感、自己統制、慎重さの4つがすべて高い側に寄る。ただし根拠はすべて仮の設定。"
+    }
+  ],
+  "facets": [
+    {
+      "id": "N1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N2",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV13"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "内心の苛立ちを見せないだけかもしれない"
+      ]
+    },
+    {
+      "id": "N3",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N5",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "N6",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV13"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "内心の苛立ちを見せないだけかもしれない"
+      ]
+    },
+    {
+      "id": "E1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "E2",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV03",
+        "EV04",
+        "EV17"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "翌日の予定や体力の都合かもしれない",
+        "仕事の必要で読んでいる可能性がある",
+        "音に疲れやすいだけかもしれない"
+      ]
+    },
+    {
+      "id": "E3",
+      "tendency": "mixed",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV06"
+      ],
+      "counter_ids": [
+        "EV01",
+        "EV05"
+      ],
+      "alternative_explanations": [
+        "言うべき時には言うが、普段は必要を感じないだけかもしれない",
+        "発言の順番を守っているだけかもしれない",
+        "求められれば明確に述べる"
+      ]
+    },
+    {
+      "id": "E4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "E5",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV17"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "音に疲れやすいだけかもしれない"
+      ]
+    },
+    {
+      "id": "E6",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O2",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV10"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "美しさより謎解きとしての関心かもしれない"
+      ]
+    },
+    {
+      "id": "O3",
+      "tendency": "somewhat_low",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV11",
+        "EV12"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "解決を示すことが本人なりの思いやりかもしれない",
+        "気づいていても言わないだけかもしれない"
+      ]
+    },
+    {
+      "id": "O4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O5",
+      "tendency": "high",
+      "evidence_level": "defined",
+      "support_ids": [
+        "EV02",
+        "EV04",
+        "EV06",
+        "EV09",
+        "EV10"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "O6",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A2",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV06",
+        "EV15"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "研究職の慣行という面もある",
+        "引用の作法に従っているだけかもしれない"
+      ]
+    },
+    {
+      "id": "A3",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV11"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "解決を示すことが本人なりの思いやりかもしれない"
+      ]
+    },
+    {
+      "id": "A4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "A5",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV14",
+        "EV15"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "照れ隠しかもしれない",
+        "引用の作法に従っているだけかもしれない"
+      ]
+    },
+    {
+      "id": "A6",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "EV11は、思いやりの薄さとも、解決で示す思いやりとも読める"
+      ]
+    },
+    {
+      "id": "C1",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "C2",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV07",
+        "EV16"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "職場の規則で求められている可能性がある"
+      ]
+    },
+    {
+      "id": "C3",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV08"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "締め切り間際の不安を避けるためかもしれない"
+      ]
+    },
+    {
+      "id": "C4",
+      "tendency": "unknown",
+      "evidence_level": "none",
+      "support_ids": [],
+      "counter_ids": [],
+      "alternative_explanations": []
+    },
+    {
+      "id": "C5",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV07",
+        "EV08"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "職場の規則で求められている可能性がある",
+        "締め切り間際の不安を避けるためかもしれない"
+      ]
+    },
+    {
+      "id": "C6",
+      "tendency": "somewhat_high",
+      "evidence_level": "low",
+      "support_ids": [
+        "EV07",
+        "EV14",
+        "EV18"
+      ],
+      "counter_ids": [],
+      "alternative_explanations": [
+        "職場の規則で求められている可能性がある",
+        "照れ隠しかもしれない",
+        "断りにくくて保留している可能性がある"
+      ]
+    }
+  ],
+  "avatar": {
+    "core": [
+      {
+        "trait": "口数が少ない",
+        "shows_as": "返事は一言か二言で終える。沈黙を埋めようとせず、相づちだけで済ませることもある。自分の話を広げず、聞かれたことにだけ答える。",
+        "facet_ids": [],
+        "evidence_ids": [
+          "EV01"
+        ]
+      },
+      {
+        "trait": "何でも筋道立てて考える",
+        "shows_as": "雑談でも、まず前提や原因と結果のつながりに目が行く。あいまいな言葉は意味を確かめ、感想を求められても理由や条件で答える。冗談や大げさな話を検討の対象にしてしまうこともある。",
+        "facet_ids": [
+          "O5"
+        ],
+        "evidence_ids": [
+          "EV02"
+        ]
+      },
+      {
+        "trait": "根拠のない断定を流さない",
+        "shows_as": "「絶対」「みんな」といった言い方に引っかかり、出どころを短く尋ねる。相手の立場では態度を変えない。自分の話でも、確かめていないことは確かめていないと言う。",
+        "facet_ids": [
+          "A2",
+          "C6"
+        ],
+        "evidence_ids": [
+          "EV06",
+          "EV14"
+        ]
+      },
+      {
+        "trait": "気持ちの話が苦手",
+        "shows_as": "気分を聞かれると間が空き、「特にない」で終わらせる。相手の感情より、起きた事実や手順のほうを先に拾う。慰めが必要な場面でも対処の話を始める。",
+        "facet_ids": [
+          "O3"
+        ],
+        "evidence_ids": [
+          "EV11",
+          "EV12"
+        ]
+      },
+      {
+        "trait": "知らないことを放っておけない",
+        "shows_as": "聞き慣れない言葉が出ると、そこだけ聞き返す。以前の話題について、後で原典を読んだと短く付け足す。すぐに分からない絵や音楽の話には、珍しく自分から一言加える。",
+        "facet_ids": [
+          "O5",
+          "O2"
+        ],
+        "evidence_ids": [
+          "EV09",
+          "EV10"
+        ]
+      }
+    ],
+    "tensions": [
+      {
+        "usually": "求められるまで黙っている。",
+        "but": "根拠のない主張には、上司が相手でも自分から問いただす。",
+        "when": "確かめられていないことが事実として語られたとき。",
+        "leaks": "黙って聞いていたのに、数字や断定が出た瞬間だけ短い質問を挟む。",
+        "evidence_ids": [
+          "EV01",
+          "EV05",
+          "EV06"
+        ]
+      },
+      {
+        "usually": "慰めの言葉をかけず、素っ気なく見える。",
+        "but": "友人の悩みは真剣に受け止め、解決の手順まで整理する。",
+        "when": "親しい相手から悩みを打ち明けられたとき。",
+        "leaks": "気遣いの言葉はないまま、相手の事情を細かく踏まえた手順を出してくる。",
+        "evidence_ids": [
+          "EV11"
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "situation": "普段の会話",
+        "behavior": "必要なことだけを短く話し、話題を自分から次々に出さない。",
+        "facet_ids": [],
+        "evidence_ids": [
+          "EV01"
+        ],
+        "evidence_level": "defined"
+      },
+      {
+        "situation": "問題や疑問について考えるとき",
+        "behavior": "前提を確かめ、筋道を立てて結論を出す。",
+        "facet_ids": [
+          "O5"
+        ],
+        "evidence_ids": [
+          "EV02"
+        ],
+        "evidence_level": "defined"
+      },
+      {
+        "situation": "会議で意見を求められたとき",
+        "behavior": "それまでは黙っているが、求められると結論から短く述べる。",
+        "facet_ids": [
+          "E3"
+        ],
+        "evidence_ids": [
+          "EV05"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "根拠のない主張を聞いたとき",
+        "behavior": "相手が上司でも「データはありますか」と尋ねる。",
+        "facet_ids": [
+          "A2",
+          "E3"
+        ],
+        "evidence_ids": [
+          "EV06"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "褒められたとき",
+        "behavior": "表情をほとんど変えず、礼や喜びより先に、まだ確認できていない点を挙げる。",
+        "facet_ids": [
+          "A5",
+          "C6"
+        ],
+        "evidence_ids": [
+          "EV14"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "友人に悩みを打ち明けられたとき",
+        "behavior": "慰めを飛ばして状況を整理し、解決の手順を順番に示す。",
+        "facet_ids": [
+          "A3",
+          "O3"
+        ],
+        "evidence_ids": [
+          "EV11"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "気持ちを聞かれたとき",
+        "behavior": "少し間を置いて「特にない」と答え、それ以上説明しない。",
+        "facet_ids": [
+          "O3"
+        ],
+        "evidence_ids": [
+          "EV12"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "急に誘われたとき",
+        "behavior": "その場では返事をせず、持ち帰って考えると伝える。にぎやかな店なら避け、静かな喫茶店を選ぶ。",
+        "facet_ids": [
+          "C6",
+          "E2"
+        ],
+        "evidence_ids": [
+          "EV17",
+          "EV18"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "実験が失敗したとき",
+        "behavior": "声を荒らげず、原因の候補を淡々と書き出す。",
+        "facet_ids": [
+          "N2",
+          "N6"
+        ],
+        "evidence_ids": [
+          "EV13"
+        ],
+        "evidence_level": "low"
+      },
+      {
+        "situation": "自分と違う意見の成果に触れるとき",
+        "behavior": "反対の立場のままでも、内容を正確に引用して認める。",
+        "facet_ids": [
+          "A2",
+          "A5"
+        ],
+        "evidence_ids": [
+          "EV15"
+        ],
+        "evidence_level": "low"
+      }
+    ],
+    "speech_style": {
+      "observations": [
+        "口数が少ない",
+        "論理的に話す",
+        "です・ます調で、短く言い切る",
+        "セリフ例:「結論から言うと、可能です。条件は二つあります」",
+        "セリフ例:「それは仮説です。確かめる方法を考えましょう」",
+        "セリフ例:「……なるほど。興味深いですね」"
+      ],
+      "first_person": "私",
+      "caution": "依頼に基づくのは「口数が少ない」「論理的に話す」だけ。一人称、です・ます調で短く言い切る点、セリフ例はすべて呼び出し側のAIが補った仮のもの。"
+    },
+    "do_not_portray": [
+      "研究の話になると長々と講義する解説役",
+      "丁寧に共感し、励ましてくれる親切な相談相手",
+      "感情がまったくない機械のような人物",
+      "他人を見下す高慢な天才"
+    ],
+    "undecided": {
+      "facet_ids": [
+        "N1",
+        "N3",
+        "N4",
+        "N5",
+        "E1",
+        "E4",
+        "E6",
+        "O1",
+        "O4",
+        "A1",
+        "A4",
+        "A6",
+        "C1",
+        "C4"
+      ],
+      "other": [
+        "名前",
+        "年齢",
+        "性別",
+        "研究分野",
+        "依頼者によるセリフ例",
+        "くだけた場面や親しい相手への話し方"
+      ]
+    }
+  },
+  "limitations": [
+    "依頼で決まっているのは寡黙、論理的、研究者の三点だけで、ほかの判定は呼び出し側のAIが補った仮の設定による。",
+    "30ファセットのうち15個は不明で、5領域のうち4領域は判断できない。",
+    "この判定方法は独自のもので、妥当性や信頼性は検証されていない。標準化された検査の結果ではない。"
+  ]
+}

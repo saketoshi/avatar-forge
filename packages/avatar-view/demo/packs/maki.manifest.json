@@ -1,0 +1,21 @@
+{
+  "name": "maki",
+  "dir": "/mnt/project-files/tool-research/2d/",
+  "roles": {
+    "base": "真木_基準.png",
+    "cutout": "真木_基準_透過.png",
+    "eyes_closed": "真木_目閉じ.png",
+    "mouth_ou": "真木_口_う.png",
+    "mouth_ee": "真木_口_え.png",
+    "mouth_oh": "真木_口_お.png",
+    "expr_happy": "真木_喜び.png",
+    "expr_angry": "真木_怒り.png",
+    "expr_sad": "真木_悲しみ.png",
+    "expr_surprised": "真木_驚き.png"
+  },
+  "meta": {
+    "model": "FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp",
+    "license": "generated images; fictional character"
+  },
+  "note": "mouth_aa and mouth_ih are left out on purpose: the generated ones were too large for a quiet character; the renderer falls back to ee / oh"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@avatar-forge/avatar-view-doll",
+  "version": "0.1.0",
+  "description": "Three-heads-tall doll avatar view, built from code alone, with the same interface as the other avatar views",
+  "type": "module",
+  "private": true,
+  "exports": "./src/index.js",
+  "dependencies": { "three": "0.188.0" }
+}

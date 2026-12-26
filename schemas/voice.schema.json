@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "voice",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "origin": {
+      "enum": [
+        "user",
+        "ai_proposal"
+      ]
+    },
+    "provider": {
+      "enum": [
+        "chibi-tts",
+        "none"
+      ]
+    },
+    "voice_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9_-]{1,40}$"
+    },
+    "speed": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 2
+    },
+    "dialect": {
+      "enum": [
+        "standard",
+        "kansai"
+      ],
+      "description": "The accent the words are said in; the wording is the reply's own."
+    },
+    "delivery": {
+      "type": "object",
+      "description": "The character's own manner, which the emotion of a line then moves.",
+      "properties": {
+        "pitch": {
+          "type": "number",
+          "minimum": -0.4,
+          "maximum": 0.4
+        },
+        "range": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 1.8
+        },
+        "pause": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2.5
+        },
+        "gain": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 1.3
+        },
+        "expressiveness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.6
+        }
+      },
+      "additionalProperties": false
+    },
+    "basis_facet_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The facets of the personality that moved speed and delivery."
+    },
+    "note": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "credit": {
+      "type": "string"
+    },
+    "cloned_from_recording": {
+      "const": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "origin",
+    "provider",
+    "voice_id",
+    "speed",
+    "note",
+    "license",
+    "cloned_from_recording"
+  ],
+  "additionalProperties": false
+}
