@@ -137,6 +137,7 @@ export async function createRenderer(container, options = {}) {
   }
 
   const mv = { aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
+  const FALLBACK = [['aa', ['ee', 'oh', 'ih']], ['ih', ['ee', 'aa']], ['ee', ['ih', 'aa', 'oh']], ['oh', ['ou', 'aa']], ['ou', ['oh', 'ih']]];
   const baseMouth = null;
   /** Stage 1: base + patches. Returns immediately when nothing changed visibly. */
   function compose() {
@@ -173,6 +174,8 @@ export async function createRenderer(container, options = {}) {
     if (hasVisemes && open > 0.004) {
       // Pictures cannot be half-open, so a weakly opened "a" or "o" is shown with the next smaller drawing.
       for (const v of VISEMES) mv[v] = m[v];
+      // a shape without a drawing lends its weight to the nearest drawing that exists
+      for (const [from, list] of FALLBACK) if (!vis[from] && mv[from] > 0) { const to = list.find((x) => vis[x]); if (to) { mv[to] = Math.max(mv[to], mv[from] * 0.9); } mv[from] = 0; }
       if (vis.ee && mv.aa > 0) { const keep = smooth(0.4, 0.62, mv.aa); mv.ee += mv.aa * (1 - keep); mv.aa *= keep; }
       if (vis.ou && mv.oh > 0) { const keep = smooth(0.35, 0.55, mv.oh); mv.ou += mv.oh * (1 - keep); mv.oh *= keep; }
       // pick the dominant drawing instead of ghosting several

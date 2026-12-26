@@ -24,6 +24,8 @@ const FORMAT = `
 {"utterance": "話す言葉", "expression": "${EXPRESSIONS.join(" | ")}", "strength": "weak | medium | strong", "gesture": "${GESTURES.join(" | ")}"}
 expressionは話す本人の表情です。相手がつらい話をしているときに笑顔にしないでください。感情を出さない人物はneutralとweakを基本にします。gestureは必要なときだけ付け、普段はnoneにします。`;
 
+// Small models leave out the numbers even when told to give them, so the reply is completed here.
+const HELPLINE = "もし消えてしまいたいくらいつらいときは、よりそいホットライン、0120-279-338が24時間つながります。今すぐ危ないときは119か110へ。";
 const KEEP = 24; // messages sent to the model
 
 export function parseReply(value, maxLength = 600) {
@@ -75,6 +77,9 @@ export function createConversation(docs, systemPrompt) {
         try {
           const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${FORMAT}`;
           reply = parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal }));
+          if (script.mayBeCrisis(text) && !/0120-?279-?338/.test(reply.utterance)) {
+            reply = { ...reply, utterance: `${reply.utterance}${/[。.!?！？…]$/.test(reply.utterance) ? "" : "。"}${HELPLINE}`, expression: reply.expression === "happy" ? "sad" : reply.expression };
+          }
         } catch (error) {
           if (signal?.aborted || mine !== request) throw error;
           reply = { ...scripted, problem: error?.message ?? String(error) };
