@@ -17,7 +17,7 @@ npm run example
 |---|---|---|
 | なし | 2Dの姿、台本の返事 | 約2 MB |
 | `-- --with-voice` | 声。通信なしで話す | 約26 MB |
-| `-- --with-voice --with-3d` | 声と3Dの姿。先に `npm run setup:3d` | 約45 MB |
+| `-- --with-voice --with-3d` | 声と3Dの姿。先に `npm run setup:3d` | 約32 MB |
 
 台本は決まったセリフから選ぶので、知らない話題には弱いです。ページの「設定」から、Claude(自分のAPIキー)か、パソコンの中のAI(Ollamaなど)につなぐと、AIが返事を考えます。
 
