@@ -12,7 +12,8 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "example": "node tools/examples.mjs"
+    "example": "node tools/examples.mjs",
+    "setup:3d": "npm ci --prefix packages/avatar-view-vrm && node packages/avatar-view-vrm/tools/fetch-models.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",

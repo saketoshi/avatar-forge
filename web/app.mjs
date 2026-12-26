@@ -9,9 +9,46 @@ const el = (tag, props = {}, ...children) => { const n = Object.assign(document.
 const cast = JSON.parse($("data").textContent);
 const nameOf = (pkg) => pkg.persona.character_name ?? "名前未定";
 const canSpeak = Boolean($("voice-worker").textContent);
+const has3d = Boolean($("view-3d").textContent);
 
 let pkg, talk, view, voice, model = null;
 let voiceOn = false, showTraits = false, turn = 0, abort = null;
+let viewMode = "2d", kit3d = null;
+
+// The 3D view is a second script kept as text in the page; it runs the first time 3D is asked for.
+async function load3d() {
+  if (!kit3d) {
+    const url = URL.createObjectURL(new Blob([$("view-3d").textContent], { type: "text/javascript" }));
+    await new Promise((done, fail) => document.head.append(el("script", { src: url, onload: done, onerror: () => fail(new Error("3D表示の部品を読み込めませんでした")) })));
+    URL.revokeObjectURL(url);
+    kit3d = { ...globalThis.avatarForge3d, models: JSON.parse($("view-3d-models").textContent) };
+  }
+  return kit3d;
+}
+
+async function makeView() {
+  const options = { appearance: pkg.appearance, name: nameOf(pkg) };
+  if (viewMode === "3d") {
+    try {
+      const kit = await load3d();
+      const made = await kit.createAvatarView($("figure"), { ...options, models: kit.models });
+      $("figure").dataset.view = "3d";
+      return made;
+    } catch (error) {
+      console.warn("3d:", error);
+      viewMode = "2d";
+      notice("3Dで表示できなかったので、イラストに戻しました。");
+    }
+  }
+  $("figure").dataset.view = "2d";
+  return createAvatarView($("figure"), options);
+}
+
+function labelView() {
+  $("view-mode").hidden = !has3d;
+  $("view-mode").textContent = viewMode === "3d" ? "イラストで表示" : "3Dで表示";
+  $("view-mode").setAttribute("aria-pressed", viewMode === "3d");
+}
 
 function notice(text) { $("notice").textContent = text; $("notice").hidden = !text; }
 
@@ -173,8 +210,9 @@ async function meet(index) {
   talk = createConversation(pkg, pkg.systemPrompt);
   talk.setModel(model);
   view?.dispose();
-  view = await createAvatarView($("figure"), { appearance: pkg.appearance, name: nameOf(pkg) });
+  view = await makeView();
   view.setExpression(restingFace(), 0.5);
+  labelView();
   if (canSpeak) voice = voice ? voice.as(pkg.voice) : createVoice(pkg.voice);
   labelVoice();
   await start();
@@ -187,6 +225,18 @@ hostedModel().then((m) => {
   talk?.setModel(m);
 }).catch(() => {});
 
+$("view-mode").onclick = async () => {
+  $("view-mode").disabled = true;
+  viewMode = viewMode === "3d" ? "2d" : "3d";
+  if (viewMode === "3d") notice("3Dの姿を準備しています。");
+  hush();
+  view?.dispose();
+  view = await makeView();
+  view.setExpression(restingFace(), 0.5);
+  if (viewMode === "3d") notice("");
+  $("view-mode").disabled = false;
+  labelView();
+};
 $("open-sheet").onclick = sheet;
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").close(); };
 $("form").onsubmit = (e) => { e.preventDefault(); say($("input").value); $("input").value = ""; };
