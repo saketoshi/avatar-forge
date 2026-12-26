@@ -1,6 +1,7 @@
 // avatar-view-doll: 3頭身の人形アバター（素材なし、形はすべてコードで作る）
 // createDollAvatarView(container, opts) は avatar-view / avatar-view-vrm と同じ操作を返す。
 import * as THREE from 'three';
+import { outlineMaterial, addOutline } from './outline.js';
 
 export const DOLL_VARIANTS = {
   // A: フェルトのぬいぐるみ人形。ワンピース、点の目、縫い目の口。
@@ -154,7 +155,7 @@ export function createDollAvatarView(container, opts = {}) {
   const toon = V.surface === 'toon';
   const bump = V.surface === 'clay' || toon ? null : noiseTexture(V.surface);
   const grad = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-  const mOutline = new THREE.MeshBasicMaterial({ color: '#5a3a44', side: THREE.BackSide });
+  const mOutline = outlineMaterial({ color: '#5a3a44', width: 0.012 });
   const mat = (color, o = {}) => {
     if (toon) return new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
     if (V.surface === 'clay') return new THREE.MeshPhysicalMaterial({ color, roughness: 0.6, clearcoat: 0.22, clearcoatRoughness: 0.5, ...o });
@@ -167,7 +168,7 @@ export function createDollAvatarView(container, opts = {}) {
   const mBrow = new THREE.MeshStandardMaterial({ color: new THREE.Color(V.hair).lerp(new THREE.Color('#5a3d33'), 0.4), roughness: 0.9 });
   const mMouthIn = new THREE.MeshStandardMaterial({ color: '#b0514f', roughness: 0.7 });
   const mWhite = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const mesh = (geo, m, shadow = true) => { const x = new THREE.Mesh(geo, m); x.castShadow = shadow; x.receiveShadow = shadow && !toon; if (toon && shadow) { geo.computeBoundingSphere(); const o = new THREE.Mesh(geo, mOutline); const k = 1 + 0.03 / Math.max(geo.boundingSphere.radius, 0.12); o.scale.setScalar(Math.min(k, 1.2)); x.add(o); } return x; };
+  const mesh = (geo, m, shadow = true) => { const x = new THREE.Mesh(geo, m); x.castShadow = shadow; x.receiveShadow = shadow && !toon; if (toon && shadow) addOutline(x, mOutline); return x; };
 
   // ---- 体 ----
   const root = new THREE.Group(); scene.add(root);
