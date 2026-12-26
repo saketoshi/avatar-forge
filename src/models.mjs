@@ -8,8 +8,8 @@ const RISK_SCHEMA = { type: "object", properties: { risk: { type: "string", enum
 const RISK_FORMAT = '\n次の形のJSONだけを出力する: {"risk": "はい | いいえ"}'; // for a model that cannot be held to a schema
 
 /** A model that replies, and that judges on request whether a remark may be about the speaker's life. */
-const modelFrom = (name, ask) => ({
-  name,
+const modelFrom = (name, ask, { capable = false } = {}) => ({
+  name, capable,
   reply: (request) => ask({ schema: REPLY_SCHEMA, ...request }),
   async atRisk({ text, signal }) {
     const answer = await ask({ schema: RISK_SCHEMA, system: RISK_PROMPT, messages: [{ role: "user", content: `発言: ${text}` }], signal });
@@ -37,7 +37,7 @@ export function claudeModel({ apiKey, model = CLAUDE_MODEL } = {}) {
       if (error instanceof Anthropic.APIConnectionError) throw new Error("Claudeに接続できません");
       throw error;
     }
-  });
+  }, { capable: true });
 }
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -89,5 +89,5 @@ export async function hostedModel() {
     const { text, truncated } = await sample(input, { signal, cache: false, modelTier: "default" });
     if (truncated) throw new Error("返事が最後まで作られませんでした");
     return text;
-  });
+  }, { capable: true });
 }

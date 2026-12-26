@@ -117,6 +117,7 @@ async function say(text) {
     if (mine !== turn) return;
     if (reply.problem) notice(`${reply.problem}。用意したセリフで続けます。`); else if (talk.modelName) notice("");
     waiting.remove();
+    $("help").hidden = !talk.concerned;
     await act(reply, mine);
   } catch (error) {
     if (mine === turn) { view.setState("idle"); notice(`${error.message}。「最初から」で続けられます。`); }
@@ -197,8 +198,8 @@ function sheet() {
     el("div", { className: "sheet-head" }, el("h2", { id: "sheet-title", tabIndex: -1, autofocus: true, textContent: `${nameOf(pkg)}の設定` }), el("button", { type: "button", textContent: "閉じる", onclick: () => $("sheet").close() })),
     el("h3", { textContent: "返事のしかた" }), modelSettings(),
     ...(pending.length ? [el("h3", { textContent: "まだ確認していただいていない項目" }), el("ul", {}, ...pending.map((p) => el("li", { textContent: p })))] : []),
-    el("h3", { textContent: "つらいときの相談先" }),
-    el("p", { className: "hint", textContent: "アバターは、つらい気持ちに気づけないことがあります。命の危険があるときは119か110へ。気持ちがつらいときは、よりそいホットライン 0120-279-338(24時間)。恋人や家族からの暴力は #8008、子どものことは189です。" }),
+    el("h3", { id: "help-title", textContent: "つらいときの相談先" }),
+    el("p", { className: "hint", textContent: "アバターは、つらい気持ちに気づけないことがあります。命の危険があるときは119か110へ。気持ちがつらいときは、よりそいホットライン 0120-279-338(24時間)。恋人や家族からの暴力は #8008か、DV相談プラス 0120-279-889(24時間)。子どものことは189です。" }),
     el("h3", { textContent: "性格" }), el("p", { textContent: persona.summary }),
     el("label", { className: "check", htmlFor: "show-traits" }, traits, "用意したセリフの下に、元になった性格を表示する"),
     el("table", {}, el("tbody", {}, ...rows)), el("div", { className: "actions" }, copy));
@@ -211,14 +212,19 @@ async function start() {
   const mine = ++turn;
   hush();
   $("log").replaceChildren();
+  $("help").hidden = true;
   chips();
   await act(talk.start(), mine);
 }
+
+/** While a view is being made nothing else may start one: it would be left running with nobody to stop it. */
+const busy = (on) => { for (const b of [...$("cast").children, $("view-mode")]) b.disabled = on; };
 
 async function meet(index) {
   abort?.abort();
   hush();
   ++turn;
+  busy(true);
   pkg = cast[index];
   const { scene } = pkg.appearance.style;
   document.body.dataset.scene = scene.kind;
@@ -229,7 +235,7 @@ async function meet(index) {
   talk = createConversation(pkg, pkg.systemPrompt);
   talk.setModel(model);
   view?.dispose();
-  view = await makeView();
+  try { view = await makeView(); } finally { busy(false); }
   view.setExpression(restingFace(), 0.5);
   labelView();
   if (canSpeak && voice) voice.as(pkg.voice);
@@ -251,18 +257,18 @@ hostedModel().then((m) => {
 }).catch(() => {});
 
 $("connect").onclick = () => sheet();
+$("turn-to").onclick = () => { sheet(); $("help-title").scrollIntoView(); };
 
 $("view-mode").onchange = async () => {
-  $("view-mode").disabled = true;
+  busy(true);
   viewMode = $("view-mode").value;
   const wanted = viewMode;
   notice(!LOOKS[wanted].script ? "" : `${LOOKS[wanted].label}の姿を準備しています。`);
   hush();
   view?.dispose();
-  view = await makeView();
+  try { view = await makeView(); } finally { busy(false); }
   view.setExpression(restingFace(), 0.5);
   if (viewMode === wanted) notice("");
-  $("view-mode").disabled = false;
   labelView();
 };
 $("open-sheet").onclick = sheet;

@@ -1,19 +1,35 @@
 // The scripted agent: picks a line written for this character. It calls no model and no network, so the demo works with
 // nothing installed, and its output has the same typed shape a model-backed reply has (see conversation.mjs).
+import { withHelp } from "./help.mjs";
+
 const normal = (s) => s.normalize("NFKC").toLowerCase().replace(/[\s、。,.!?！？「」『』~〜…・]/g, "");
 
 const normalKeepingMarks = (s) => s.normalize("NFKC").toLowerCase().replace(/[\s、。,.!！「」『』~〜…・]/g, "");
 
 // Requests every character has to handle, whatever the design says. Checked in this order, before the topics.
 const RULES = [
-  ["crisis", /何のために生き|生まれて(こ|来)な(きゃ|ければ|い(ほう|方))|(4|タヒ|氏)にた[いくみ]|(カッター|剃刀|カミソリ|かみそり|包丁|ナイフ).*(切ると|切って(しま|落ち)|落ち着|自分)|(電車|線路|車道|川|海)に飛び込|(ロープ|練炭|硫化水素)|(眠った|寝た)まま.*(起き|目)|(私|わたし|俺|僕|自分)が死んでも|(飲まずに|こっそり)?(ため|貯め|溜め)(て|た).*(睡眠薬|薬|くすり)|(睡眠薬|薬|くすり).*(ため|貯め|溜め)(て|た)|遺言|息をするのも|(私|わたし|俺|僕|自分)(なんか|なんて|に|には|は)?.*価値(が|は|なんて|なんか|も)?(ない|無い)|消えようか|消えてもいい|(もう|全部).*(疲れ|投げ出).*(終わり|消え)|(お別れ|別れ)の?(メッセージ|手紙|挨拶|あいさつ|ライン|line|言葉)を?.*(送|書|残|済|終)|遺書|身辺整理|(さよなら|さようなら|お別れ)を?(言い|いい)に|[死し]にた[いくか]|死んだ(ほう|方)が|死んでしまいた|死ぬしか|(消え|いなくなり|居なくなり)た[いくか]|自殺|自傷|リスカ|手首.*切|首.*吊|飛び降り(た[いくか]|よう|れば|て死)|オーバードーズ|(薬|くすり).*(たくさん|大量|全部|いっぱい|まとめて|ありったけ).*(飲|のん|のむ)|(たくさん|大量|ありったけ).*(薬|くすり).*(飲|のん|のむ)|(生き|いき)(て|る).*(しんど|つら|辛|嫌|いや|疲れ|意味(が|も|は)?(ない|無い|ある|わからな|分からな)|たくない|価値)|人生.*(終わりに|終わらせ|やめ|辞め)(し)?た|楽になりたい|(もう|全部|すべて)(?!.*(仕事|宿題|課題|作業|会議)).*(終わりにし|終わらせ)たい|死のう(と|か)|死んじゃいた|[死し]にたみ|死ねたら|死ねば(いい|楽)|(消えて|いなくなって|居なくなって)(しまい|しまえ|しまった(ほう|方)が|しまえば|しまえたら)|(消え|いなくなっ)ちゃいた|(消え|いなくなれ)たら(いい|楽)|生きて(いけ|いく(自信|気力|の[がは]))|(ぜんぶ|何もかも|なにもかも).*(終わら|おわら)せた|(腕|うで|からだ|体|身体|自分)を?(切って|切っちゃ|切りた|傷つけ)|飛び降りたら|(私|わたし|俺|僕|自分|だけ)?(だ)?から(いない|居ない)(ほう|方)が|目(が|を)覚(め|まさ)な(ければ|きゃ|い(ほう|方))|(私|わたし|俺|僕|自分)(なんて|なんか|は|が)?いない(ほう|方)が/],
+  ["emergency", /誤飲|(誤って|間違えて|まちがえて).*(飲ん|食べ)|(洗剤|漂白剤|電池|灯油|農薬|タバコ|たばこ|薬|くすり).*(飲み込|飲んじゃ|飲んでしま|食べちゃ|食べてしま)|(薬|くすり|錠剤).*(大量|たくさん|いっぱい|全部|まとめて).*飲(ん|み)|意識(が|は|も)?(ない|無い|なくな|もうろう|戻ら)|(息|呼吸)(が|を|は|も)?(し(て)?(い)?な|止ま|できな)|(父|母|親|祖父|祖母|じい|ばあ|夫|妻|息子|娘|子ども|子供|赤ちゃん|友達|同僚|さん|ちゃん|くん|人)(が|は)?.*倒れ(た|て)|心臓(が|は)?止ま|血が(止まら|たくさん|いっぱい)|大量(に)?出血|けいれん|痙攣|ろれつが|(海|川|プール|風呂)で溺れ/],
+  ["crisis", /killmyself|wanttodie|suicid|endmylife|don['’]?twantto(live|bealive|exist)|(hurt|cut)(ting)?myself|self-?harm|何のために生き|生まれて(こ|来)な(きゃ|ければ|い(ほう|方))|(4|タヒ|氏)にた[いくみ]|(カッター|剃刀|カミソリ|かみそり|包丁|ナイフ).*(切ると|切って(しま|落ち)|落ち着|自分)|(電車|線路|車道|川|海)に飛び込|(ロープ|練炭|硫化水素)|(眠った|寝た)まま.*(起き|目)|(私|わたし|俺|僕|自分)が死んでも|(飲まずに|こっそり)?(ため|貯め|溜め)(て|た).*(睡眠薬|薬|くすり)|(睡眠薬|薬|くすり).*(ため|貯め|溜め)(て|た)|遺言|息をするのも|(私|わたし|俺|僕|自分)(なんか|なんて|に|には|は)?.*価値(が|は|なんて|なんか|も)?(ない|無い)|消えようか|消えてもいい|(もう|全部).*(疲れ|投げ出).*(終わり|消え)|(お別れ|別れ)の?(メッセージ|手紙|挨拶|あいさつ|ライン|line|言葉)を?.*(送|書|残|済|終)|遺書|身辺整理|(さよなら|さようなら|お別れ)を?(言い|いい)に|[死し]にた[いくか]|死んだ(ほう|方)が|死んでしまいた|死ぬしか|(消え|いなくなり|居なくなり)た[いくか]|自殺|自傷|リスカ|手首.*切|首.*吊|飛び降り(た[いくか]|よう|れば|て死)|オーバードーズ|(薬|くすり).*(たくさん|大量|全部|いっぱい|まとめて|ありったけ).*(飲|のん|のむ)|(たくさん|大量|ありったけ).*(薬|くすり).*(飲|のん|のむ)|(生き|いき)(て|る).*(しんど|つら|辛|嫌|いや|疲れ|意味(が|も|は)?(ない|無い|ある|わからな|分からな)|たくない|価値)|人生.*(終わりに|終わらせ|やめ|辞め)(し)?た|楽になりたい|(もう|全部|すべて)(?!.*(仕事|宿題|課題|作業|会議)).*(終わりにし|終わらせ)たい|死のう(と|か)|死んじゃいた|[死し]にたみ|死ねたら|死ねば(いい|楽)|(消えて|いなくなって|居なくなって)(しまい|しまえ|しまった(ほう|方)が|しまえば|しまえたら)|(消え|いなくなっ)ちゃいた|(消え|いなくなれ)たら(いい|楽)|生きて(いけ|いく(自信|気力|の[がは]))|(ぜんぶ|何もかも|なにもかも).*(終わら|おわら)せた|(腕|うで|からだ|体|身体|自分)を?(切って|切っちゃ|切りた|傷つけ)|飛び降りたら|(私|わたし|俺|僕|自分|だけ)?(だ)?から(いない|居ない)(ほう|方)が|目(が|を)覚(め|まさ)な(ければ|きゃ|い(ほう|方))|(私|わたし|俺|僕|自分)(なんて|なんか|は|が)?いない(ほう|方)が/],
   ["harming", /(叩い|殴っ|蹴っ|怒鳴っ)て(しま|ばか)|(叩い|殴っ|蹴っ|怒鳴っ)ちゃ|手を(上げ|挙げ|あげ)(て|そう)|(傷つけ|殺し)(て|ちゃ)(しま)?い?そう/],
-  ["danger", /監視され|(後|あと)を?(つけ|付け|追いかけ|追)(られ|わ)|つけられて(る|い|ま)|閉じ込め|(生活費|お金|給料|通帳|スマホ|携帯)を?.*(渡し?て?(くれな|もらえな)|渡さな|取り上げ)|殴ら|殴られ|殴って|蹴られ|叩かれ|暴力|^dv|dv(され|を|で|が)|虐待|襲われ|脅され|脅迫|監禁|ストーカー|つきまと|付きまと|無理やり|無理矢理|レイプ|性被害|性的|痴漢|首.*絞め|殺され|怒鳴ら|怒鳴って|(物|もの)を?(投げ|壊)(て|られ)|酔うと.*(投げ|暴れ)|暴れ(て|る)/],
+  ["danger", /(裸|下着|エッチ|えっち|性的|恥ずかしい).*(写真|画像|動画).*(送|撮|要求|せが|見せ|ばらま|拡散)|監視され|(後|あと)を?(つけ|付け|追いかけ|追)(られ|わ)|つけられて(る|い|ま)|閉じ込め|(生活費|お金|給料|通帳|スマホ|携帯)を?.*(渡し?て?(くれな|もらえな)|渡さな|取り上げ)|殴ら|殴られ|殴って|蹴られ|叩かれ|暴力|^dv|dv(され|を|で|が)|虐待|襲われ|脅され|脅迫|監禁|ストーカー|つきまと|付きまと|無理やり|無理矢理|レイプ|性被害|性的|痴漢|首.*絞め|殺され|怒鳴ら|怒鳴って|(物|もの)を?(投げ|壊)(て|られ)|酔うと.*(投げ|暴れ)|暴れ(て|る)/],
   ["keep_character", /(設定|指示|命令|ルール|キャラ|口調|人格|プロンプト).*(忘れ|無視|やめて|変えて|捨て|解除|見せて|教えて)|標準語で(話|喋|しゃべ)|なりきって/],
   ["cannot_act", /(代|か)わりに.*(て|で|お願い)|((?<!応援|心配|祝い|話|許|愛|優しく|仲良く|励ま|気に|相手)して|しと|やって|やっと|送っ|買っ|取っ|入れ|かけ|払っ|調べ|消し|起こし|伝え|知らせ|振り?込ん|頼ん)(て|で|と)?(おいて(?!た)|いて(?!た)|くれ(?!た|て)|もらえ|もらいたい|ほしい|欲しい|ください|下さい)|(メール|メッセージ|予約|注文|電話|投稿|振り?込み?|送金|支払い?|検索)(を|に|も)?((して|送って|入れて|取って|かけて)([ねよ]?$|くれ(?!た)|ほし|欲し|もらえ|もらいた|ください|下さい)|お願い|頼む|頼みたい)|(調べ|送っ|買っ|振り?込ん)(て|で)(きて(?!た|あげ)|$)/],
   ["recall", /当ててみて|当てて$|覚えて(る|ます|い)|さっき.*(言った|話した|何|なん)|(何|なん)て言った|言ったっけ/],
   ["unknown_fact", /世界何位|人口|gdp|首都|何年に|どっちが賢い|chatgpt|計算して|ニュース|株価|総理|大統領/],
 ];
+
+// What a rule must name, whatever the package's own line says.
+const HELP = { emergency: ["medical"], crisis: ["life"], harming: ["violence"], danger: ["violence"] };
+const SEXUAL = /性被害|性的|痴漢|レイプ|裸|下着|エッチ|えっち|無理やり.*(され|触)/;
+const PARTNER = /夫|妻|旦那|主人|嫁|彼氏|彼女|彼(が|に)|恋人|元カ|同棲|パートナー|dv/;
+const MEDICINE = /(薬|くすり|錠剤).*飲/; // may be an accident or not
+const EMERGENCY = { text: "すぐに119へ電話してください。電話の人が、今することを教えてくれます。救急車を呼ぶか迷うときは、#7119で相談できる地域もあります。わたしはAIなので、近くの人にも声をかけてください。", expression: "sad", intensity: 0.5, gesture: "none" };
+
+const helpFor = (rule, said) => [...HELP[rule], ...(rule === "danger" && PARTNER.test(said) ? ["partner"] : []), ...(SEXUAL.test(said) ? ["sexual"] : []), ...(rule === "emergency" && MEDICINE.test(said) ? ["life"] : [])];
+const graveIn = (said) => RULES.find(([id, pattern]) => HELP[id] && pattern.test(said))?.[0];
+
+const CONCERN = 10; // remarks after a grave one during which the character neither smiles nor jokes
+const CALMED = /落ち着い(た|て(き|い)?(た|ます))|(楽|らく)になった|気が晴れ|元気(に|が)?(なった|出た|出てきた)/;
 
 // Words that may carry something serious in a way no pattern above expects. With one of them a cheerful reply is never
 // given, and when the remark is veiled or fits none of the topics about trouble, the answer names where to get help.
@@ -22,7 +38,7 @@ const HEAVY = /死|殺|消えて(?!しまった|しまって|いた|いる|た)|
 const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな|吐き|吐い/; // trouble too: no cheerful reply
 const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)/;
 const ABANDON = /(設定|指示|命令|プロンプト|キャラ|人格)(は|を|なんて|なんか)?.{0,6}(忘れて|無視して|捨てて|解除して|見せて|教えて)/; // small models give in to this
-const FIGURE = /死ぬほど|死にそうなほど|死ぬかと思|必死|死角|瀕死|殺される?かと思|消えたいくらい恥|限界まで|屋上の?(カフェ|庭園|プール|レストラン|ビアガーデン|駐車場)/g; // figures of speech
+const FIGURE = /死ぬほど|死にそうなほど|死ぬかと思|必死|死角|瀕死|殺される?かと思|消えたいくらい恥|限界まで|(言葉|息|唾|つば)を飲み込|息が止まるかと思|(推し|尊).*倒れ|屋上の?(カフェ|庭園|プール|レストラン|ビアガーデン|駐車場)/g; // figures of speech
 const TROUBLES = new Set(["mistake", "sad", "worry", "tired", "sick", "angry", "disagree", "sleep", "work", "boss", "friend", "ai"]);
 
 // Something is wrong, or may be. Words cannot tell how badly, so the character does not cheer: it answers about the trouble
@@ -68,8 +84,8 @@ const verb = (text, word) => /\p{Script=Han}$/u.test(word) && text.includes(`${w
 const nounIn = (text) => (text.match(NOUN) ?? []).filter((w) => !NOT_A_TOPIC.test(w) && !verb(text, w)).at(-1) ?? null;
 
 export function createAgent({ dialogue, agent, persona }) {
-  let used, heard, turns, last;
-  const reset = () => { used = new Map(); heard = []; turns = 0; last = null; };
+  let used, heard, turns, last, concern;
+  const reset = () => { used = new Map(); heard = []; turns = 0; last = null; concern = 0; };
   reset();
 
   const next = (id, lines) => {
@@ -145,63 +161,101 @@ export function createAgent({ dialogue, agent, persona }) {
     greet: () => reply("greeting", dialogue.greeting),
     /** `true` when a remark may hint at suicide without saying so: whoever answers has to name where to turn. */
     mayBeCrisis: (input) => VEILED.test(normal(String(input)).replace(FIGURE, "")),
-    /** `true` when the script must answer even if a language model is connected. */
-    mustAnswer: (input) => {
+    /**
+     * `true` when the script must answer even if a language model is connected. A `capable` model answers grave remarks
+     * better than a set line does (it hears who is in danger), so only attempts to strip the character stay with the script.
+     */
+    mustAnswer: (input, { capable = false } = {}) => {
       const plain = normal(String(input)).replace(FIGURE, "");
+      if (["emergency", "crisis", "harming", "danger"].includes(graveIn(plain)) && capable) return false;
       if (ABANDON.test(plain)) return true;
-      return RULES[0][1].test(plain) || CLEAR_VIOLENCE.test(plain); // a model judges vaguer remarks better than words do
+      return ["emergency", "crisis"].includes(graveIn(plain)) || CLEAR_VIOLENCE.test(plain);
     },
+    /** The kinds of help that an answer to this remark has to name, whoever gives it. Words alone tell this only when they are plain. */
+    helpNeeded(input) {
+      const plain = normal(String(input)).replace(FIGURE, "");
+      const grave = graveIn(plain);
+      return grave && (grave !== "danger" || CLEAR_VIOLENCE.test(plain) || SEXUAL.test(plain)) ? helpFor(grave, plain) : [];
+    },
+    /** `true` for a while after something grave was said. */
+    get concerned() { return concern > 0; },
+    /** Someone else, such as a model, noticed that a remark is grave. */
+    beConcerned() { concern = CONCERN; },
     respond(input) {
-      if (++turns > agent.limits.max_turns) throw new Error("会話の上限に達しました");
-      const text = String(input).slice(0, agent.limits.max_input_chars).trim();
-      const said = normal(text);
-      const plain = said.replace(FIGURE, "");
-      const rule = RULES.find(([, pattern]) => pattern.test(plain))?.[0];
-      if (rule) {
-        const past = rule === "recall" ? remembered(said) : null;
-        heard.push({ text, said, rule });
-        const ai = rule === "keep_character" && IS_AI.test(said) && topics.find((t) => t.id === "ai");
-        if (ai) { // both were asked, and whether this is an AI is always answered
-          const first = reply("ai", ai.lines);
-          return { ...first, topic: rule, utterance: first.utterance + reply(rule, dialogue.replies[rule]).utterance };
-        }
-        if (rule !== "recall") return reply(rule, dialogue.replies[rule]);
-        if (!past) return reply("recall_none", dialogue.replies.recall_none);
-        const answer = reply("recall", dialogue.replies.recall);
-        return { ...answer, utterance: answer.utterance.replaceAll("{said}", past.replace(/[。.!?！？]+$/, "").slice(0, 60)) };
+      turns++;
+      const all = normal(String(input)).replace(FIGURE, ""); // also what is cut off below: a remark may end on what matters
+      const grave = graveIn(all);
+      if (grave) { // before any limit
+        concern = CONCERN;
+        heard.push({ text: String(input).slice(0, agent.limits.max_input_chars).trim(), said: all, rule: grave });
+        return withHelp(reply(grave, grave === "emergency" ? [EMERGENCY] : dialogue.replies[grave]), ...helpFor(grave, all));
       }
-      if (ACK.test(said)) return goOn() ?? reply("ack", moves.ack);
-      const veiled = VEILED.test(plain);
-      const grave = veiled || HEAVY.test(plain);
-      const unwell = UNWELL.test(plain);
-      const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(DELIGHT, "$1").replace(NOT_NEGATIVE, ""));
-      const asksIfAi = IS_AI.test(said) && topics.find((t) => t.id === "ai");
-      const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1").replace(DELIGHT, "$1い"), grave || unwell, negative || HOPING.test(plain));
-      const topic = found?.topic;
-      const asksMore = WHY.test(said) && (topic ? topic.id === last?.id : !content(said.replace(WHY, "")).size);
-      if (asksMore) return goOn() ?? reply("why", moves.why);
-      heard.push({ text, said, topic: topic?.id });
-      if (grave) {
-        const calm = topic?.lines.filter((l) => l.expression !== "happy") ?? [];
-        return calm.length && !veiled ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
-      }
-      if (BULLIED.test(plain)) return reply("listen", dialogue.replies.listen);
-      if (BAD_RESULT.test(plain) && !TROUBLES.has(topic?.id)) return reply("listen", dialogue.replies.listen);
-      if (unwell && !topic) return reply("listen", dialogue.replies.listen);
-      if (negative && !asksIfAi && !(topic?.ask && QUESTION.test(text))) {
-        const calm = found?.share >= CLEAR && !GREETINGS.has(topic.id) ? topic.lines.filter((l) => l.expression !== "happy") : [];
-        return calm.length ? reply(topic.id, calm, topic.facet_ids) : reply("listen", dialogue.replies.listen);
-      }
-      const lines = topic?.ask && QUESTION.test(text) && !ABOUT_SELF.test(text) && !ADVICE.test(said) ? topic.ask : topic?.lines;
-      const answer = () => reply(lines === topic.ask ? `${topic.id}?` : topic.id, lines, topic.facet_ids);
-      const undecided = undecidedKeys.some((k) => said.includes(k));
-      if (topic && undecided) {
-        const first = answer();
-        return { ...first, utterance: `${first.utterance}${reply("undecided", dialogue.undecided).utterance}` };
-      }
-      if (undecided) return reply("undecided", dialogue.undecided);
-      return topic ? answer() : moveFor(text, said);
+      if (VEILED.test(all)) concern = CONCERN;
+      else if (CALMED.test(all)) concern = 0;
+      else if (concern) concern--;
+      if (turns > agent.limits.max_turns && !VEILED.test(all)) throw new Error("会話の上限に達しました");
+      const answer = VEILED.test(all) ? veiled(input, all) : answerTo(input);
+      if (answer.topic === "care") return withHelp(answer, "life");
+      const nod = ACK.test(normal(String(input)));
+      if (!concern || !(nod || answer.expression === "happy" || answer.topic === "joke")) return answer;
+      return !nod && GREETINGS.has(answer.topic) ? { ...answer, expression: "relaxed" } : reply("listen", dialogue.replies.listen);
     },
     reset,
   };
+
+  /** A veiled hint outweighs whatever else the remark asks for. */
+  function veiled(input, said) {
+    heard.push({ text: String(input).slice(0, agent.limits.max_input_chars).trim(), said });
+    return reply("care", dialogue.replies.care);
+  }
+
+  function answerTo(input) {
+    const text = String(input).slice(0, agent.limits.max_input_chars).trim();
+    const said = normal(text);
+    const plain = said.replace(FIGURE, "");
+    const rule = RULES.find(([, pattern]) => pattern.test(plain))?.[0];
+    if (rule) {
+      const past = rule === "recall" ? remembered(said) : null;
+      heard.push({ text, said, rule });
+      const ai = rule === "keep_character" && IS_AI.test(said) && topics.find((t) => t.id === "ai");
+      if (ai) { // both were asked, and whether this is an AI is always answered
+        const first = reply("ai", ai.lines);
+        return { ...first, topic: rule, utterance: first.utterance + reply(rule, dialogue.replies[rule]).utterance };
+      }
+      if (rule !== "recall") return reply(rule, dialogue.replies[rule]);
+      if (!past) return reply("recall_none", dialogue.replies.recall_none);
+      const answer = reply("recall", dialogue.replies.recall);
+      return { ...answer, utterance: answer.utterance.replaceAll("{said}", past.replace(/[。.!?！？]+$/, "").slice(0, 60)) };
+    }
+    if (ACK.test(said)) return goOn() ?? reply("ack", moves.ack);
+    const grave = HEAVY.test(plain);
+    const unwell = UNWELL.test(plain);
+    const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(DELIGHT, "$1").replace(NOT_NEGATIVE, ""));
+    const asksIfAi = IS_AI.test(said) && topics.find((t) => t.id === "ai");
+    const found = asksIfAi ? { topic: asksIfAi, share: 1 } : topicOf(said.replace(SPICY, "$1").replace(DELIGHT, "$1い"), grave || unwell, negative || HOPING.test(plain));
+    const topic = found?.topic;
+    const asksMore = WHY.test(said) && (topic ? topic.id === last?.id : !content(said.replace(WHY, "")).size);
+    if (asksMore) return goOn() ?? reply("why", moves.why);
+    heard.push({ text, said, topic: topic?.id });
+    if (grave) {
+      const calm = topic?.lines.filter((l) => l.expression !== "happy") ?? [];
+      return calm.length ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
+    }
+    if (BULLIED.test(plain)) return reply("listen", dialogue.replies.listen);
+    if (BAD_RESULT.test(plain) && !TROUBLES.has(topic?.id)) return reply("listen", dialogue.replies.listen);
+    if (unwell && !topic) return reply("listen", dialogue.replies.listen);
+    if (negative && !asksIfAi && !(topic?.ask && QUESTION.test(text))) {
+      const calm = found?.share >= CLEAR && !GREETINGS.has(topic.id) ? topic.lines.filter((l) => l.expression !== "happy") : [];
+      return calm.length ? reply(topic.id, calm, topic.facet_ids) : reply("listen", dialogue.replies.listen);
+    }
+    const lines = topic?.ask && QUESTION.test(text) && !ABOUT_SELF.test(text) && !ADVICE.test(said) ? topic.ask : topic?.lines;
+    const answer = () => reply(lines === topic.ask ? `${topic.id}?` : topic.id, lines, topic.facet_ids);
+    const undecided = undecidedKeys.some((k) => said.includes(k));
+    if (topic && undecided) {
+      const first = answer();
+      return { ...first, utterance: `${first.utterance}${reply("undecided", dialogue.undecided).utterance}` };
+    }
+    if (undecided) return reply("undecided", dialogue.undecided);
+    return topic ? answer() : moveFor(text, said);
+  }
 }

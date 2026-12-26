@@ -12,3 +12,6 @@
 - キャラの描き分け（12:40追加）: appearance.style の skin、hair.color、hair.shape（bob/short/long/ponytail/buzz/balding）、eyes.color、outfit.kind/type（apron、jacketやlabcoatなどの上着、hoodie）、outfit.color/inner/accent、accessory（glasses、bandana、hairclip）を読む。`?cast` で本体の4人を人形で表示（8_本体の4人.jpg）。`background: false` で背景を透明にする。
 - 12:38追加: レビュー v2（軸G 4.5、見た目4.25、動き3.75）の指摘を反映。バンダナに水玉と結び目、怒りマークを大きく、style.build（slim/sturdy）と age（elder は背を丸めて低く）で体型に差、motion.expressiveness で表情と口の大きさを性格から受け取る。フェルト人形は手本の絵（tool-research/doll/人形_女性_基準.png）に寄せて、前髪をひとかたまりに、まゆを細く、ほおを大きく、口を珊瑚色にした。
 - 声での口の動き: 音を鳴らした analyser を渡すと口が開き（開き0.19）、音を止めると閉じる（0.0003）ことを自動試験で確認。本体の実際の声（mofu）では未確認。
+- 12:36追加: スマホ幅（iPhone 14 相当の画面）で、横にはみ出さず、人形は横スワイプで切り替え、ボタンの高さは44px以上、タップで表情と口が動くことを自動操作で確認。1体表示はGPUなしで毎秒33コマ。実機のiPhoneでは未確認。
+- 12:35追加: レビュー v3（見た目4.5、幅広さ4.5、動きは3.75のまま）の残り2点を反映。スマホ幅では人形を画面上部に固定してボタンを押しても隠れない。上着のキャラのズボンは inner の色にして裾との境目を出した。
+- 12:53追加: 本人の感想（人形はダサい、日本のアニメらしく）を受けて variant: 'anime' を追加。2段の影（MeshToonMaterial）、輪郭線（裏面を少し大きく描く）、白目とひとみと上まつげのある目、とがった前髪の束。画像は「アニメ調の案_明るい店員.jpg」（左が以前の人形）。前髪の束はまだ粗く、リポジトリには未反映。`?cast&variant=anime` で4人とも見られる。

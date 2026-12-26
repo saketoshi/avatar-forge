@@ -2,6 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
 const ROWS = { ア: "アカサタナハマヤラワガザダバパァャヮ", イ: "イキシチニヒミリギジヂビピィ", ウ: "ウクスツヌフムユルグズヅブプゥュヴ", エ: "エケセテネヘメレゲゼデベペェ", オ: "オコソトノホモヨロヲゴゾドボポォョ" };
 const VOWEL = Object.fromEntries(Object.entries(ROWS).flatMap(([v, all]) => [...all].map((c) => [c, v])));
@@ -34,22 +35,30 @@ export function readings(texts) {
   return JSON.parse(r.stdout);
 }
 
-let recognizer;
-/** `lines` is [{samples: Float32Array at 16 kHz, text}]; returns [{heard, heard_kana, want_kana, errors, length}]. */
-export async function hear(lines, modelFile) {
+async function listen(recordings, modelFile) {
   const { load } = await import("chibi-runtime/asr");
-  recognizer ??= await load(new Uint8Array(readFileSync(modelFile)));
-  const want = readings(lines.map((l) => l.text));
-  return lines.map(({ samples }, i) => {
+  const recognizer = await load(new Uint8Array(readFileSync(modelFile)));
+  return recordings.map((samples) => {
     // One sentence at a time: given several at once, the recogniser can drop the first one whole.
     const listener = recognizer.listen(0.25);
     const quiet = 8000;
     const pcm = new Int16Array(samples.length + 2 * quiet);
-    samples.forEach((v, j) => { pcm[j + quiet] = Math.max(-1, Math.min(1, v)) * 32767; });
+    samples.forEach((v, i) => { pcm[i + quiet] = Math.max(-1, Math.min(1, v)) * 32767; });
     const parts = [...JSON.parse(listener.push(pcm)).utterances, ...JSON.parse(listener.finish()).utterances];
     listener.free();
-    const heard_kana = parts.map((p) => p.kana).join("");
-    const a = sounds(want[i]), b = sounds(heard_kana);
-    return { heard: parts.map((p) => p.text).join(" "), heard_kana, want_kana: want[i], errors: distance(a, b), length: a.length };
+    return { heard: parts.map((p) => p.text).join(" "), heard_kana: parts.map((p) => p.kana).join("") };
+  });
+}
+if (!isMainThread && workerData?.recordings) parentPort.postMessage(await listen(workerData.recordings, workerData.modelFile));
+
+/** `lines` is [{samples: Float32Array at 16 kHz, text}]; returns [{heard, heard_kana, want_kana, errors, length}]. Each call has a thread of its own. */
+export async function hear(lines, modelFile) {
+  const want = readings(lines.map((l) => l.text));
+  const heard = await new Promise((resolve, reject) => {
+    new Worker(new URL(import.meta.url), { workerData: { recordings: lines.map((l) => l.samples), modelFile } }).once("message", resolve).once("error", reject);
+  });
+  return heard.map((h, i) => {
+    const a = sounds(want[i]), b = sounds(h.heard_kana);
+    return { ...h, want_kana: want[i], errors: distance(a, b), length: a.length };
   });
 }

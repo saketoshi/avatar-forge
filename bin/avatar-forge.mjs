@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { readPackage, writeZip } from "../src/archive.mjs";
 import { buildPackage } from "../src/build.mjs";
 import { createConversation } from "../src/conversation.mjs";
+import { systemPrompt } from "../src/prompt.mjs";
 import { ILLUSTRATION, leakedEvidence, validatePackage } from "../src/validate.mjs";
 
 const USAGE = `使い方:
@@ -39,13 +40,16 @@ function load(path) {
   for (const w of warnings) console.error(`注意: ${w}`);
   if (errors.length) throw new Error(`検査で問題が見つかりました\n- ${errors.join("\n- ")}`);
   const doc = (name) => JSON.parse(new TextDecoder().decode(files.get(`${name}.json`)));
-  return { files, prompt: new TextDecoder().decode(files.get("generated/system-prompt.md")), docs: Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)])), illustration: files.has(ILLUSTRATION) ? JSON.parse(new TextDecoder().decode(files.get(ILLUSTRATION))) : null };
+  const docs = Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)]));
+  // Written anew from the checked persona: the copy in the package could have been changed by whoever sent it.
+  const prompt = systemPrompt(docs.persona, files.has("generated/character-card.json") ? doc("generated/character-card").data?.scenario ?? "" : "");
+  return { files, prompt, docs, illustration: files.has(ILLUSTRATION) ? JSON.parse(new TextDecoder().decode(files.get(ILLUSTRATION))) : null };
 }
 
 const commands = {
   build() {
     const [profilePath, designPath] = args;
-    const out = need(opt.out, "--out");
+    const out = need(opt.out, "--out").replace(/(?<=.)[\\/]+$/, ""); // the evidence goes beside the package, never into it
     const previous = join(out, "manifest.json");
     // Rebuilding the same avatar keeps its identity and counts up the revision.
     const old = existsSync(previous) ? readJson(previous) : null;

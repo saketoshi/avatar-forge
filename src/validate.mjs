@@ -54,10 +54,13 @@ export function validatePackage(files, { visibility = "private" } = {}) {
 
   if (files.has(ILLUSTRATION)) {
     // Pictures must be carried inside the pack: an address would make the page fetch it.
-    const outside = (v) => (typeof v === "string" ? /^\s*(data:(?!image\/(webp|png|jpeg);base64,)|[a-z][a-z0-9+.-]*:(?!image)|\/\/)/i.test(v) : v && typeof v === "object" ? Object.values(v).some(outside) : false);
+    const picture = (v) => typeof v === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(v);
+    const outside = (v) => (typeof v === "string" ? !picture(v) && /:|[\\/]{2}/.test(v) : v && typeof v === "object" ? Object.values(v).some(outside) : false);
     let pack = null;
     try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} がJSONとして読めません`); }
-    if (pack && outside(pack)) errors.push(`${ILLUSTRATION}: 外部の画像や、画像でないデータを指しています`);
+    const size = (v) => Number.isInteger(v) && v > 0 && v <= 4096;
+    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && pack.layers && typeof pack.layers === "object")) errors.push(`${ILLUSTRATION}: 絵のパックの形ではありません(width、height、base、landmarks、layersが必要です)`);
+    if (pack && outside({ ...pack, meta: null })) errors.push(`${ILLUSTRATION}: 外部の画像や、画像でないデータを指しています`);
   }
 
   if (persona.consent.status === "pending") {

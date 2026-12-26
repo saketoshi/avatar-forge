@@ -11,7 +11,7 @@
     "avatar-forge": "bin/avatar-forge.mjs"
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs packages/avatar-view/test/*.test.js",
     "example": "node tools/examples.mjs",
     "setup:3d": "npm ci --prefix packages/avatar-view-vrm && node packages/avatar-view-vrm/tools/fetch-models.mjs"
   },

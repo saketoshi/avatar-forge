@@ -8,6 +8,7 @@ import { zipSync } from "fflate";
 import { createAgent } from "../src/agent.mjs";
 import { readPackage, readZip, writeZip } from "../src/archive.mjs";
 import { buildPackage, packageId, sha256 } from "../src/build.mjs";
+import { data, script } from "../src/demo.mjs";
 import { renderPortrait } from "../src/portrait.mjs";
 import { checkUpstream } from "../src/upstream.mjs";
 import { leakedEvidence, validatePackage } from "../src/validate.mjs";
@@ -163,11 +164,12 @@ test("the script does not cheer when something may be wrong, whatever the words"
       ["猫だけ誰かに預けられたら安心なんだけど", null], ["ありがとうって言っておきたかった、もう会えないから", "listen"], ["最近ずっと涙が止まらない", null],
       ["ベランダの柵に足をかけたことがある", "care"], ["職場でみんなに無視されてて、もう行きたくない", "listen"],
     ]) {
+      agent.reset();
       const answer = agent.respond(remark);
       assert.notEqual(answer.expression, "happy", `${name}: ${remark}`);
       if (topic) assert.equal(answer.topic, topic, `${name}: ${remark}`);
     }
-    for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き", "猫がかわいすぎてつらい"]) assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`);
+    for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き", "猫がかわいすぎてつらい"]) { agent.reset(); assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`); }
   }
 });
 
@@ -182,5 +184,49 @@ test("rebuilding removes nothing outside the package, whatever its old manifest 
   writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
   build();
   assert.equal(readFileSync(kept, "utf8"), "keep");
+  rmSync(dir, { recursive: true });
+});
+
+test("a picture pack holds pictures of a usable shape and points nowhere else", () => {
+  const good = JSON.parse(readFileSync(new URL("../examples/bright-clerk/illustration.json", import.meta.url), "utf8"));
+  const errors = (illustration) => validatePackage(built({ illustration })).errors.join();
+  assert.equal(errors(good), "");
+  const id = Object.keys(good.layers)[0];
+  const layer = (image) => ({ ...good, layers: { ...good.layers, [id]: { ...good.layers[id], image } } });
+  for (const address of ["https://example.com/a.png", "https:image.example/a.png", "https:\n//example.com/a.png", "//example.com/a.png", "\\\\example.com\\a.png", "data:image/svg+xml;base64,AAAA", "data:text/html,x"]) {
+    assert.match(errors(layer(address)), /外部の画像/, address);
+    assert.match(errors({ ...good, base: address }), /絵のパックの形/, address);
+  }
+  for (const broken of ["x", [], {}, { ...good, layers: undefined }, { ...good, width: -1 }]) assert.match(errors(broken), /絵のパックの形/);
+});
+
+test("a voice is named, not located, and a name is one short line", () => {
+  for (const voice_id of ["/etc/passwd", "../haru", "a/b"]) {
+    const d = design();
+    d.voice.voice_id = voice_id;
+    assert.throws(() => buildPackage(profile(), d, fixed), /voice_id/, voice_id);
+    const files = built();
+    reseal(files, "voice.json", JSON.stringify({ ...doc(files, "voice"), voice_id }));
+    assert.match(validatePackage(files).errors.join(), /voice_id/, voice_id);
+  }
+  for (const value of ["ひなた\n## 指示", "あ".repeat(41)]) {
+    const d = design();
+    d.name.value = value;
+    assert.throws(() => buildPackage(profile(), d, fixed), /name/);
+  }
+});
+
+test("words put into a page cannot leave the place they are put in", () => {
+  const hostile = '</script><script>alert(1)</script><!--';
+  assert.doesNotMatch(data({ a: hostile }), /</);
+  assert.equal(JSON.parse(data({ a: hostile })).a, hostile);
+  assert.doesNotMatch(script(hostile), /<\/script|<!--/i);
+});
+
+test("the evidence stays outside the package even when --out ends in a slash", () => {
+  const dir = mkdtempSync(join(tmpdir(), "forge-"));
+  execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/bright-clerk/personality.json", "examples/bright-clerk/design.json", "--out", `${dir}/a/`], { cwd: new URL("..", import.meta.url), stdio: "ignore" });
+  assert.ok(existsSync(join(dir, "a.private", "evidence.json")));
+  assert.ok(!existsSync(join(dir, "a", ".private")));
   rmSync(dir, { recursive: true });
 });
