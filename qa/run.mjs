@@ -19,7 +19,7 @@ const USAGE = `使い方:
   --new を省くと、いま手元にあるコードを調べます。--old を省くと、比較なしで調べます。
   --asr-model は聞き取りに使う chibi-asr の .gguf です。省くと .cache の中を探し、なければ読み誤りは調べません。
   --3d は3D表示も調べます(先に npm run setup:3d)。GPUのない環境では遅いので、3Dは見た目だけを調べます。
-  速度は先頭の1キャラだけで計ります。--quick は速度の計測とLighthouseを省きます。
+  速度は1キャラだけで計ります。--quick は速度の計測とLighthouseを省きます。
 
 終了コード: 0 新しい問題なし / 1 新しい問題あり / 2 検査を動かせない`;
 
@@ -63,7 +63,8 @@ async function main() {
     say(`${wanted.length}キャラ、${sides.length}ページを調べます`);
     await each(live.map((s) => () => guard(s.result, "ファイルの検査", () => staticChecks(s.page))), 4);
     // Speed belongs to the code, not to the character, so one of them stands for all.
-    const timed = live.filter((s) => s.page === wanted[0] || s.page === pair(wanted[0]));
+    const model = wanted.find((p) => p.html && p.view !== "3d" && pair(p)?.html) ?? wanted[0];
+    const timed = live.filter((s) => s.page === model || s.page === pair(model));
     if (!opt.quick) {
       say("速度を計測中(ほかの検査は止めています)");
       const runs = new Map(timed.map((s) => [s, []]));
