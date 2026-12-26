@@ -5,7 +5,7 @@ const { cast, shared } = JSON.parse($("data").textContent);
 const FEELINGS = { neutral: "ふつう", happy: "うれしい", sad: "かなしい", angry: "怒り", surprised: "おどろき", relaxed: "おだやか", worried: "心配" };
 const WAYS = {
   recorded: ["前もって録音", "決まったせりふは、同じ声の重いエンジンで先に作った音声を流します。好きな文はその場で作ります。"],
-  live: ["その場で作る", "どの文も、この端末の中で今作ります。AIとの自由な会話と、大阪弁のひなたはこちらの声になります。"],
+  live: ["その場で作る", "どの文も、この端末の中で今作ります。AIとの自由な会話はこちらの声になります。"],
 };
 const recorded = Object.values(JSON.parse($("voice-lines").textContent || "{}")).some((lines) => Object.keys(lines).length);
 let who = cast[0], feeling = "neutral", way = "live";

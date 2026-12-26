@@ -52,7 +52,7 @@
     "provider": "chibi-tts",
     "voice_id": "haru",
     "speed": 1.08,
-    "note": "明るくよく通る高めの声。大阪のアクセントで話す。"
+    "note": "明るくよく通る高めの声。"
   },
   "dialogue": {
     "origin": "ai_proposal",

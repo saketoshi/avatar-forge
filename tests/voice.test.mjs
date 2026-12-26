@@ -40,11 +40,12 @@ test("Kansai speech has its own accent", () => {
 
 test("the personality moves the delivery, and says which facets did", () => {
   const [lively, quiet] = [buildVoice(profile("kansai-clerk")), buildVoice(profile("quiet-researcher"))];
-  assert.equal(lively.dialect, "kansai");
+  assert.equal(lively.dialect, "standard");
   assert.equal(quiet.dialect, "standard");
   assert.ok(lively.speed > quiet.speed && lively.delivery.range > quiet.delivery.range && lively.delivery.pause < quiet.delivery.pause);
   assert.notEqual(lively.voice_id, quiet.voice_id);
   assert.ok(lively.basis_facet_ids.includes("E4"));
+  assert.equal(buildVoice(profile("kansai-clerk"), { dialect: "kansai" }).dialect, "kansai");
   const unknown = buildVoice({ facets: [] }, { voice_id: "haru" });
   assert.deepEqual([unknown.speed, unknown.delivery.range, unknown.basis_facet_ids], [1, 1, []]);
 });

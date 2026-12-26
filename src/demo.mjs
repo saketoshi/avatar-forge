@@ -94,8 +94,7 @@ export async function demoPage(cast, { withVoice = false, with3d = false, hosted
     CSS: readFileSync(resolve(web, "style.css"), "utf8"),
     DATA: data(cast.map(({ docs, illustration, systemPrompt }) => ({ ...docs, illustration, systemPrompt, hosted }))),
     MODELS: carried ? data(carried) : "",
-    // Irodori-TTS cannot be told an accent and mixes Tokyo's into Kansai speech, so a Kansai speaker says every line live.
-    LINES: models ? data(voiceLines(cast.map(({ docs }) => docs.voice).filter((v) => v.dialect !== "kansai"), textsOf(cast.map(({ docs }) => docs.dialogue)))) : "",
+    LINES: models ? data(voiceLines(cast.map(({ docs }) => docs.voice), textsOf(cast.map(({ docs }) => docs.dialogue)))) : "",
     WORKER: models ? script(await bundle("../voice/worker.mjs")) : "",
     APP: script(await bundle("app.mjs")),
   };

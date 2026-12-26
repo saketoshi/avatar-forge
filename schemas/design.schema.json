@@ -324,7 +324,7 @@
             "standard",
             "kansai"
           ],
-          "description": "Left out, it follows the speech style of the personality."
+          "description": "The accent; standard when left out. kansai is made by rule and can sound unnatural, so only on request."
         }
       },
       "required": [
