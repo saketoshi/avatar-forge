@@ -1,7 +1,7 @@
 import { BASIS, TENDENCY } from "../src/facets.mjs";
 import { createConversation } from "../src/conversation.mjs";
 import { claudeModel, hostedModel, localModel } from "../src/models.mjs";
-import { createAvatarView } from "./view-svg.mjs";
+import { createAvatarView } from "../packages/avatar-view/src/index.js";
 import { createVoice } from "./voice.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -46,7 +46,7 @@ async function makeView() {
 
 function labelView() {
   $("view-mode").hidden = !has3d;
-  $("view-mode").textContent = viewMode === "3d" ? "イラスト" : "3D";
+  $("view-mode").textContent = viewMode === "3d" ? "2D" : "3D";
   $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
 }
 

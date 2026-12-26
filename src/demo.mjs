@@ -68,10 +68,10 @@ export async function demoPage(cast, { withVoice = false, with3d = false, hosted
   const files = new Map(hosted && models ? Object.entries(models).map(([key, bytes]) => [`voice-${key}.bin`, bytes]) : []);
   const carried = models && Object.fromEntries(Object.entries(models).map(([key, bytes]) => [key, hosted ? `./voice-${key}.bin` : bytes.toString("base64")]));
   const vrms = with3d ? await baseModels(cast) : null;
-  if (hosted && vrms) for (const [name, bytes] of Object.entries(vrms)) files.set(`view-3d-${name}.vrm`, bytes);
+  if (hosted && vrms) for (const [name, bytes] of Object.entries(vrms)) files.set(`view-3d-${name}.bin`, bytes);
   const fill = {
     CSP: hosted ? "" : csp(with3d),
-    VRMMODELS: vrms ? data(Object.fromEntries(Object.entries(vrms).map(([name, bytes]) => [name, hosted ? `./view-3d-${name}.vrm` : bytes.toString("base64")]))) : "",
+    VRMMODELS: vrms ? data(Object.fromEntries(Object.entries(vrms).map(([name, bytes]) => [name, hosted ? `./view-3d-${name}.bin` : bytes.toString("base64")]))) : "",
     VRMVIEW: with3d ? script(await bundle("view-vrm.mjs")) : "",
     TITLE: esc(names.join("・")),
     ABOUT: esc(`性格の違うアバター(${names.join("、")})と日本語で会話するページ。イラストのアバターが、表情と口の動きを付けて返事をする。`),
