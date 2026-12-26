@@ -272,9 +272,9 @@ export function createDollAvatarView(container, opts = {}) {
     if (V.hairStyle === 'long') { const back = mesh(new THREE.SphereGeometry(1, 24, 18), mHair); back.scale.set(hx * 0.95, 1.25, 0.5); back.position.set(0, -0.75, -0.55); head.add(back); }
     if (V.hairStyle === 'pony') { const tail = mesh(new THREE.SphereGeometry(0.36, 18, 14), mHair); tail.scale.set(0.8, 1.7, 0.8); tail.position.set(0, 0.05, -hz * 1.12); tail.rotation.x = 0.35; head.add(tail); }
     // アニメ調の前髪は、先のとがった束を並べる
-    if (toon) { const fy = hy * (acc === 'bandana' ? 0.36 : 0.5);
-      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 0.66), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = 0.6; head.add(slab); // 頭の丸みに沿った前髪
-      for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.ConeGeometry(0.23, 0.36, 4), mHair); f.scale.set(1, 1, 0.4); f.rotation.set(-0.2, Math.PI / 4, Math.PI + i * 0.09); f.position.set(i * 0.37, fy - 0.02 + (i % 2 ? 0.04 : 0) - Math.abs(i) * 0.02, hz * (1.0 - Math.abs(i) * 0.075)); head.add(f); }
+    if (toon) { const fy = hy * (acc === 'bandana' ? 0.53 : 0.6);
+      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 0.52), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = 0.52; head.add(slab); // 頭の丸みに沿った前髪
+      for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.ConeGeometry(0.23, 0.3, 4), mHair); f.scale.set(1, 1, 0.4); f.rotation.set(0.35, Math.PI / 4, Math.PI + i * 0.09); f.position.set(i * 0.37, fy - 0.1 + (i % 2 ? 0.04 : 0) - Math.abs(i) * 0.02, hz * (0.9 - Math.abs(i) * 0.085)); head.add(f); }
       for (const s2 of [1, -1]) { const l = mesh(new THREE.SphereGeometry(0.62, 20, 16), mHair); l.scale.set(0.62, 1.25, 1.0); l.position.set(s2 * hx * 1.0, -0.3, 0.05); head.add(l);
         const tip = mesh(new THREE.ConeGeometry(0.3, 0.6, 4), mHair); tip.rotation.set(0, Math.PI / 4, Math.PI + s2 * 0.5); tip.scale.set(1, 1, 0.8); tip.position.set(s2 * hx * 1.12, -0.95, 0.1); head.add(tip); }
       const gl2 = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 })); gl2.scale.set(0.3, 0.1, 0.05); gl2.position.set(-0.5, hy * 0.98, hz * 0.78); gl2.rotation.set(-0.9, 0, 0.35); head.add(gl2); }
