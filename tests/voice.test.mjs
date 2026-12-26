@@ -35,6 +35,12 @@ test("both readers read the same", () => {
     for (const s of sentences(speakable(text, engine.english))) assert.equal(phones(engine.readers.standard, s), phones(engine.readers.kansai, s), s);
 });
 
+test("words that a reader easily gets wrong are read right", () => {
+  const words = "大人気の:だいにんきの 大人気ない:おとなげない 大人が:おとなが 生憎の:あいにくの 生ビール:なまびいる 一日中:いちにちじゅう 明日:あした 一ぴきだけ:いっぴきだけ 二割引き:にわりびき 玩具です:おもちゃです 紅葉です:こうようです 店員です:てんいんです 辛い時:つらいとき 辛いカレー:からいかれえ お祖父さん:おじいさん GDPは:ジーディーピーは ChatGPTと:チャットジーピーティーと AIの:エーアイの URLは:ユーアールエルは iPhoneを:アイフォーンを Wi-Fiを:ワイファイを";
+  const said = (text) => { const l = engine.readers.standard.read_layer1(speakable(text, engine.english).normalize("NFKC")); return (typeof l === "string" ? JSON.parse(l) : l).symbols.filter((s) => /^[a-zN]+$/.test(s)).join("").replace(/ou/g, "oo").replace(/ei/g, "ee"); };
+  for (const [word, kana] of words.split(" ").map((w) => w.split(":"))) assert.equal(said(`${word}。`), said(`${kana}。`), word);
+});
+
 test("what is written for the eye is not read aloud", () => {
   assert.equal(speakable("**大事**なのは[これ](https://example.com/a)です♪"), "大事なのはこれです。");
   assert.deepEqual(sentences(speakable("え…!? そうなの！\n本当？")), ["え!", "そうなの!", "本当?"].map((s, i) => (i ? s : "え?")));
