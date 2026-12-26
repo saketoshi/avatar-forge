@@ -4,17 +4,17 @@
     "commit": "e16eb187100149a315ad92c3c9968f1d5baa6c7d",
     "path": "vroid/beta",
     "license": "CC0-1.0",
-    "license_evidence": "各VRMファイル内のメタデータが licenseName=CC0、commercialUssageName=Allow、allowedUserName=Everyone。配布元READMEもVRoid StudioのCC0サンプルモデルと記載（https://vroid.pixiv.help/hc/en-us/articles/4402614652569）。",
+    "license_evidence": "The metadata in each VRM file says licenseName=CC0, commercialUssageName=Allow, allowedUserName=Everyone. The README of the source also calls them CC0 sample models of VRoid Studio (https://vroid.pixiv.help/hc/en-us/articles/4402614652569).",
     "checked_at": "2026-12-26"
   },
   "models": {
-    "Vivi": { "sha256": "eaf902e041a7a810f1423599ae75682f61184ab6ef0206da9a8ed9caa8ec3a9d", "note": "茶色のボブ、ワンピースと白いエプロン" },
-    "Sakurada_Fumiriya": { "sha256": "d8fb05f33e377df028cb6b9d58c441ce68326c41fa23f6c735d40c65ae3dc710", "note": "短髪、ベストとネクタイ" },
-    "Sendagaya_Shino": { "sha256": "1e177c1a7b14f783a9c48395831db8616260d3bddd4154cb2784b779adca49b5", "note": "長い髪、ベストとリボン" },
-    "Vita": { "sha256": "f2bf78f28a24e2f75f5ca0b6c3b646654c394e4b03592dfaa0d0633ef0972b4d", "note": "白い短髪、近未来風の衣装" },
-    "Victoria_Rubin": { "sha256": "b1372131bdbf233f46320146d565f342a7e4f6f4b8f2aefb301f1a283ec07e1e", "note": "金髪のサイドテール、フリルの衣装" },
-    "HairSample_Male": { "sha256": "7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f", "note": "黒い短髪、白いパーカー" },
-    "Sendagaya_Shibu": { "sha256": "b7bcad5e5890abc4d7c65f9afc31da2445db03197d44f1ec10447f9db5abeaff", "note": "紺のボブ、ベストとリボン" },
-    "Darkness_Shibu": { "sha256": "0b50573d2d054d98c0a6fc5a5ce872e1b2c8bff8718476ff72a9a68c48674fd8", "note": "赤紫のボブ、柄のワンピース" }
+    "Vivi": { "sha256": "eaf902e041a7a810f1423599ae75682f61184ab6ef0206da9a8ed9caa8ec3a9d", "note": "Brown bob, dress and white apron" },
+    "Sakurada_Fumiriya": { "sha256": "d8fb05f33e377df028cb6b9d58c441ce68326c41fa23f6c735d40c65ae3dc710", "note": "Short hair, vest and tie" },
+    "Sendagaya_Shino": { "sha256": "1e177c1a7b14f783a9c48395831db8616260d3bddd4154cb2784b779adca49b5", "note": "Long hair, vest and ribbon" },
+    "Vita": { "sha256": "f2bf78f28a24e2f75f5ca0b6c3b646654c394e4b03592dfaa0d0633ef0972b4d", "note": "Short white hair, futuristic outfit" },
+    "Victoria_Rubin": { "sha256": "b1372131bdbf233f46320146d565f342a7e4f6f4b8f2aefb301f1a283ec07e1e", "note": "Blond side tail, frilled outfit" },
+    "HairSample_Male": { "sha256": "7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f", "note": "Short black hair, white hoodie" },
+    "Sendagaya_Shibu": { "sha256": "b7bcad5e5890abc4d7c65f9afc31da2445db03197d44f1ec10447f9db5abeaff", "note": "Navy bob, vest and ribbon" },
+    "Darkness_Shibu": { "sha256": "0b50573d2d054d98c0a6fc5a5ce872e1b2c8bff8718476ff72a9a68c48674fd8", "note": "Magenta bob, patterned dress" }
   }
 }

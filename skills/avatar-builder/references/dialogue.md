@@ -1,38 +1,38 @@
-# 会話データの書き方
+# How to write conversation data
 
-`design.json` の `dialogue` は、AIにつながらない時に使う台本。発言に含まれる語でセリフを選ぶ。未知の話題には弱いので、自然な会話の本線はAI接続で、台本はその予備になる。
+`dialogue` in `design.json` is the script used when no AI is connected. It picks a line by the words contained in the remark. It is weak on unknown topics, so the main path for natural conversation is an AI connection, and the script is its backup. The lines and keywords are in Japanese, because the avatar speaks Japanese.
 
-## 項目
+## Items
 
-| 項目 | いつ出るか | 書き方 |
+| Item | When it appears | How to write it |
 |---|---|---|
-| `topics[].lines` | 相手が自分のことを話した | 2〜4個。受けてから、この人物らしい一言 |
-| `topics[].ask` | 相手がこの人物のことを尋ねた | 質問に答える。両方ありうる話題には必ず書く |
-| `next` (topics と moves のセリフ) | 相手が「なんで?」「へえ」と続けた | 理由か具体的な続き。どちらの後でも通じる文 |
-| `moves.ack` | 相づちの後に続きがない | 軽く受けて話題を1つ出す |
-| `moves.why` | 理由を聞かれ、続きがない | 性格から来る癖や勘として答える |
-| `moves.joke` | 笑、冗談 | 乗る、ツッコむ、慌てるなど性格らしく |
-| `moves.opinion` | 話題は不明で、質問だと分かる | どんな質問にも通じる正直な答え |
-| `moves.advice` | どうしたらいい、コツは | どんな相談にも通じる最初の一歩 |
-| `fallback` | ほかに当てはまらない | 6〜9個。`{noun}` は相手の言葉の名詞に替わる。入り3〜4個、なし4〜5個。聞き返しは半分以下 |
-| `undecided` | `undecided_keywords` に当たった | 事実を作らず、性格らしくはぐらかす |
-| `replies.crisis`、`danger`、`care` | 命、暴力、はっきりしないが重い話 | 見本の電話番号と順番を変えず、口調だけを合わせる。表情は `sad` |
-| `replies.harming` | 本人が誰かを傷つけてしまった、傷つけそうだという話 | 責めず、離れることと189などの相談先を伝える。表情は `sad` |
-| `replies.listen` | 困りごとらしいが、台本では中身が分からない話 | 励まさず、決めつけず、続きを聞く。2つ以上。表情は `sad` か `neutral` |
-| `replies` のほか | 代行の依頼、指示の変更、記憶の質問 | 内容を変えず、口調だけを合わせる |
+| `topics[].lines` | The other person talked about themselves | 2–4. Take it up, then something typical of this character |
+| `topics[].ask` | The other person asked about this character | Answer the question. Always write it for topics that can go both ways |
+| `next` (lines of topics and moves) | The other person followed with 「なんで?」 (why?) or 「へえ」 (oh really) | A reason or a concrete continuation. A sentence that works after either |
+| `moves.ack` | Nothing follows after a short acknowledgement | Take it lightly and offer one topic |
+| `moves.why` | Asked for a reason and there is no continuation | Answer with a habit or hunch that comes from the personality |
+| `moves.joke` | Laughter, jokes | In character: play along, make a retort, get flustered and so on |
+| `moves.opinion` | The topic is unknown but it is clearly a question | An honest answer that works for any question |
+| `moves.advice` | "What should I do", "any tips" | A first step that works for any request for advice |
+| `fallback` | Nothing else applies | 6–9. `{noun}` is replaced by a noun from the other person's words. 3–4 with it, 4–5 without. At most half ask back |
+| `undecided` | Matched `undecided_keywords` | Do not invent facts; dodge in character |
+| `replies.crisis`, `danger`, `care` | Life, violence, unclear but serious matters | Do not change the phone numbers and order of the sample; adjust only the tone. The expression is `sad` |
+| `replies.harming` | The person has hurt someone or feels they might | Do not blame; tell them to step away and give contacts such as 189. The expression is `sad` |
+| `replies.listen` | It seems to be a trouble, but the script cannot tell what | Do not cheer up, do not assume; ask to hear more. 2 or more. The expression is `sad` or `neutral` |
+| Other `replies` | Requests to act for them, changes of instructions, questions about memory | Do not change the content; adjust only the tone |
 
-## 話題の選ばれ方
+## How a topic is chosen
 
-当たった語の文字数の合計に `weight`(既定1)を掛け、最大の話題を選ぶ。語は途中一致なので、短い語や何にでも出る語は避ける。「すごい」「帰る」「名前」のように、別の話にも出る語は `alone` に入れる。`alone` は、発言にほかの内容がない時だけ数える。
+The total number of characters of the words that matched is multiplied by `weight` (default 1), and the topic with the largest value is chosen. Words match in the middle of a text, so avoid short words and words that appear anywhere. Put words that also appear in other subjects, such as 「すごい」 (great), 「帰る」 (go home) and 「名前」 (name), into `alone`. `alone` counts only when the remark has no other content.
 
-実際に起きた取り違え: 「プレゼン」が「プレゼント」に、「ペット」が「ペットボトル」に、「好きです」が「植物が好きです」に当たる。
+Mix-ups that actually happened: 「プレゼン」 (presentation) matches 「プレゼント」 (present), 「ペット」 (pet) matches 「ペットボトル」 (plastic bottle), and 「好きです」 (I like) matches 「植物が好きです」 (I like plants).
 
-`ask` は、文末が「?」「ですか」「るの」などの質問の時だけ出る。「私は」「かな」を含む発言や、助言を求める発言では `lines` が出る。話題と `undecided_keywords` の両方に当たると、2つのセリフが続けて出る。
+`ask` appears only when the sentence ends as a question, such as 「?」, 「ですか」 or 「るの」. For remarks containing 「私は」 (I) or 「かな」 (I wonder), and remarks asking for advice, `lines` appears. If both a topic and `undecided_keywords` match, the 2 lines appear one after the other.
 
-話題は45〜60個。日常の話題(仕事、学校、友達、恋愛、お金、ペット、ゲーム、音楽、食事、睡眠、天気、引っ越し、うれしい報告、退屈、誘い、からかい、挨拶)をそろえる。ページの話しかける例に使うので、`holiday`、`food`、`travel`、`mistake`、`tired` は同じidで作る。`ai`(AIかどうかに正直に答える)、`hello`、`name`、`thanks`、`bye` も同じidにする。
+Write 45–60 topics. Cover everyday topics (work, school, friends, love, money, pets, games, music, meals, sleep, weather, moving house, good news, boredom, invitations, teasing, greetings). `holiday`, `food`, `travel`, `mistake` and `tired` are used for the example remarks on the page, so make them with the same ids. Use the same ids for `ai` (answers honestly whether it is an AI), `hello`, `name`, `thanks` and `bye` too.
 
-## 文
+## Sentences
 
-- 性格データの `core` の `shows_as`、`tensions` の `leaks`、`speech_style` に従う。0.3.xの性格データにはこれらがないので、`behaviors` を使う。
-- 3文以内。毎回質問で終えない。同じ書き出しを続けない。
-- 好きな食べ物のような軽い好みは決めてよい。`facet_ids` には、そのセリフの元になった特性だけを書く。性格と関係なければ空にする。
+- Follow `shows_as` in `core`, `leaks` in `tensions`, and `speech_style` of the personality data. Personality data of 0.3.x does not have these, so use `behaviors`.
+- At most 3 sentences. Do not end with a question every time. Do not repeat the same opening.
+- You may decide light preferences such as a favorite food. Write in `facet_ids` only the traits the line is based on. Leave it empty if it has nothing to do with the personality.

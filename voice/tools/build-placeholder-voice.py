@@ -1,10 +1,10 @@
-"""Open JTalkは読み上げに使わない場合でも音声ファイルを要求する。中身が0だけの、最小で有効なファイルを自分で作る。
+"""Open JTalk asks for a voice file even when it does not speak. This makes the smallest valid one, holding only zeros.
 
 python3 build-placeholder-voice.py ../vendor/placeholder.htsvoice
 """
 import struct, sys
 
-STREAMS = [("MCP", 2, 0), ("LF0", 1, 1), ("LPF", 1, 0)]     # 名前、次元数、有声無声の区別
+STREAMS = [("MCP", 2, 0), ("LF0", 1, 1), ("LPF", 1, 0)]     # name, dimensions, whether voiced and unvoiced differ
 STATES = 1
 
 

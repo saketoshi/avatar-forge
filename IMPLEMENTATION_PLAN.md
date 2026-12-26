@@ -1,56 +1,56 @@
-# Avatar Forge — 開発計画・実装担当への指示書
+# Avatar Forge — development plan and instructions for implementers
 
 - Version: 0.1 / 2026-12-26
-- Status: 設計提案・未実装。実装担当が調査・検証後にADRで採否を決める。
-- 推奨公開リポジトリ: `saketoshi/avatar-forge`（名称は仮決定）
-- 上流: https://github.com/saketoshi/personality-insight
+- Status: design proposal, not implemented. Implementers survey and verify, then decide on adoption in ADRs.
+- Recommended public repository: `saketoshi/avatar-forge` (name is provisional)
+- Upstream: https://github.com/saketoshi/personality-insight
 
-## 1. 目的と非目的
+## 1. Purpose and non-goals
 
-ユーザーが普段利用するAIで得た性格分析を入力に、キャラクターの設定・画像・身体・音声・実行可能なアバターAgentを生成し、異なる実行環境へ持ち運ぶOSS基盤を構築する。最初の価値は「AIから見た自分をキャラクターとして具現化し、会話できること」。将来は同じ初期人格から分岐したAgentが経験・内省・他者との交流により変化することを検証する。
+Build an OSS foundation that takes as input a personality analysis obtained from the AI a user normally uses, generates a character's setting, images, body, voice and a runnable avatar agent, and carries it to different execution environments. The first value is "seeing yourself, as an AI sees you, made concrete as a character, and being able to talk with it". Later, verify that agents branched from the same initial personality change through experience, reflection and exchange with others.
 
-人格抽出、創作、実行、成長を分離する。IPIP-NEO-120の分類は人格の一部であり、会話からの推定は心理検査ではない。外見・声を性格から科学的に導けるとは主張しない。本人の完全な複製、意識の再現、臨床診断、他者の無断プロファイリング、代理権限の自動取得は対象外。現段階では社会シミュレーションの全面実装も対象外。
+Extraction of personality, creation, execution and growth are separated. The classification of IPIP-NEO-120 is part of a personality, and estimates from conversation are not a psychological test. We do not claim that looks and voice can be derived scientifically from personality. A complete copy of the person, reproduction of consciousness, clinical diagnosis, profiling others without permission and automatically acquiring power of representation are out of scope. At this stage, a full implementation of social simulation is out of scope too.
 
-## 2. 設計原則
+## 2. Design principles
 
-1. **Skill-first / MCP-optional:** 利用者のAIに履歴アクセスがある場合、抽出はそのAI内で行う。親SKILLは手順・成果物・判断基準を定義する。MCPは画像・音声・3D・保管等の実行機能を提供する。子SKILLの自動呼び出しは全クライアントで保証されないため、親SKILLからの相対参照・明示ロード・単一ファイル配布を考慮する。
-2. **Portable:** 人格と実行環境を分離し、バージョン付きJSON、標準アセット、アダプターで交換する。特定LLMや画像生成サービスへの依存をコアに持ち込まない。
-3. **Local-first:** 初期デモはブラウザ中心。音声はchibiシリーズのローカル実行を優先して検証する。LLMは選択式（モック・外部API・ローカル）。完全オフラインはモデル等の事前取得後にのみ主張できる。
-4. **Provenance:** 観察・本人の自己申告・推定・創作を区別する。不明を勝手に補わない。人格の創作的補完は明示して承認を得る。
-5. **Security:** 生成されるAgentは本人そのものではなく、権限を持たない状態が既定。外部行動と人格表現を独立させる。外部操作には明示委任と実行時のポリシー検証を要求する。
-6. **Reuse first:** 候補OSSの小規模PoCを比較し、同等機能の再実装を避ける。コードとモデル、アセットの利用条件を別々に確認する。
+1. **Skill-first / MCP-optional:** If the user's AI has access to the history, extraction is done inside that AI. The parent SKILL defines procedures, deliverables and criteria. MCP provides execution functions such as images, voice, 3D and storage. Automatic calling of child SKILLs is not guaranteed in every client, so consider relative references from the parent SKILL, explicit loading and single-file distribution.
+2. **Portable:** Separate personality from execution environment, and exchange them through versioned JSON, standard assets and adapters. Do not bring dependence on a particular LLM or image generation service into the core.
+3. **Local-first:** The first demo centers on the browser. For voice, verify local execution of the chibi series first. The LLM is selectable (mock, external API, local). Fully offline can be claimed only after models and so on have been fetched in advance.
+4. **Provenance:** Distinguish observation, the person's self-report, estimate and creation. Do not fill in unknowns on your own. State creative additions to the personality explicitly and get approval.
+5. **Security:** The generated agent is not the person, and having no permissions is the default. External actions are kept independent of personality expression. External operations require explicit delegation and a policy check at run time.
+6. **Reuse first:** Compare small PoCs of candidate OSS and avoid reimplementing equivalent functions. Check the terms of code, models and assets separately.
 
-## 3. 想定アーキテクチャ
+## 3. Assumed architecture
 
 ```mermaid
 flowchart TD
-  A[ユーザーのAI内の会話履歴] --> B[personality-insight / 抽出SKILL]
-  B --> C[観察・推定のPersona Profile]
-  C --> D[avatar-builder 親SKILL]
-  D --> E[創作設定・本人確認]
-  E --> F[アバターパッケージ]
-  D --> G[生成Tool / 任意MCP]
+  A[Conversation history inside the user's AI] --> B[personality-insight / extraction SKILL]
+  B --> C[Persona Profile of observations and estimates]
+  C --> D[avatar-builder parent SKILL]
+  D --> E[Creative setting, confirmation by the person]
+  E --> F[Avatar package]
+  D --> G[Generation tools / optional MCP]
   G --> F
   F --> H[Web Viewer / Agent Runtime]
-  H --> I[経験・内省・状態の更新]
+  H --> I[Experience, reflection, state update]
   I --> H
-  F --> J[別のRuntimeへのExport]
+  F --> J[Export to another runtime]
 ```
 
-親SKILLは能力を検出する。画像生成Toolがなければプロンプトと設定画の指示書を出す。3D生成がなければ既存の権利確認済みVRMを選択するか未生成とする。MCPなし・GPUなしでもテキスト対話Agentのパッケージ生成までは完走できるようにする。実行環境とアセットがない場合は「実行できた」と報告しない。
+The parent SKILL detects capabilities. If there is no image generation tool, it outputs prompts and instructions for a design sheet. If there is no 3D generation, it selects an existing VRM whose rights have been checked, or leaves it ungenerated. Without MCP and without a GPU, it must still be possible to complete generation of a text conversation agent package. If there is no execution environment and assets, do not report that "it ran".
 
-### 3.1 構成と責務
+### 3.1 Composition and responsibilities
 
-| Layer | 責務 | 初期実装 |
+| Layer | Responsibility | First implementation |
 |---|---|---|
-| Extraction | 性格・価値観・思考・言語表現・興味の抽出 | 上流SKILL連携、合成fixture |
-| Authoring | 創作設定、確認、素材生成指示、Agent定義 | 親SKILL、テンプレート |
-| Format | Schema、manifest、資産参照、版管理 | JSON Schema + validator |
-| Generation | 画像、声、モデル、骨格 | Provider interface、既存Tool、後続MCP |
-| Runtime | 対話、状態、表情、音声、記憶 | 小さなWebデモ、CLI |
-| Evolution | 経験からの変化、分岐、再現性 | Phase 5以降 |
+| Extraction | Extract personality, values, thinking, language expression and interests | Link to the upstream SKILL, synthetic fixtures |
+| Authoring | Creative setting, confirmation, instructions for generating material, agent definition | Parent SKILL, templates |
+| Format | Schema, manifest, asset references, version management | JSON Schema + validator |
+| Generation | Images, voice, models, skeletons | Provider interface, existing tools, MCP later |
+| Runtime | Dialogue, state, expressions, voice, memory | Small web demo, CLI |
+| Evolution | Change from experience, branching, reproducibility | From Phase 5 |
 
-### 3.2 リポジトリ案（実装担当が調整可）
+### 3.2 Proposed repository layout (implementers may adjust)
 
 ```text
 avatar-forge/
@@ -61,61 +61,61 @@ avatar-forge/
   schemas/{manifest,persona,appearance,voice,agent,state,event}.schema.json
   packages/{core,validator,compiler,adapters}/
   apps/{web,cli}/
-  mcp-server/                         # Phase 3以降
-  runtime/{memory,cognition,evolution}/ # Phase 5以降
+  mcp-server/                         # from Phase 3
+  runtime/{memory,cognition,evolution}/ # from Phase 5
   examples/synthetic-avatar/
   tests/{contract,integration,security,evaluation}/
 ```
 
-上流personality-insightは独立運用。コピーによる乖離を避けるため、互換バージョンと入力契約を固定し、更新時にfixtureによる回帰確認を行う。自動DL・submodule・vendoringの選択はADRで決める。SKILL単体の利用者にGit操作を必須としない。
+The upstream personality-insight is run independently. To avoid divergence through copying, fix the compatible version and input contract, and check for regressions with fixtures when updating. The choice among automatic download, submodule and vendoring is decided in an ADR. Git operations are not required of users of the SKILL alone.
 
-## 4. 共通フォーマット案（最優先の成果物）
+## 4. Proposed common format (highest-priority deliverable)
 
-Avatar PackageはディレクトリまたはZIP。初版ではJSON Schema 2020-12を候補に採用。例:
+An Avatar Package is a directory or ZIP. The first version adopts JSON Schema 2020-12 as a candidate. Example:
 
 ```text
 my-avatar/
   manifest.json
-  persona.json                 # 実行に必要な人格表現（公開用に最小化）
-  appearance.json              # 創作設定・配色・スタイル
-  voice.json                   # provider・voice ID・利用許諾（生録音なし）
-  agent.yaml                   # 行動規則・実行モデル・ツール許可設定
+  persona.json                 # personality expression needed to run (minimized for publication)
+  appearance.json              # creative setting, colors, style
+  voice.json                   # provider, voice ID, permission to use (no raw recordings)
+  agent.yaml                   # rules of behavior, model to run, tool permission settings
   assets/portrait.webp
   assets/avatar.vrm            # optional
   generated/system-prompt.md
   generated/character-card.json # optional
-  generated/run.mjs            # optional、承認後に実行
+  generated/run.mjs            # optional, run after approval
 ```
 
-private領域は別パッケージ: `evidence.json`, `memory.json`, `state.json`, `events.jsonl`, 音声録音等。公開用Exportに混入しない。生ログ・秘密情報・認証トークン・個人を識別する証拠は原則保持しない。Exportはユーザーが対象を明示承認する。
+The private area is a separate package: `evidence.json`, `memory.json`, `state.json`, `events.jsonl`, voice recordings and so on. It must not get into a public export. As a rule, do not keep raw logs, secrets, authentication tokens or evidence that identifies an individual. The user explicitly approves what is exported.
 
-`manifest.json` の要件: schema_version, package_id, avatar_id, revision, created_at, generator_version, upstream_version, locale, asset entries (relative path, MIME, size, SHA-256, source/license/rights), required/optional capabilities, visibility。パス traversal、ZIP bomb、外部URIの自動取得を禁止/制限する。
+Requirements for `manifest.json`: schema_version, package_id, avatar_id, revision, created_at, generator_version, upstream_version, locale, asset entries (relative path, MIME, size, SHA-256, source/license/rights), required/optional capabilities, visibility. Forbid or limit path traversal, ZIP bombs and automatic fetching of external URIs.
 
-`persona.json` の要件: character_name, fictional_or_derived, personality（上流の5因子30特性・unknown・evidence_level保持）, values, cognition, expression, interests, goals, boundaries, source_scope, field provenance, consent status。各主張に `observed | self_reported | inferred | creative | unknown` と、必要に応じて根拠の非公開参照IDを付与する。推定の証拠水準は統計的確信度ではない。数値の心理的意味を創作しない。人格と知識・長期目標・一時的状態を別に扱う。
+Requirements for `persona.json`: character_name, fictional_or_derived, personality (keeping the upstream 5 factors and 30 traits, unknown and evidence_level), values, cognition, expression, interests, goals, boundaries, source_scope, field provenance, consent status. Give each claim `observed | self_reported | inferred | creative | unknown` and, where needed, a private reference ID for its evidence. The evidence level of an estimate is not statistical confidence. Do not invent psychological meaning for numbers. Handle personality separately from knowledge, long-term goals and temporary state.
 
-`agent.yaml`: モデル、会話テンプレート、知識・メモリ参照、利用可能なTool、権限・ネットワーク、予算、停止条件。デフォルトはツールなし、外部操作なし。生成プロンプトの内容で権限を拡大できない。
+`agent.yaml`: model, conversation template, references to knowledge and memory, available tools, permissions and network, budget, stopping conditions. The default is no tools and no external operations. The content of a generated prompt cannot widen permissions.
 
-`state.json`: runtime_id, persona_revision, current_goals, temporary_affect（演出上の状態）, short_term_context, memory_refs, updated_at。`events.jsonl`: event_id, parent_revision, type, timestamp, source, delta, rationale, policy_version, model_version, result。初期パッケージはimmutableとし、分岐・更新・rollbackは別revisionとして扱う。
+`state.json`: runtime_id, persona_revision, current_goals, temporary_affect (a state for performance), short_term_context, memory_refs, updated_at. `events.jsonl`: event_id, parent_revision, type, timestamp, source, delta, rationale, policy_version, model_version, result. The initial package is immutable, and branches, updates and rollbacks are handled as separate revisions.
 
-## 5. Agent生成とRuntime
+## 5. Agent generation and runtime
 
-親SKILLのフロー: 能力検出 → personality-insight出力読込（不足時は抽出） → 追加の人格要素を抽出 → 未観測領域の明示 → 創作設定の提案 → ユーザー承認 → パッケージ生成 → schema/権利/安全検証 → 任意のデモ実行。
+Flow of the parent SKILL: detect capabilities → load the output of personality-insight (extract if missing) → extract additional elements of personality → state unobserved areas → propose a creative setting → user approval → generate the package → check schema/rights/safety → optionally run a demo.
 
-初期生成物は構造化persona、画像生成プロンプト、実際の画像（利用可能なら）、システムプロンプト、Character Card V3互換出力、CLI/ブラウザ実行設定。任意コードをLLMが毎回自由に作るより、レビュー済みの共通runtimeに対する設定生成を優先する。スクリプト生成はその薄いラッパーとして扱い、依存関係を固定する。実装言語候補: TypeScript + Vite、JSON Schema検証、Pythonは生成系のアダプターに限定。採用判断はPhase 0。
+First products: a structured persona, image generation prompts, actual images (if available), a system prompt, output compatible with Character Card V3, and settings to run in the CLI/browser. Rather than having the LLM write arbitrary code each time, give priority to generating settings for a reviewed common runtime. Treat script generation as a thin wrapper around it, and pin dependencies. Candidate implementation languages: TypeScript + Vite, JSON Schema validation, and Python limited to adapters for generation. The adoption decision is in Phase 0.
 
-Agentへの入力は人格・会話・環境事象・記憶。出力は型付きの `utterance`, `expression`, `gesture`, `action_proposal` 等。モデルの自由文から外部操作へ直接接続しない。エラー時は状態保持して再試行または停止。最初のデモは合成personaで、外部APIなしのモック会話を必須にする。LLM APIキーを静的配信物に埋め込まない。
+Input to the agent is personality, conversation, environment events and memory. Output is typed `utterance`, `expression`, `gesture`, `action_proposal` and so on. Do not connect the model's free text directly to external operations. On an error, keep the state and retry or stop. The first demo must have a mock conversation with a synthetic persona and no external API. Do not embed an LLM API key in static distributions.
 
-## 6. 音声・アバター表示（chibi採用候補）
+## 6. Voice and avatar display (chibi as candidate)
 
-### 6.1 日本語音声の重点PoC
+### 6.1 Main PoC for Japanese voice
 
-2026-12-19の開発者記事: https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/ 。chibi-tts（int4 3.1 MB）とchibi-yomi（6.8 MB）をWASMで組み合わせる。24kHz出力、開発者のApple M5 Chrome単一スレッド測定でRTFx 57–61。コード・重みともApache-2.0と記事に記載。これは参考値であり本プロジェクトでは未測定。初回モデル取得はネットワークを使用する。本文の処理がローカルでも外部LLMが使われれば会話データはそのLLMへ渡る。
+Developer's article of 2026-12-19: https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/ . It combines chibi-tts (int4 3.1 MB) and chibi-yomi (6.8 MB) in WASM. Output is 24kHz, with RTFx 57–61 in the developer's single-thread measurement in Chrome on an Apple M5. The article states that code and weights are both Apache-2.0. These are reference values and have not been measured in this project. The first fetch of the models uses the network. Even if processing of the text is local, conversation data goes to the LLM if an external LLM is used.
 
-- https://github.com/simulacra-inc/chibi-runtime （Rust/WASM、npm）
+- https://github.com/simulacra-inc/chibi-runtime (Rust/WASM, npm)
 - https://github.com/simulacra-inc/chibi-tts / https://github.com/simulacra-inc/chibi-yomi
 - https://github.com/simulacra-inc/chibi-asr / https://github.com/simulacra-inc/chibi-llm
-- ASR開発者記事: https://nyosegawa.com/posts/chibi-asr/
-- 比較デモ: https://animyu.app/demo/ （他社製品、設計参照のみ）
+- Developer's article on ASR: https://nyosegawa.com/posts/chibi-asr/
+- Demo for comparison: https://animyu.app/demo/ (another company's product, design reference only)
 
 ```mermaid
 flowchart LR
@@ -127,22 +127,22 @@ flowchart LR
   C --> F
 ```
 
-Phase 1は読み上げだけでよい。Phase 2でpush-to-talkとキャンセル、発話順序、割り込み時の停止、マイク権限、テキストフォールバックを実装。モデル実行はWeb Worker、UIスレッドから分離する。モデルのrevision/hashを固定し、配布物のライセンスを確認する。iOS Safari/Android Chrome/PC Chromeで対応状況とメモリ、電池、起動時間を測る。オフラインはモデル取得済み・外部通信遮断状態で検証する。音素タイムスタンプが取得できない場合は音量からの簡易リップシンクを使い、正確な口形同期とは区別する。
+Phase 1 may be reading aloud only. In Phase 2 implement push-to-talk and cancel, order of utterances, stopping on interruption, microphone permission and text fallback. Run models in a Web Worker, separate from the UI thread. Pin the revision/hash of models and check the licenses of what is distributed. Measure support, memory, battery and startup time on iOS Safari/Android Chrome/PC Chrome. Verify offline with models already fetched and external communication cut off. If phoneme timestamps are not available, use simple lip sync from volume, and distinguish it from accurate mouth-shape sync.
 
-chibi-llmは小規模モデル（llm-jp-3-150m-instruct3由来）なので高度な思考やTool選択を期待せず、軽量会話・モック代替の比較対象とする。クラウドLLMとローカルLLMの切替を維持する。声の表現力不足が課題なら同記事のirodori-cpu等を比較する。10–30秒録音での声追加は別途学習が必要。本人または正当な権利者の明示同意・利用範囲・削除方針を用意してから検証する。声の無断模倣は禁止。初期は標準音声を使用する。
+chibi-llm is a small model (derived from llm-jp-3-150m-instruct3), so do not expect advanced reasoning or tool selection; compare it for light conversation and as a replacement for the mock. Keep switching between cloud and local LLMs. If expressiveness of the voice becomes a problem, compare irodori-cpu and others in the same article. Adding a voice from a 10–30 second recording needs separate training. Verify it only after preparing explicit consent from the person or a legitimate rights holder, the scope of use and a deletion policy. Imitating a voice without permission is forbidden. Use the standard voices at first.
 
-### 6.2 画像・3Dの段階的実装
+### 6.2 Step-by-step implementation of images and 3D
 
-1. 画像: スタイル、衣装、配色、立ち絵・表情差分・三面図プロンプト、既存画像生成Tool。生成結果と設定の一貫性を確認。
-2. 2D: 画像＋瞬き・簡易口パク。最小の表示環境で楽しめることを先に達成。
-3. 3D: 権利確認済みVRM 1.0モデルを読み込み、カメラ、視線、表情、口パク、idle motionを実装。three-vrmを第一候補に比較。
-4. 自動生成: TRELLIS.2 / Hunyuan3D等の画像→3Dは形状・テクスチャ生成。人型リグ・ウェイト・表情blendshape・VRM変換・バリデーションは別工程。MVPの必須条件にしない。GPU依存処理はMCP/ジョブ経由を想定。
+1. Images: style, clothes, colors, prompts for standing pose, expression variants and three-view sheets, existing image generation tools. Check consistency between results and the setting.
+2. 2D: image + blinking and simple lip movement. First achieve being enjoyable in a minimal display environment.
+3. 3D: load a VRM 1.0 model whose rights have been checked, and implement camera, gaze, expressions, lip movement and idle motion. Compare with three-vrm as first candidate.
+4. Automatic generation: image → 3D such as TRELLIS.2 / Hunyuan3D generates shape and texture. Humanoid rig, weights, expression blendshapes, VRM conversion and validation are separate steps. Not a mandatory condition of the MVP. GPU-dependent processing is assumed to go through MCP/jobs.
 
-## 7. MCP設計（後続、必要性をPoCで判断）
+## 7. MCP design (later; a PoC decides whether it is needed)
 
-MCPは親SKILLが利用する処理のラッパー。SKILLの配布とMCP実行は別の契約で、MCPの有無にかかわらず同じ成果物を作れるようにする。
+MCP is a wrapper for processing used by the parent SKILL. Distribution of the SKILL and MCP execution are separate contracts, and the same deliverables must be possible with or without MCP.
 
-| Tool案 | 入力 | 出力 |
+| Proposed tool | Input | Output |
 |---|---|---|
 | validate_package | package ref, schema version | errors, warnings, coverage |
 | generate_portrait | approved creative brief, provider | asset ref, metadata, provenance |
@@ -153,46 +153,46 @@ MCPは親SKILLが利用する処理のラッパー。SKILLの配布とMCP実行�
 | synthesize_voice | text, approved voice_id | audio ref, sample rate |
 | export_package | avatar_id, revision, visibility | artifact ref, manifest |
 
-ジョブは冪等キー・timeout・cancel・上限・監査IDを備える。素材の権利・コスト・外部送信内容を実行前に表示。大容量バイナリを直接プロンプトへ埋めず、権限付きartifact参照を返す。Registry/実行管理が必要になった段階でcreate/update/run/stopを追加する。ブラウザ内chibiの通常再生はMCPを経由しなくてよい。既存Toolを安全に再利用できるならラッパーの重複実装を避ける。
+Jobs have an idempotency key, timeout, cancel, limits and an audit ID. Show the rights and cost of material and what is sent outside before running. Do not embed large binaries directly in prompts; return artifact references with permissions. Add create/update/run/stop when a registry/execution management becomes necessary. Normal playback of chibi in the browser need not go through MCP. Avoid duplicate wrapper implementations if existing tools can be reused safely.
 
-## 8. 人格成長・Parallel Self（研究フェーズ）
+## 8. Growth of personality, Parallel Self (research phase)
 
-初期人格・長期価値観、短期状態、経験記憶、知識更新を分離する。環境事象→認識→感情/思考→行動候補→制約評価→行動→結果記憶→内省。反応するだけでなく、環境イベントや予定を起点に自己発話の候補を作るが、費用・頻度・同意によって制限する。
+Separate initial personality and long-term values, short-term state, memory of experience and knowledge updates. Environment event → perception → emotion/thought → candidate actions → evaluation of constraints → action → memory of the result → reflection. It does not only react: starting from environment events and plans it makes candidates for its own utterances, but these are limited by cost, frequency and consent.
 
-更新候補は根拠event ID、変更理由、代替解釈、更新前後、レビュー結果を記録。単発会話で基礎人格を書換えない。変更は閾値・更新頻度・rollbackを定め、本人由来プロフィールと創作Agent側の成長を混同しない。初期人格をforkし、異なる合成環境で固定シナリオを再生。人格差・行動差・記憶差を定量/定性比較する。再現性のためモデル設定・seed（対応時）・環境event logを保存し、非決定性を報告する。意識や人間同等性の主張はしない。
+Record for update candidates the event IDs they are based on, the reason for the change, alternative interpretations, before and after, and the review result. Do not rewrite the base personality from a single conversation. Define thresholds, update frequency and rollback for changes, and do not mix up the profile derived from the person with growth on the side of the created agent. Fork the initial personality and play fixed scenarios in different synthetic environments. Compare differences in personality, behavior and memory quantitatively and qualitatively. For reproducibility, save model settings, seed (where supported) and the environment event log, and report nondeterminism. Do not claim consciousness or equivalence to humans.
 
-## 9. 実装ロードマップと受入条件
+## 9. Implementation roadmap and acceptance conditions
 
-| Phase | 実装成果物 | Exit criteria |
+| Phase | Deliverables | Exit criteria |
 |---|---|---|
-| 0: 調査/設計 | ADR、候補OSS検証、依存・ライセンス表、上流入力契約 | 既存実装の再利用案と比較結果、未検証項目、採否理由、脅威モデルをレビュー |
-| 1: Skill + Package | 親SKILL、schema、validator、合成fixture、画像プロンプト、Agent設定、CLI/簡易Web、chibi TTS PoC | 上流出力→パッケージ→対話が再現可能。unknown保持、外部APIなしのモック、日英説明。TTSは対応ブラウザで検証し失敗時にテキストへfallback |
-| 2: Avatar web demo | 2D画像、音声入出力、既存VRM、表情、モデル選択 | 合成サンプルで画像・テキスト・音声・3D表示を確認。マイク停止・割込・ローカル音声検証。権利確認済み素材のみ |
-| 3: Generation adapters/MCP | 画像/3D/音声生成のTool契約、ジョブ、アセット管理 | 1つ以上の実Providerを接続。予算・同意・失敗・取消・再試行・無権限操作のテスト |
-| 4: Portability | VRM / Character Card / AIRI等adapter、import/export | 2種類以上の実行環境へのExport/Import。機能差・欠落項目を明示し、権限は移植しない |
-| 5: Evolution | 記憶・内省・長短期状態・fork・差分 | 同一初期人格から2環境へのfork、履歴保存・比較・rollback、無断の外部操作なし |
-| 6: Society | 複数合成人格の交流実験 | 研究計画と制約承認後に着手 |
+| 0: survey/design | ADRs, verification of candidate OSS, dependency and license table, upstream input contract | Review of proposals to reuse existing implementations and comparison results, unverified items, reasons for adoption or rejection, threat model |
+| 1: Skill + Package | Parent SKILL, schema, validator, synthetic fixtures, image prompts, agent settings, CLI/simple web, chibi TTS PoC | Upstream output → package → dialogue is reproducible. Unknown kept, mock without external API, explanations in Japanese and English. TTS verified in supported browsers, with fallback to text on failure |
+| 2: Avatar web demo | 2D images, voice input and output, existing VRM, expressions, model selection | Images, text, voice and 3D display confirmed with synthetic samples. Microphone stop, interruption and local voice verified. Only material with checked rights |
+| 3: Generation adapters/MCP | Tool contracts for generating images/3D/voice, jobs, asset management | At least one real provider connected. Tests of budget, consent, failure, cancel, retry and operations without permission |
+| 4: Portability | Adapters for VRM / Character Card / AIRI and others, import/export | Export/import to 2 or more execution environments. State differences in function and missing items, and do not carry permissions over |
+| 5: Evolution | Memory, reflection, long- and short-term state, fork, differences | Fork from the same initial personality to 2 environments, saving, comparing and rolling back history, no external operations without permission |
+| 6: Society | Experiment of exchange between several synthetic personalities | Start after the research plan and constraints are approved |
 
-最初のリリースではPhase 1を完了し、Phase 2の小規模デモまでを目標とする。3Dの全自動生成・個別音声学習・常時自律Agentは後続。期間・費用・担当人数は未指定なので固定しない。
+The first release completes Phase 1 and aims as far as a small demo of Phase 2. Fully automatic 3D generation, individual voice training and always-on autonomous agents come later. Period, cost and number of people have not been specified and are not fixed.
 
-### 9.1 テスト/評価（暫定目標、Phase 0で合意）
+### 9.1 Tests/evaluation (provisional targets, agreed in Phase 0)
 
-- Schema: 正常fixture、unknown/null、欠損、破損、未知version、旧版migration、ハッシュ不整合。
-- Privacy: public exportに会話原文・evidence・秘密・生録音が入らないことを自動検査。syntheticのみでCIを実行。
-- Security: prompt injection、MCP不正引数、権限昇格、パス traversal、ZIP bomb、外部通信、生成コード未承認実行の防止。
-- Runtime: no API keyのモック、offline replay、Provider error、timeout/cancel、同時実行、停止、再開、schema不適合出力。
-- Voice: 初回/キャッシュ済み起動時間、RTFx、first audio latency、メモリ、読み誤り、自然さ、割込。対応端末ごとの値を報告し、開発者計測値を自プロジェクトの結果としない。
-- 3D: VRM validator、骨格・表情・口パク、フレームレート、メモリ、素材ライセンス。メッシュ生成成功とアバター完成を区別する。
-- Persona: evidence coverage、unknown保持、反証、創作分離、同一入力での再現性、異なるLLMの差。同意済み研究参加者がいる場合のみ自己回答式IPIPとの比較を別研究として行う。性格から外見を当てる精度は測定対象外。
-- UX: ファイル添付から開始できる、欠けた生成能力があっても止まらない、本人が訂正できる、生成・外部送信・公開に同意できる。
+- Schema: valid fixtures, unknown/null, missing, corrupted, unknown version, migration from old versions, hash mismatch.
+- Privacy: check automatically that a public export contains no conversation text, evidence, secrets or raw recordings. Run CI with synthetic data only.
+- Security: prevention of prompt injection, invalid MCP arguments, privilege escalation, path traversal, ZIP bombs, external communication and running generated code without approval.
+- Runtime: mock with no API key, offline replay, provider error, timeout/cancel, concurrent execution, stop, resume, output that does not match the schema.
+- Voice: startup time first/cached, RTFx, first audio latency, memory, misreadings, naturalness, interruption. Report values per supported device, and do not present the developer's measurements as this project's results.
+- 3D: VRM validator, skeleton, expressions, lip movement, frame rate, memory, material licenses. Distinguish successful mesh generation from a finished avatar.
+- Persona: evidence coverage, keeping unknown, refutation, separation of creation, reproducibility with the same input, differences between LLMs. Only if there are research participants who have consented, compare with a self-report IPIP as a separate study. Accuracy of guessing looks from personality is not measured.
+- UX: can start from a file attachment, does not stop when a generation capability is missing, the person can correct it, and can consent to generation, external sending and publication.
 
-## 10. 実装担当への作業指示
+## 10. Work instructions for implementers
 
-1. 上流personality-insightのSKILLを読み、実際の出力形式・制約を確認。勝手に上流変更しない。
-2. 別紙OSS_RESEARCH.mdの優先Aを比較し、各候補のcommit SHA/リリース/ライセンス（コード・モデル・素材）/依存/GPU/対応環境/実機結果を記録する。既存OSSのforkかadapterか自作かを決める。
-3. ADR-001〜004（package schema、Skill vs MCP、runtime reuse、voice stack）を作成。プライバシー・公開範囲・権限設計を記載。
-4. Phase 1のissue/PR単位の実装タスクと受入条件を確定。最小スライスは合成入力→manifest/persona→validate→mock chat→chibiによる日本語読み上げ。
-5. 各PRにテスト、実行手順、変更理由、未解決事項を記載。実装/評価/レビューを分離する。根拠のない精度、ライセンス、安全性を保証しない。
-6. 完了時にデモ、実行ログ、互換性表、コスト、課題、次フェーズの採否案を提出。自律実行の本番展開・外部Tool許可・個人データ公開は別承認とする。
+1. Read the SKILL of the upstream personality-insight and check the actual output format and constraints. Do not change upstream on your own.
+2. Compare priority A in the separate OSS_RESEARCH.md, and record for each candidate commit SHA/release/license (code, model, material)/dependencies/GPU/supported environments/results on real devices. Decide whether to fork existing OSS, write an adapter or build your own.
+3. Write ADR-001 to 004 (package schema, Skill vs MCP, runtime reuse, voice stack). State privacy, scope of publication and permission design.
+4. Settle implementation tasks per issue/PR and acceptance conditions for Phase 1. The smallest slice is synthetic input → manifest/persona → validate → mock chat → Japanese reading aloud with chibi.
+5. In each PR write tests, how to run it, the reason for the change and unresolved items. Separate implementation/evaluation/review. Do not guarantee accuracy, licenses or safety without grounds.
+6. On completion submit a demo, execution log, compatibility table, cost, issues and a proposal on adopting the next phase. Deploying autonomous execution to production, permitting external tools and publishing personal data need separate approval.
 
-本書は開発計画であって、実装や採用を完了したものではない。既存の全OSSについて実機検証は未実施。計画中のファイル名・技術選定・バージョン・順序は提案である。
+This document is a development plan, not a statement that anything was implemented or adopted. Verification on real devices has not been done for any of the existing OSS. File names, technology choices, versions and order in the plan are proposals.

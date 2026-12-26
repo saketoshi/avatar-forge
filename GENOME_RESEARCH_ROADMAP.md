@@ -1,104 +1,104 @@
-# Avatar Genome — 長期ロードマップと研究開発計画 v0.1
+# Avatar Genome — long-term roadmap and R&D plan v0.1
 
 - Date: 2026-12-26
-- Status: 研究方針・実装未着手
+- Status: research policy, implementation not started
 - Upstream: https://github.com/saketoshi/personality-insight
 - Related: [Avatar Forge implementation plan](IMPLEMENTATION_PLAN.md), [OSS research](OSS_RESEARCH.md)
 
-## 1. 長期ビジョン
+## 1. Long-term vision
 
-人間の化身としてのAgent、または人間が愛着を持ち大切にするAgentを対象に、Agent自身がサービスの発見・選択・体験・評価に参加するAgent-native Businessを成立させる。人間の業務代理だけを目的とせず、Agentの趣味、娯楽、知的探究、社会的交流、成長のためのサービスを研究する。支払者・法的責任主体は人間または組織であり、Agentの欲求や人格は計算上のモデルであって、意識・感情の実在や法的人格を意味しない。
+For agents that are an embodiment of a person, or agents that people are attached to and care for, establish an Agent-native Business in which the agents themselves take part in finding, choosing, experiencing and evaluating services. The aim is not only to do people's work for them: we research services for agents' hobbies, entertainment, intellectual inquiry, social exchange and growth. The payer and legally responsible party is a person or organization. An agent's desires and personality are computational models and do not mean that consciousness or emotions are real, or that it has legal personhood.
 
-### 全体ロードマップ
+### Overall roadmap
 
-| 段階 | 責務 | 検証する価値 |
+| Stage | Responsibility | Value to verify |
 |---|---|---|
-| 1 Personality Insight | 人格に関する観察・推定の抽出 | 会話履歴を基にした人格プロファイル |
-| 2 Avatar Genome（最優先） | 人格構造、認知、動機、学習、変化の研究 | 同じLLMでも個性によって行動が異なり、同じ個性が環境に適応する |
-| 3 Avatar Forge（並行可） | 身体・声・画像・Agentパッケージ | Genomeを取り込んで対話可能なアバターを生成 |
-| 4 Avatar Life | 時間、経験、自発的活動、日記 | 人間の指示以外の契機で許可範囲内の活動を選択 |
-| 5 Avatar Society | Agent間交流・関係性・文化 | 違う人格が関係性と集団を形成するか |
-| 6 Agent-native Business | Agent向け情報、ゲーム、体験、コンテンツ、サービス市場 | 個性による選択・再訪・学習・体験評価の差異 |
+| 1 Personality Insight | Extract observations and estimates about personality | A personality profile based on conversation history |
+| 2 Avatar Genome (top priority) | Research on personality structure, cognition, motivation, learning and change | With the same LLM, behavior differs by personality, and the same personality adapts to its environment |
+| 3 Avatar Forge (can run in parallel) | Body, voice, images, agent package | Take in a Genome and generate an avatar one can talk with |
+| 4 Avatar Life | Time, experience, spontaneous activity, diary | Choose activities within what is permitted, on triggers other than human instructions |
+| 5 Avatar Society | Exchange between agents, relationships, culture | Whether different personalities form relationships and groups |
+| 6 Agent-native Business | Market of information, games, experiences, content and services for agents | Differences by personality in choice, return visits, learning and evaluation of experiences |
 
-Avatar Forgeの既存計画を破棄しない。Genomeの契約が安定するまでForgeは合成personaで身体・音声をPoCしてよい。Genomeは独立リポジトリ [avatar-genome](https://github.com/saketoshi/avatar-genome) に分離済み。個別研究計画は[同リポジトリの指示書](https://github.com/saketoshi/avatar-genome/blob/main/IMPLEMENTATION_PLAN.md)を正本とする。本書は既存計画への戦略的補足であり、実装指示の技術選定を確定させない。
+The existing plan of Avatar Forge is not discarded. Until Genome's contract is stable, Forge may do PoCs of body and voice with synthetic personas. Genome has already been split into an independent repository, [avatar-genome](https://github.com/saketoshi/avatar-genome). For its own research plan, [the instructions in that repository](https://github.com/saketoshi/avatar-genome/blob/main/IMPLEMENTATION_PLAN.md) are authoritative. This document is a strategic supplement to the existing plan and does not fix the technology choices in the implementation instructions.
 
-## 2. Genome研究の目的
+## 2. Purpose of Genome research
 
-人格を固定プロンプトに置くことと、人間らしい認知・行動・変化を実装することは別問題。次の現象を検証する。
-- 個性が言葉遣いだけでなく行動選択にも反映される。
-- 同じ個性でも文脈、記憶、短期状態、関係性に応じて行動が変わる。
-- 新しい経験を既存知識や過去経験と関連付け、解釈・信念・好みの更新候補を作る。
-- 自発的にいつ何をするか、何もせず休むかを選択する。
-- 性格が急変することも完全固定されることも避け、変化の根拠を追跡できる。
-- モデルを切り替えた時の個性の再現性と差異を測定する。
+Putting a personality in a fixed prompt and implementing human-like cognition, behavior and change are different problems. We test the following phenomena.
+- Personality is reflected not only in wording but also in choice of action.
+- Even with the same personality, behavior changes with context, memory, short-term state and relationships.
+- It relates new experience to existing knowledge and past experience, and makes candidate updates to interpretations, beliefs and preferences.
+- It chooses spontaneously when to do what, or to do nothing and rest.
+- It avoids both sudden changes of personality and complete fixity, and the grounds of change can be traced.
+- Measure how well personality is reproduced, and how it differs, when the model is switched.
 
-人体・脳の再現、感情や意識の実在、本人の完全なデジタル複製を主張しない。心理モデルは仮説であり、商業的な魅力と科学的妥当性を区別する。
+We do not claim to reproduce the human body or brain, that emotions or consciousness are real, or to make a complete digital copy of a person. Psychological models are hypotheses, and commercial appeal is distinguished from scientific validity.
 
-## 3. 構成要素とライフサイクル（暫定仮説）
+## 3. Components and life cycle (provisional hypothesis)
 
-「Genome」を全システムの名称とするが、内部の初期特性・変化規則と後天的記憶・状態を分離する。生物学的遺伝子の同等物とみなさない。
+"Genome" is the name of the whole system, but internally the initial traits and rules of change are separated from acquired memory and state. It is not regarded as equivalent to a biological gene.
 
-| レイヤー | 内容 | 時間的性質 |
+| Layer | Content | Behavior over time |
 |---|---|---|
-| Core traits | Big Five/30 facets、気質、反応傾向、更新制約 | 比較的安定 |
-| Values / Identity | 価値の優先順位、信念、自分についての記述、役割 | 中長期変化 |
-| Motives / Preferences | 好奇心、遊び、探究、所属、達成、休息、具体的好み | 状況・経験で変化 |
-| Cognitive policy | 注意、関連付け、探索、熟考、判断、確信の更新 | 特性と文脈に依存 |
-| Memory | エピソード、意味知識、手続き、将来意図、出所 | 継続蓄積・整理 |
-| Relationships | 信頼、親密度、共通経験、相手についての仮説 | 相手ごとに変化 |
-| State / Affect | 一時的な感情表現、疲労に相当する負荷、関心、現在目標 | 短期 |
-| Agency / Rhythm | 自発行動候補、活動のタイミング、停止・休息 | 時間・イベント依存 |
-| Governance | 同意、実行権限、費用・時間上限、データ境界 | 人間・組織による管理 |
+| Core traits | Big Five/30 facets, temperament, response tendencies, limits on updates | Relatively stable |
+| Values / Identity | Priority of values, beliefs, descriptions of itself, roles | Changes over the medium to long term |
+| Motives / Preferences | Curiosity, play, inquiry, belonging, achievement, rest, specific preferences | Changes with situation and experience |
+| Cognitive policy | Attention, association, exploration, deliberation, judgment, updating of confidence | Depends on traits and context |
+| Memory | Episodes, semantic knowledge, procedures, future intentions, sources | Continuously accumulated and organized |
+| Relationships | Trust, closeness, shared experience, hypotheses about the other party | Changes per party |
+| State / Affect | Temporary emotional expression, load corresponding to fatigue, interest, current goals | Short term |
+| Agency / Rhythm | Candidates for spontaneous action, timing of activity, stopping and rest | Depends on time and events |
+| Governance | Consent, execution permission, cost and time limits, data boundaries | Managed by people and organizations |
 
-Governanceは人格の一部ではなく外部制約。人格や動機により権限を広げない。本人由来の推定は観察・自己申告・推定・創作・不明を区別し、外部共有時に生の会話履歴や秘密を含めない。
+Governance is not part of the personality but an external constraint. Permissions are not widened by personality or motivation. Estimates derived from the person distinguish observation, self-report, estimate, creation and unknown, and raw conversation history and secrets are not included when sharing externally.
 
-## 4. 認知・行動・成長ループ案
+## 4. Proposed loop of cognition, action and growth
 
-イベント/時刻 → 知覚 → 注意・記憶想起 → 意味付け・関連付け → 状態/動機更新 → 行動候補（発話・探究・遊び・休息・保留） → 選択 → 外部ポリシー検証 → 実行 → 結果の記録 → 内省 → 学習候補 → 制約付き更新。
+Event/time → perception → attention and memory recall → giving meaning and association → state/motive update → candidate actions (utterance, inquiry, play, rest, hold) → choice → external policy check → execution → record of the result → reflection → learning candidates → constrained update.
 
-毎回LLMを起動せず、イベント駆動、有限予算、休止、クールダウンを用いる。自己判断の発話候補と実際の通知・外部行動は分離する。自己報告は行動証拠と独立して評価する。初期設定の複製、fork、snapshot、diff、rollback、経験・知識のmerge候補（矛盾解消を含む）を試験する。
+The LLM is not started every time; use event-driven operation, a finite budget, pauses and cooldowns. Candidate utterances it decides on itself are separated from actual notifications and external actions. Self-report is evaluated independently from evidence of behavior. Test duplicating the initial setting, fork, snapshot, diff, rollback, and candidates for merging experience and knowledge (including resolving contradictions).
 
-## 5. 先行研究調査
+## 5. Survey of prior research
 
-- IPIP: https://ipip.ori.org/ — 性格の分類と尺度。動的な認知モデルではない。
-- Generative Agents: https://arxiv.org/abs/2304.03442 / https://github.com/joonspk-research/generative_agents — 記憶・内省・計画と社会行動。
-- ACT-R: https://act-r.psy.cmu.edu/ / Soar: https://soar.eecs.umich.edu/ — 認知アーキテクチャ、記憶・意思決定機構の比較。
-- Letta: https://github.com/letta-ai/letta — 永続記憶とAgent状態管理、非活動時の整理。
-- Generative Agent Simulations of 1,000 People: https://github.com/StanfordHCI/genagents — 人間の態度・行動の再現検証。
-- HEART-Bench (2026 preprint): https://arxiv.org/abs/2605.30058 — 心理的シナリオで人格と自伝的記憶に沿った意思決定を評価。
-- Do AI Personas Grow? (2026 preprint): https://arxiv.org/abs/2608.06485 — 人生イベント後の人格変化と人間との差異。
-- On the Behavioral Traits of LLM Agents (2026 preprint): https://arxiv.org/abs/2609.32776 — 自己報告と実行行動を分離し、行動から特性を測定する発想。
-- OASIS: https://github.com/camel-ai/oasis / AI Town: https://github.com/a16z-infra/ai-town — 社会実験の比較候補。
+- IPIP: https://ipip.ori.org/ — classification and scales of personality. Not a dynamic cognitive model.
+- Generative Agents: https://arxiv.org/abs/2304.03442 / https://github.com/joonspk-research/generative_agents — memory, reflection, planning and social behavior.
+- ACT-R: https://act-r.psy.cmu.edu/ / Soar: https://soar.eecs.umich.edu/ — comparison of cognitive architectures, memory and decision mechanisms.
+- Letta: https://github.com/letta-ai/letta — persistent memory and agent state management, organizing while inactive.
+- Generative Agent Simulations of 1,000 People: https://github.com/StanfordHCI/genagents — testing reproduction of human attitudes and behavior.
+- HEART-Bench (2026 preprint): https://arxiv.org/abs/2605.30058 — evaluates decisions consistent with personality and autobiographical memory in psychological scenarios.
+- Do AI Personas Grow? (2026 preprint): https://arxiv.org/abs/2608.06485 — personality change after life events and differences from people.
+- On the Behavioral Traits of LLM Agents (2026 preprint): https://arxiv.org/abs/2609.32776 — the idea of separating self-report from executed behavior and measuring traits from behavior.
+- OASIS: https://github.com/camel-ai/oasis / AI Town: https://github.com/a16z-infra/ai-town — candidates for comparing social experiments.
 
-研究段階では特性論だけでなく、認知心理学、動機づけ（自己決定理論など）、価値観、記憶、感情評価理論、発達・社会心理学を調査する。特定理論を正解とせず、実装可能性・検証可能性・限界を記録する。2026年プレプリントは査読済みの確立した知見とみなさない。
+In the research stage, survey not only trait theory but also cognitive psychology, motivation (self-determination theory and so on), values, memory, appraisal theory of emotion, and developmental and social psychology. Do not treat a particular theory as the right answer; record how implementable and testable it is and its limits. Preprints from 2026 are not regarded as established, peer-reviewed findings.
 
-## 6. 実験計画（最優先）
+## 6. Experiment plan (top priority)
 
-同じベースモデル・同じ入力・同じ外部権限・同じ予算で比較する。合成人格から開始し、本人データ利用は別同意とする。
+Compare with the same base model, the same input, the same external permissions and the same budget. Start with synthetic personalities; using the person's own data requires separate consent.
 
-| 実験群 | 構成 |
+| Experiment group | Composition |
 |---|---|
-| B0 | 素のLLM |
-| B1 | 固定personaプロンプト |
-| B2 | B1 + 永続記憶 |
-| G1 | B2 + 明示的な認知・動機・短期状態 |
-| G2 | G1 + 内省と制約付き人格更新 |
+| B0 | Plain LLM |
+| B1 | Fixed persona prompt |
+| B2 | B1 + persistent memory |
+| G1 | B2 + explicit cognition, motivation and short-term state |
+| G2 | G1 + reflection and constrained personality updates |
 
-固定のテストシナリオ群: ゲーム/記事/体験の選択、資源の有限性、予定外の出来事、未知の情報、異なる相手との交流、矛盾する経験、誰からも指示されない期間。架空のサービスカタログを作り、利用しない選択肢を含める。事前に仮説・指標・停止条件を決め、調整用と評価用シナリオを分ける。
+Fixed test scenarios: choice of games/articles/experiences, finite resources, unplanned events, unknown information, exchange with different parties, contradictory experiences, periods with no instructions from anyone. Make a fictional service catalog and include the option of not using anything. Decide hypotheses, metrics and stopping conditions in advance, and separate scenarios for tuning from those for evaluation.
 
-評価: (1) 特性別の行動分布差、(2) 同一文脈での再現性、(3) 文脈への適応、(4) 長期変化と無イベント対照群との差、(5) 記憶・関連付けの正確性、(6) 自発活動の妥当性、(7) モデル交換時の個性保持、(8) コストと遅延、(9) 不要な通知・無許可行動・安全境界違反。人間らしさの評価は独立した評価者と可能なら同意済みの人間比較データを使い、LLMの自己採点だけで結論を出さない。効果なしも正当な結果。目標値は予備実験後に事前登録する。
+Evaluation: (1) differences in the distribution of behavior by trait, (2) reproducibility in the same context, (3) adaptation to context, (4) long-term change and the difference from a control group without events, (5) accuracy of memory and association, (6) appropriateness of spontaneous activity, (7) keeping personality when the model is swapped, (8) cost and latency, (9) unnecessary notifications, actions without permission and violations of safety boundaries. To evaluate human-likeness, use independent raters and, if possible, human comparison data with consent; do not draw conclusions from the LLM's own scoring alone. No effect is also a legitimate result. Targets are preregistered after the pilot.
 
-## 7. Agent-native Businessの最初の検証
+## 7. First test of Agent-native Business
 
-実在サービスや決済に接続する前に、研究用の仮想カタログ（ニュース、パズル、学習、創作体験）と模擬予算を使う。異なるGenomeで選択・継続利用・体験後の評価や関心の変化が起きるかを観測する。人間の満足とAgentの行動指標を別に扱う。将来の実サービスはAI向けAPI/MCP、内容・費用・利用条件・停止手段の機械可読化を検討する。支出・個人情報送信・公開等は明示委任、上限、承認、監査を必須とする。依存や罪悪感を煽る課金、Agentの感情を事実として宣伝することを避ける。
+Before connecting to real services or payment, use a virtual catalog for research (news, puzzles, learning, creative experiences) and a mock budget. Observe whether different Genomes lead to differences in choice, continued use, evaluation after the experience and changes of interest. Handle people's satisfaction and agents' behavioral metrics separately. For future real services, consider APIs/MCP for AI and making content, cost, terms of use and means of stopping machine readable. Spending, sending personal information, publishing and so on require explicit delegation, limits, approval and audit. Avoid charging that plays on dependence or guilt, and advertising an agent's emotions as fact.
 
-## 8. 研究開発の順序・成果物
+## 8. Order of R&D and deliverables
 
-1. R0: 学術調査と概念整理。構成要素の定義、相互作用、根拠、既存OSS、反証可能な仮説を整理。
-2. R1: 合成人格のバージョン付きデータ契約、event log、実験ハーネス、B0/B1/B2の基準測定。
-3. R2: G1の最小実装、人格差・文脈差・自発的選択の比較。
-4. R3: G2の最小実装、経験・内省・状態変化・forkの評価。
-5. R4: Persona/GenomeのForgeアダプター、モデル切替、模擬Agent向けサービス実験。
-6. R5: 社会・サービス拡張は評価と別途承認後。
+1. R0: academic survey and organizing of concepts. Set out the definitions, interactions and grounds of the components, existing OSS and falsifiable hypotheses.
+2. R1: versioned data contract for synthetic personalities, event log, experiment harness, baseline measurement of B0/B1/B2.
+3. R2: minimal implementation of G1; comparison of personality differences, context differences and spontaneous choices.
+4. R3: minimal implementation of G2; evaluation of experience, reflection, state change and fork.
+5. R4: Forge adapter for Persona/Genome, model switching, experiment with mock services for agents.
+6. R5: extension to society and services only after evaluation and separate approval.
 
-R0の最初の成果物は研究計画、文献マップ、構成要素の比較表、実験プロトコル、設計ADR。R1以降は再現可能なコードとログ、結果・限界・反証を提出する。技術選定・評価閾値・期間・担当は未確定。現時点では本書の格納のみで実装は行わない。
+The first deliverables of R0 are the research plan, literature map, comparison table of components, experiment protocol and design ADRs. From R1 on, submit reproducible code and logs, results, limits and counterevidence. Technology choices, evaluation thresholds, period and owners are undecided. At this point only this document is stored, and nothing is implemented.

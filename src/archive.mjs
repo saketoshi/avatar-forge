@@ -11,17 +11,17 @@ function limiter() {
   const seen = new Set();
   let total = 0;
   return (name, size) => {
-    if (!NAME.test(name)) throw new Error(`使えないファイル名です: ${JSON.stringify(name)}`);
-    if (seen.has(name)) throw new Error(`同じ名前のファイルが2つあります: ${name}`);
+    if (!NAME.test(name)) throw new Error(`file name not allowed: ${JSON.stringify(name)}`);
+    if (seen.has(name)) throw new Error(`two files have the same name: ${name}`);
     seen.add(name);
     total += size;
-    if (seen.size > MAX.files || size > MAX.file || total > MAX.total) throw new Error("パッケージが大きすぎます");
+    if (seen.size > MAX.files || size > MAX.file || total > MAX.total) throw new Error("the package is too large");
   };
 }
 
 export function readPackage(path) {
   const stat = lstatSync(path);
-  if (stat.isSymbolicLink()) throw new Error("リンクは読み込めません");
+  if (stat.isSymbolicLink()) throw new Error("links cannot be read");
   return stat.isDirectory() ? readFolder(path) : readZip(readFileSync(path));
 }
 
@@ -32,7 +32,7 @@ function readFolder(root) {
     for (const entry of readdirSync(join(root, prefix), { withFileTypes: true })) {
       const name = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(name);
-      else if (!entry.isFile()) throw new Error(`通常のファイルではありません: ${name}`);
+      else if (!entry.isFile()) throw new Error(`not a regular file: ${name}`);
       else {
         allow(name, lstatSync(join(root, name)).size);
         files.set(name, new Uint8Array(readFileSync(join(root, name))));
