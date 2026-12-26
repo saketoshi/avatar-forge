@@ -38,7 +38,8 @@ export const DOLL_VARIANTS = {
   },
   // E: ほのぼの家庭漫画風。黒いペンの線、マーカー風の塗り、お団子髪とバイザーの店員。
   manga: {
-    label: 'ほのぼの漫画風', surface: 'toon', look: 'B', simpleEye: true,
+    label: 'すっきり線の人形', surface: 'toon', look: 'B', simpleEye: true,
+    shades: 'auto', outline: { screen: true, width: 0.0035 }, // 色ごとの影、画面上で一定の細い線
     bg: ['#fffdf8', '#fffaf0'],
     skin: '#ffeadb', hair: '#f08a3c', outfit: '#fff6e6', accent: '#ff9a3d', shoes: '#3a3540',
     head: [1.16, 1.04, 1.06], body: 'dress', torsoH: 1.5, legLen: 1.3, legGap: 0.3,
