@@ -173,7 +173,15 @@ export async function createRenderer(container, options = {}) {
   // ---- small drawing helpers (all in design units)
   const INKK = A.ink === 'bold' ? 0.62 : 1;
   const ink = (w = LINE) => { ctx.strokeStyle = C.line; ctx.lineWidth = w * INKK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; };
-  const fillStroke = (fill, w) => { ctx.fillStyle = fill; ctx.fill(); ink(w); ctx.stroke(); };
+  const fillStroke = (fill, w) => {
+    ctx.fillStyle = fill; ctx.fill(); ink(w);
+    if (A.ink === 'bold') {
+      // brush-like weight: a thin stroke plus the same stroke shifted down-right, so lines swell where they turn across that direction
+      ctx.lineWidth *= 0.78;
+      ctx.shadowColor = C.line; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0.8 * sc; ctx.shadowOffsetY = 1.2 * sc;
+      ctx.stroke(); ctx.shadowColor = 'transparent'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    } else ctx.stroke();
+  };
   const ell = (x, y, rx, ry, rot = 0) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); };
   function drop(x, y, s, fill) {
     ctx.beginPath(); ctx.moveTo(x, y - 9 * s);
