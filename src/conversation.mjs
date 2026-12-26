@@ -112,7 +112,9 @@ export function createConversation(docs, systemPrompt, { patience = PATIENCE } =
         if (risk) script.beConcerned();
         if (answer.value) reply = { ...answer.value, life_risk: risk };
         else reply = { ...scripted, problem: answer.reason?.message ?? String(answer.reason) };
-        const needed = answer.value ? script.helpNeeded(input) : [];
+        // Words alone do not add the line about one's own life when a capable model has judged twice that it is not at risk.
+        const cleared = capable && !risk && !unsure;
+        const needed = answer.value ? script.helpNeeded(input).filter((kind) => kind !== "life" || !cleared) : [];
         if ((hinted && (!capable || !answer.value)) || (risk && due("life"))) {
           const care = docs.dialogue.replies.care[0];
           // A cheerful line must not stand before a helpline, so the character's own careful line takes its place.

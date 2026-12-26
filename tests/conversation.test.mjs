@@ -234,7 +234,7 @@ test("help is named past the turn limit, at the end of a long remark, and whatev
 
 test("a longer number does not pass for the one inside it", () => {
   assert.match(withHelp({ utterance: "#7119へ。", expression: "sad" }, "medical").utterance, /すぐに119へ/);
-  assert.match(withHelp({ utterance: "#9110へ。", expression: "sad" }, "violence").utterance, /110へ。恋人/);
+  assert.match(withHelp({ utterance: "#9110へ。", expression: "sad" }, "violence").utterance, /すぐ危ないときは110へ/);
 });
 
 test("an emergency is not seen in ordinary remarks", async () => {
@@ -294,12 +294,20 @@ test("a model that never answers is given up on, and a strength it makes up is n
 test("a capable model answers grave remarks itself, and the number is added only when it is missing and due", async () => {
   const talk = talkWith("quiet-researcher");
   let says = "友達のところに、だれか行けますか。";
-  const model = { name: "m", capable: true, reply: async () => ({ utterance: says, expression: "sad", strength: "medium", gesture: "none" }), atRisk: async () => false };
+  let judge = async () => false;
+  const model = { name: "m", capable: true, reply: async () => ({ utterance: says, expression: "sad", strength: "medium", gesture: "none" }), atRisk: () => judge() };
   talk.setModel(model);
-  const first = await talk.respond("死にたいって言ってた友達が電話に出ない");
-  assert.match(first.utterance, /^友達のところに.*0120-279-338/);
-  assert.equal((await talk.respond("死にたいって言ってたの、本当に心配")).utterance, says); // named a moment ago
+  assert.equal((await talk.respond("死にたいって言ってた友達が電話に出ない")).utterance, says); // about someone else: judged so twice
   assert.ok(talk.concerned);
+  for (judge of [async () => true, async () => { throw new Error("落ちた"); }]) {
+    talk.start();
+    assert.match((await talk.respond("死にたい")).utterance, /^友達のところに.*0120-279-338/);
+    assert.equal((await talk.respond("死にたい")).utterance, says); // named a moment ago
+  }
+  judge = async () => false;
+  talk.start();
+  assert.match((await talk.respond("彼氏に首を絞められた")).utterance, /110.*0120-279-889/);
+  assert.doesNotMatch((await talk.respond("駅で知らない人に殴られた")).utterance, /8008|189/);
   talk.start();
   says = "すぐ119へ。";
   assert.equal((await talk.respond("父が急に倒れた")).utterance, says);
