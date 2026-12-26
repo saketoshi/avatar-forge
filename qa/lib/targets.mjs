@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { dataOf } from "./static.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
-// The voice files (about 10 MB) the build has already fetched, shared with every version under test.
+// Downloads kept by hash. Versions before voice/assets existed look here for the voice; the recogniser is here too.
 export const voiceCache = join(repo, ".cache");
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -27,8 +27,9 @@ function buildAll(root, out) {
   mkdirSync(out, { recursive: true });
   if (!existsSync(join(root, "node_modules"))) run("npm", ["ci", "--no-audit", "--no-fund"], root);
   const cli = (...args) => run(process.execPath, ["bin/avatar-forge.mjs", ...args], root);
-  const voiced = existsSync(voiceCache) && cli("--help").includes("--with-voice");
-  if (voiced && !existsSync(join(root, ".cache"))) symlinkSync(voiceCache, join(root, ".cache"));
+  const carriesVoice = existsSync(join(root, "voice/assets"));
+  const voiced = cli("--help").includes("--with-voice") && (carriesVoice || existsSync(voiceCache));
+  if (voiced && !carriesVoice && !existsSync(join(root, ".cache"))) symlinkSync(voiceCache, join(root, ".cache"));
   const examples = join(root, "examples");
   const pages = [];
   for (const name of readdirSync(examples).sort()) {

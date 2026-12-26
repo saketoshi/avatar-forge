@@ -31,7 +31,7 @@ export const METRICS = [
   number("least_face_change", "見た目", "最も近い表情どうしの差", "pixelmatch", "%", "higher", { abs: 0.1, rel: 0.3 }),
   number("idle_moving", "動き", "待機中に動いている割合", "pixelmatch", "%", "higher", { abs: 20, rel: 0 }, 5),
   number("speaking_moving", "動き", "発話中に動いている割合", "pixelmatch", "%", "higher", { abs: 20, rel: 0 }, 30),
-  number("reduced_moving", "動き", "「動きを減らす」設定で動く割合", "pixelmatch", "%", "lower", { abs: 10, rel: 0 }),
+  number("reduced_amount", "動き", "「動きを減らす」設定で残る動き(通常を100として)", "pixelmatch", "%", "lower", { abs: 20, rel: 0 }),
   list("a11y_serious", "使いやすさ", "重大なアクセシビリティ違反", "axe-core", true),
   list("a11y_minor", "使いやすさ", "軽いアクセシビリティ違反", "axe-core", false),
   number("lh_accessibility", "使いやすさ", "アクセシビリティの点", "Lighthouse", "点", "higher", { abs: 0, rel: 0 }),

@@ -18,7 +18,7 @@ const USAGE = `使い方:
   対象はHTMLファイル、HTMLの入ったフォルダ、avatar-forgeのフォルダ、gitの版(ブランチ名やコミット)のどれか。
   --new を省くと、いま手元にあるコードを調べます。--old を省くと、比較なしで調べます。
   --asr-model は聞き取りに使う chibi-asr の .gguf です。省くと .cache の中を探し、なければ読み誤りは調べません。
-  --quick は速度の計測とLighthouseを省きます。
+  速度は先頭の1キャラだけで計ります。--quick は速度の計測とLighthouseを省きます。
 
 終了コード: 0 新しい問題なし / 1 新しい問題あり / 2 検査を動かせない`;
 
@@ -61,13 +61,15 @@ async function main() {
 
     say(`${wanted.length}キャラ、${sides.length}ページを調べます`);
     await each(live.map((s) => () => guard(s.result, "ファイルの検査", () => staticChecks(s.page))), 4);
+    // Speed belongs to the code, not to the character, so one of them stands for all.
+    const timed = live.filter((s) => s.page === wanted[0] || s.page === pair(wanted[0]));
     if (!opt.quick) {
       say("速度を計測中(ほかの検査は止めています)");
-      const runs = new Map(live.map((s) => [s, []]));
+      const runs = new Map(timed.map((s) => [s, []]));
       // Alternating the versions spreads any slow spell of the machine over both.
-      for (let i = 0; i < 3; i++) for (const s of live) await guard(s.result, "速度の計測", async () => { runs.get(s).push(await browserChecks.perfRun(s.page)); });
-      for (const s of live) if (runs.get(s).length) Object.assign(s.result, browserChecks.mergePerf(runs.get(s)));
-      for (const s of live) await guard(s.result, "Lighthouse", () => lighthouseRun(s.page.html));
+      for (let i = 0; i < 3; i++) for (const s of timed) await guard(s.result, "速度の計測", async () => { runs.get(s).push(await browserChecks.perfRun(s.page)); });
+      for (const s of timed) if (runs.get(s).length) Object.assign(s.result, browserChecks.mergePerf(runs.get(s)));
+      for (const s of timed) await guard(s.result, "Lighthouse", () => lighthouseRun(s.page.html));
     }
     say("操作、見た目、動き、アクセシビリティを確認中");
     const browser = await browserChecks.launch();
@@ -81,13 +83,17 @@ async function main() {
         () => guard(s.result, "動き", () => motion(browser, s.page)),
       ]), Math.max(2, Math.min(4, availableParallelism())));
       say("声を録って確認中");
-      await each(live.map((s, i) => () => guard(s.result, "声", async () => {
-        const folder = join(work, `voice${i}`);
+      const record = (s) => guard(s.result, "声", async () => {
+        const folder = join(work, `voice${live.indexOf(s)}`);
         mkdirSync(folder);
-        const r = await browserChecks.voice(browser, s.page, folder);
-        if (r.lines) { Object.assign(r, await audioChecks(folder, asrModel)); s.recordings = folder; }
-        return r;
-      })), 1);
+        const { lines, voice_ready_ms, voice_first_ms, ...r } = await browserChecks.voice(browser, s.page, folder);
+        if (lines) s.recordings = folder;
+        // Waiting times count only where nothing else was running.
+        return timed.includes(s) && !opt.quick ? { ...r, voice_ready_ms, voice_first_ms } : r;
+      });
+      await each(timed.map((s) => () => record(s)), 1);
+      await each(live.filter((s) => !timed.includes(s)).map((s) => () => record(s)), 4);
+      await each(live.filter((s) => s.recordings).map((s) => () => guard(s.result, "声の検査", () => audioChecks(s.recordings, asrModel))), 4);
     } finally { await browser.close(); }
 
     const byPage = new Map(sides.map((s) => [s.page, s]));

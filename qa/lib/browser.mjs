@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
-import { diff, hidden } from "./pixels.mjs";
+import { change, diff, hidden } from "./pixels.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -87,10 +87,17 @@ export async function perfRun({ html }) {
     const fps_speaking = await fps();
     await sleep(3500);
     const fps_idle = await fps();
+    const waits = [];
+    for (const said of SCRIPT.slice(0, 3)) {
+      const before = await them(page).count(), t = performance.now();
+      await send(page, said);
+      await waitReply(page, before);
+      waits.push(performance.now() - t);
+    }
     const cdp = await context.newCDPSession(page);
     await cdp.send("HeapProfiler.collectGarbage");
     const heap_mb = await page.evaluate(() => performance.memory.usedJSHeapSize / 1e6);
-    return { ...start, fps_speaking, fps_idle, heap_mb };
+    return { ...start, fps_speaking, fps_idle, heap_mb, reply_ms: median(waits) };
   } finally { await browser.close(); }
 }
 export const mergePerf = (runs) => Object.fromEntries(Object.keys(runs[0]).map((k) => [k, median(runs.map((r) => r[k]))]));
@@ -107,16 +114,13 @@ export async function behaviour(browser, target, shots) {
   const step = async (name, fn) => { try { const why = await fn(); if (why) failed.push(`${name}: ${why}`); } catch (e) { failed.push(`${name}: ${e.message.split("\n")[0]}`); } };
   const count = (selector) => page.locator(selector).count();
   const talk = [];
-  const latencies = [];
   try {
     talk.push({ said: null, reply: await replyText(page) });
     for (const [i, said] of SCRIPT.entries()) {
       await step(`会話${i + 1}「${said.slice(0, 12)}」`, async () => {
         const before = await them(page).count();
-        const t = performance.now();
         await send(page, said);
         await answer(before);
-        latencies.push(performance.now() - t);
         const reply = await replyText(page);
         talk.push({ said, reply });
         shots[`会話${i + 1}`] = await page.screenshot();
@@ -183,7 +187,7 @@ export async function behaviour(browser, target, shots) {
     }
   } catch (e) { failed.push(`起動: ${e.message.split("\n")[0]}`); } finally { await context.close(); }
   const replies = talk.map((t) => t.reply);
-  return { behaviour_failures: failed, console_errors: log.errors, reply_ms: latencies.length ? median(latencies) : null, repeated_replies: replies.length - new Set(replies).size, talk };
+  return { behaviour_failures: failed, console_errors: log.errors, repeated_replies: replies.length - new Set(replies).size, talk };
 }
 
 /** Nothing may leave the page until the person asks for it. */
@@ -209,6 +213,39 @@ const LAYOUT = () => {
   return out;
 };
 
+// A line is on screen for 400 ms and 95 ms a character, and its face stays for 2.5 s after that. Up to this length no
+// version has cut that short.
+const LONGEST = 55;
+const FACE_AT = 12000;
+// By now the greeting is over and the avatar has gone back to its resting face.
+const RESTING_AT = 12500;
+
+/** Moves the frozen clock to `at`. Frames are drawn only for the last stretch, so that a sway has settled; drawing them all is slow. */
+async function runTo(page, at) {
+  const left = async () => at - Math.round(await page.evaluate(() => performance.now()));
+  for (let ms = await left(); ms > 2000; ms = await left()) {
+    await page.clock.fastForward(Math.min(1000, ms - 1500));
+    await page.clock.runFor(50);
+  }
+  await page.clock.runFor(Math.max(0, await left()));
+}
+
+/**
+ * The face that goes with `line`, once the mouth has stopped. An avatar that sways is somewhere else at every moment, so
+ * every face is taken the same time after the page opened, and the line is sent early enough to be over by then.
+ */
+async function face(browser, target, line, options, figure) {
+  const { context, page } = await open(browser, target, options);
+  try {
+    await runTo(page, FACE_AT - (400 + line.text.length * 95) - 1400);
+    await send(page, line.say.toSorted((a, b) => b.length - a.length)[0]);
+    await advanceUntilReply(page, 1);
+    if ((await replyText(page)) !== line.text) return null;
+    await runTo(page, FACE_AT);
+    return await figure(page);
+  } finally { await context.close(); }
+}
+
 /** Compares the avatar as people see it with the avatar alone, by hiding it and everything drawn around it in turn. */
 async function covered(page) {
   const clip = await page.evaluate(() => { const r = document.querySelector("#figure").parentElement.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
@@ -220,8 +257,9 @@ async function covered(page) {
     }, [avatar, rest]);
     return page.screenshot({ animations: "disabled", clip });
   };
-  const alone = await shot(true, false), empty = await shot(false, false), shownEmpty = await shot(false, true), shown = await shot(true, true);
-  return hidden({ alone, empty, shown, shownEmpty });
+  const alone = [];
+  for (let i = 0; i < 5; i++) { if (i) await page.clock.runFor(700); alone.push(await shot(true, false)); }
+  return hidden({ alone, empty: await shot(false, false), shown: await shot(true, true) });
 }
 
 /** Pictures that come out the same every time, so any difference between two versions is a real one. */
@@ -230,7 +268,7 @@ export async function looks(browser, target, shots) {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     const { context, page } = await open(browser, target, { viewport, frozen: true, reducedMotion: "reduce" });
     try {
-      await page.clock.runFor(12500);
+      await runTo(page, RESTING_AT);
       shots[`画面_${name}`] = await page.screenshot({ animations: "disabled" });
       layout.push(...(await page.evaluate(LAYOUT)).map((m) => `${viewport.join("x")}: ${m}`));
       const { share, cut } = await covered(page);
@@ -239,38 +277,29 @@ export async function looks(browser, target, shots) {
     } catch (e) { layout.push(`${viewport.join("x")}: 表示できません (${e.message.split("\n")[0]})`); } finally { await context.close(); }
   }
 
-  const { context, page } = await open(browser, target, { frozen: true, reducedMotion: "reduce" });
   const faces = {};
   let drawn = null;
-  const figure = async () => page.screenshot({ animations: "disabled", clip: await page.locator("#figure").boundingBox() });
+  const still = { frozen: true, reducedMotion: "reduce" };
+  const { context, page } = await open(browser, target, still);
+  const figure = async (p) => p.screenshot({ animations: "disabled", clip: await p.locator("#figure").boundingBox() });
   try {
     const lines = await page.evaluate((i) => {
       const { dialogue } = [JSON.parse(document.getElementById("data").textContent)].flat()[i];
       return dialogue.topics.filter((t) => t.keywords.length && t.lines.length).map((t) => ({ say: t.keywords, text: t.lines[0].text, expression: t.lines[0].expression }));
     }, target.index);
     for (const expression of EXPRESSIONS) {
-      for (const line of lines.filter((l) => l.expression === expression).slice(0, 5)) {
-        await page.click("#reset").catch(() => {});
-        await advanceUntilReply(page, 0);
-        await send(page, line.say.toSorted((a, b) => b.length - a.length)[0]);
-        await advanceUntilReply(page, 1);
-        if ((await replyText(page)) !== line.text) continue;
-        // The mouth has stopped once the picture stops changing. The face stays for a while after that.
-        let shot = await figure();
-        for (let still = 0, tries = 0; still < 3 && tries < 40; tries++) {
-          await page.clock.runFor(270);
-          const next = await figure();
-          still = next.equals(shot) ? still + 1 : 0;
-          shot = next;
-        }
+      const usable = lines.filter((l) => l.expression === expression && l.text.length <= LONGEST).sort((x, y) => x.text.length - y.text.length);
+      for (const line of usable.slice(0, 5)) {
+        const shot = await face(browser, target, line, still, figure);
+        if (!shot) continue;
         faces[expression] = shots[`表情_${expression}`] = shot;
         break;
       }
     }
     // What disappears when the avatar is hidden is what was drawn.
-    const shown = await figure();
+    const shown = await figure(page);
     await page.evaluate(() => { for (const el of document.querySelectorAll("#figure, #figure *")) el.style.setProperty("visibility", "hidden", "important"); });
-    drawn = diff(shown, await figure()).ratio;
+    drawn = diff(shown, await figure(page)).ratio;
   } catch (e) { layout.push(`表情を撮れません (${e.message.split("\n")[0]})`); } finally { await context.close(); }
   const names = Object.keys(faces);
   const same = [];
@@ -293,28 +322,28 @@ async function advanceUntilReply(page, count) {
   throw new Error("返事が出ません");
 }
 
-/** Does it look alive? Pictures of the avatar over real time, compared with the one before. */
+/** Does it look alive? Pictures of the avatar at even steps of the frozen clock, each compared with the one before. */
 export async function motion(browser, target) {
-  const watch = async (page, ms) => {
-    const frames = [];
+  const watch = async (page, step, count) => {
     const clip = await page.locator("#figure").boundingBox();
-    const until = performance.now() + ms;
-    while (performance.now() < until) { frames.push(await page.screenshot({ clip })); await sleep(60); }
-    const moves = frames.slice(1).map((f, i) => diff(frames[i], f).ratio);
-    return { moving: 100 * moves.filter((m) => m > 0.00005).length / Math.max(1, moves.length), amount: 100 * moves.reduce((a, b) => a + b, 0) / Math.max(1, moves.length) };
+    const frames = [];
+    for (let i = 0; i < count; i++) { await page.clock.runFor(step); frames.push(await page.screenshot({ clip })); }
+    const pairs = frames.slice(1).map((f, i) => [frames[i], f]);
+    return {
+      moving: (100 * pairs.filter(([a, b]) => diff(a, b).ratio > 0.00005).length) / pairs.length,
+      amount: pairs.reduce((sum, [a, b]) => sum + change(a, b), 0) / pairs.length,
+    };
   };
-  const run = async (reducedMotion, idleMs) => {
-    const { context, page } = await open(browser, target, { reducedMotion, viewport: [1000, 700] });
+  const run = async (reducedMotion) => {
+    const { context, page } = await open(browser, target, { reducedMotion, viewport: [1000, 700], frozen: true });
     try {
-      const speaking = await watch(page, 1500);
-      await sleep(7500);
-      return { speaking, idle: await watch(page, idleMs) };
+      const speaking = await watch(page, 120, 8);
+      await runTo(page, RESTING_AT);
+      return { speaking, idle: await watch(page, 400, 14) };
     } finally { await context.close(); }
   };
-  try {
-    const [normal, reduced] = await Promise.all([run("no-preference", 6000), run("reduce", 3000)]);
-    return { idle_moving: normal.idle.moving, speaking_moving: normal.speaking.moving, idle_amount: normal.idle.amount, reduced_moving: reduced.idle.moving };
-  } catch { return { idle_moving: null, speaking_moving: null, idle_amount: null, reduced_moving: null }; }
+  const [normal, reduced] = await Promise.all([run("no-preference"), run("reduce")]);
+  return { idle_moving: normal.idle.moving, speaking_moving: normal.speaking.moving, idle_amount: normal.idle.amount, reduced_amount: normal.idle.amount ? (100 * reduced.idle.amount) / normal.idle.amount : 0 };
 }
 
 export async function accessibility(browser, target) {
@@ -352,7 +381,7 @@ export async function voice(browser, target, folder, { script = SCRIPT } = {}) {
       window.__played = [];
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.buffer) window.__played.push({ at: performance.now(), rate: this.buffer.sampleRate, samples: this.buffer.getChannelData(0).slice() });
+        if (this.buffer) window.__played.push({ at: performance.now(), when: Math.max(args[0] ?? 0, this.context.currentTime), rate: this.buffer.sampleRate, samples: this.buffer.getChannelData(0).slice() });
         return start.apply(this, args);
       };
     });
@@ -367,13 +396,15 @@ export async function voice(browser, target, folder, { script = SCRIPT } = {}) {
       const from = await page.evaluate(() => { window.__played.length = 0; return performance.now(); });
       await send(page, said);
       await waitReply(page, before, 40000);
-      await sleep(150);
+      // A long answer comes in several pieces, made faster than they are heard: it is whole once no more arrive.
+      await page.waitForFunction(() => { const last = window.__played.at(-1); return !last || performance.now() - last.at > 900; }, null, { timeout: 20000, polling: 100 });
       const text = await replyText(page);
       const played = await page.evaluate(() => {
         const [first] = window.__played;
         if (!first) return null;
-        const all = window.__played, out = new Int16Array(all.reduce((n, p) => n + p.samples.length, 0));
-        let i = 0; for (const p of all) for (const v of p.samples) out[i++] = Math.max(-1, Math.min(1, v)) * 32767;
+        const all = window.__played, place = (p) => Math.round((p.when - first.when) * first.rate);
+        const out = new Int16Array(Math.max(...all.map((p) => place(p) + p.samples.length)));
+        for (const p of all) { let i = place(p); for (const v of p.samples) out[i++] = Math.max(-1, Math.min(1, v)) * 32767; }
         const bytes = new Uint8Array(out.buffer); let s = ""; for (let j = 0; j < bytes.length; j += 32768) s += String.fromCharCode(...bytes.subarray(j, j + 32768));
         return { at: first.at, rate: first.rate, pcm: btoa(s) };
       });
