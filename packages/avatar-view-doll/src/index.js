@@ -147,7 +147,7 @@ export function createDollAvatarView(container, opts = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 1, bumpMap: bump, bumpScale: V.surface === 'knit' ? 1.6 : 0.9, ...o });
   };
   const mSkin = mat(V.skin), mHair = mat(V.hair), mOutfit = mat(V.outfit), mAccent = mat(V.accent), mShoes = mat(V.shoes);
-  const mInner = mat(cInner), mPants = mat(char ? new THREE.Color(V.outfit).multiplyScalar(0.55) : V.accent);
+  const mInner = mat(cInner), mPants = mat(!char ? V.accent : ['labcoat', 'jacket', 'blazer', 'cardigan'].includes(kind) ? new THREE.Color(cInner).multiplyScalar(0.85) : new THREE.Color(V.outfit).multiplyScalar(0.55));
   const mEye = new THREE.MeshPhysicalMaterial({ color: char && st.eyes?.color ? new THREE.Color(st.eyes.color).lerp(new THREE.Color('#1c1418'), 0.62) : '#2b2026', roughness: 0.15, clearcoat: 1 });
   const mLine = new THREE.MeshStandardMaterial({ color: '#cf5f58', roughness: 0.8 });
   const mBrow = new THREE.MeshStandardMaterial({ color: new THREE.Color(V.hair).lerp(new THREE.Color('#5a3d33'), 0.4), roughness: 0.9 });
