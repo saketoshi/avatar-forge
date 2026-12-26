@@ -18,28 +18,27 @@
   },
   "appearance": {
     "origin": "ai_proposal",
-    "description": "白髪まじりの短い髪に口ひげ、黒縁の眼鏡。藍色の作業用エプロンの下に、くすんだ灰緑のシャツを着た、がっしりした年配の男性。",
+    "description": "白髪をふわっと後ろへなでつけた、口ひげの年配の男性。丸い黒ぶち眼鏡をかけ、濃紺の作業用エプロンの下に灰緑の長袖シャツ、茶色のズボンを合わせている。",
     "style": {
       "hair": {
-        "shape": "buzz",
-        "color": "#c9c9c6",
+        "shape": "short",
+        "color": "#bcbebe",
         "receding": true
       },
       "eyes": {
-        "color": "#5a4334",
-        "shape": "narrow",
+        "color": "#341606",
         "brows": "thick"
       },
-      "skin": "#e6b892",
+      "skin": "#ffeed6",
       "outfit": {
         "kind": "apron",
-        "color": "#2b3f5c",
-        "inner": "#8a9a86",
+        "color": "#191834",
+        "inner": "#71756a",
         "accent": "#2e2a28"
       },
       "accessory": {
         "kind": "glasses",
-        "color": "#2e2a28"
+        "color": "#1a1a1a"
       },
       "scene": {
         "kind": "shop",
@@ -47,7 +46,6 @@
         "accent": "#b5563c"
       },
       "age": "elder",
-      "build": "sturdy",
       "presentation": "masculine",
       "facialHair": "mustache",
       "face": "round"
