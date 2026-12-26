@@ -49,9 +49,9 @@
   "voice": {
     "origin": "ai_proposal",
     "provider": "chibi-tts",
-    "voice_id": "nagomi",
+    "voice_id": "sora",
     "speed": 0.98,
-    "note": "やわらかく控えめな声。間を長めに取る。"
+    "note": "落ち着いて聞き取りやすい、自然な大人の声。"
   },
   "dialogue": {
     "origin": "ai_proposal",
