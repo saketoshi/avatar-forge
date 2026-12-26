@@ -42,6 +42,7 @@ The short run gives each look a minute. The long one keeps to a single look, so 
 - `drawn` counts the frames that the avatar drew. If it is well below `frames`, the page was smooth but the avatar was not.
 - The page asks for the `playback` audio session, because by default
   [the ringer switch silences Web Audio](https://bugs.webkit.org/show_bug.cgi?id=237322) on an iPhone.
+- Inside another page's frame, as on claude.ai, the page may not keep the screen on (`screenOn: false`). Turn off Auto-Lock for the long run.
 - A new phone that passes says nothing about an older one. The target is for the oldest phone to be supported.
 
 ## The photoreal head

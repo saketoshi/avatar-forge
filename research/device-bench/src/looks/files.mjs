@@ -8,3 +8,5 @@ export async function load(path) {
   return data;
 }
 export const loadJson = async (path) => JSON.parse(new TextDecoder().decode(await load(path)));
+/** Bytes that build.mjs wrote as a JSON string of base64: claude.ai refuses to serve files of a type it does not know. */
+export const loadBytes = async (path) => Uint8Array.from(atob(await loadJson(path)), (c) => c.charCodeAt(0));

@@ -2,7 +2,7 @@
 import { createVoice } from "../../../voice/player.mjs";
 import { journal, send, shared } from "./journal.mjs";
 import { LOOKS } from "./looks/index.mjs";
-import { load, loadJson, received } from "./looks/files.mjs";
+import { loadBytes, loadJson, received } from "./looks/files.mjs";
 import { endedHow, FrameMeter, TARGETS, verdict, VoiceMeter } from "./metrics.mjs";
 import { language, t } from "./strings.mjs";
 
@@ -184,7 +184,7 @@ const notice = (text) => { $("notice").textContent = text; $("notice").hidden = 
 /** Called from a tap, before anything is awaited: a phone gives sound only then. */
 async function start(ids, seconds, kind, earlier = null) {
   if (navigator.audioSession) try { navigator.audioSession.type = "playback"; } catch { /* the ringer switch then silences the voice */ }
-  const voice = createVoice(looks.voice, { models: async () => { const [tts, yomi, english] = await Promise.all(["tts", "yomi", "english"].map((n) => load(`voice-${n}.bin`))); return { tts: new Uint8Array(tts), yomi: new Uint8Array(yomi), english: new Uint8Array(english) }; }, createWorker });
+  const voice = createVoice(looks.voice, { models: async () => { const [tts, yomi, english] = await Promise.all(["tts", "yomi", "english"].map((n) => loadBytes(`voice-${n}.json`))); return { tts, yomi, english }; }, createWorker });
   const began = performance.now();
   const prepared = voice.prepare().then(() => performance.now() - began);
   prepared.catch(() => {}); // looked at below

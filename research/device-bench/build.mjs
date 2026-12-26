@@ -17,6 +17,7 @@ if (existsSync(out)) {
 }
 mkdirSync(out, { recursive: true });
 
+const writeBytes = (name, bytes) => writeFileSync(join(out, name), JSON.stringify(bytes.toString("base64"))); // see loadBytes in src/looks/files.mjs
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 function character(name) {
   const { files } = buildPackage(json(join(root, `examples/${name}/personality.json`)), json(join(root, `examples/${name}/design.json`)));
@@ -34,7 +35,7 @@ copyFileSync(join(root, "examples/bright-clerk/illustration.json"), join(out, "d
 copyFileSync(join(root, "examples/photo-listener/illustration.json"), join(out, "photo.json"));
 
 const model = join(root, "packages/avatar-view-vrm/assets/models/Vivi.vrm");
-if (existsSync(model)) { copyFileSync(model, join(out, "model3d.bin")); looks.model3d = { file: "model3d.bin", docs: clerk.docs }; }
+if (existsSync(model)) { writeBytes("model3d.json", readFileSync(model)); looks.model3d = { file: "model3d.json", docs: clerk.docs }; }
 else console.warn("without the 3D anime model: run `npm run setup:3d` first to measure it");
 
 if (opt.splats) {
@@ -43,7 +44,7 @@ if (opt.splats) {
   looks.splats = { folder: "splats", photoreal: true };
 }
 
-for (const [name, bytes] of Object.entries(voiceModels([]))) writeFileSync(join(out, `voice-${name}.bin`), bytes);
+for (const [name, bytes] of Object.entries(voiceModels([]))) writeBytes(`voice-${name}.json`, bytes);
 writeFileSync(join(out, "voice-worker.js"), `${readFileSync(join(here, "src/worker-prelude.js"), "utf8")}\n${await bundle("../voice/worker.mjs")}`);
 await build({
   entryPoints: [join(here, "src/bench.mjs")], bundle: true, splitting: true, format: "esm", outdir: out, target: "es2022", minify: true, logLevel: "warning",
