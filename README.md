@@ -21,6 +21,8 @@ npm run example
 
 台本は決まったセリフから選ぶので、知らない話題には弱いです。ページの「設定」から、Claude(自分のAPIキー)か、パソコンの中のAI(Ollamaなど)につなぐと、AIが返事を考えます。
 
+llama.cppの`llama-server`を使うときは、`--reasoning-budget 0`を付けて起動してください。考え込んで返事が遅れるのを防げます(Gemma 4 E2Bでの測定では、最も遅い返事が約29秒から約8秒になりました)。
+
 ## 新しいアバターを作る
 
 Claude Codeなどで [skills/avatar-builder](skills/avatar-builder/SKILL.md) を読ませ、「無口な図書館司書のアバターを作って」のように頼みます。手で作る場合は、性格データと `design.json` を渡します。
