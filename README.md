@@ -6,5 +6,6 @@ A proposed open-source pipeline for transforming an AI-derived personality profi
 
 - [開発計画・実装指示書](IMPLEMENTATION_PLAN.md)
 - [OSS・先行研究候補](OSS_RESEARCH.md)
+- [Avatar Genome研究・Agent-native Business長期ロードマップ（研究優先方針）](GENOME_RESEARCH_ROADMAP.md)
 
 No runtime has been implemented or validated. Use only consensual self-reflection and fictional or authorized assets.
