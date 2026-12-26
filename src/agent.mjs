@@ -77,7 +77,7 @@ export function createAgent({ dialogue, agent, persona }) {
   const own = normal(persona.character_name ?? "") || "\0";
 
   /** The topic whose keywords cover most of what was said, each counted once, scaled by the topic's weight. */
-  function topicOf(said, grave || unwell) {
+  function topicOf(said, grave) {
     let best = null;
     for (const topic of topics) {
       if (grave && !TROUBLES.has(topic.id)) continue;
