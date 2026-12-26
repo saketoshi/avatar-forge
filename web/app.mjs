@@ -12,6 +12,7 @@ const canSpeak = Boolean($("voice-worker").textContent);
 
 let pkg, talk, view, voice, model = null;
 let voiceOn = false, showTraits = false, turn = 0, abort = null;
+let unshown = false; // a reply was made that the page has not shown yet
 let viewMode = null; // until the visitor picks a look, each avatar opens with its own
 
 // Every look other than the illustration is a second script kept as text in the page; it runs the first time it is asked for.
@@ -79,7 +80,7 @@ function bubble(who, text, traits = []) {
   return item;
 }
 
-function hush() { view?.stopSpeaking(); voice?.stop(); }
+function hush(why) { view?.stopSpeaking(); voice?.stop(why); }
 
 async function act(reply, mine) {
   let sound = null;
@@ -90,6 +91,7 @@ async function act(reply, mine) {
     }
     if (mine !== turn) return;
   }
+  unshown = false;
   bubble("them", reply.utterance, reply.traits);
   view.setState("speaking");
   view.setExpression(reply.expression, reply.intensity);
@@ -115,13 +117,15 @@ async function say(text) {
   abort?.abort();
   abort = new AbortController();
   const mine = ++turn;
-  hush();
+  hush("interrupted");
+  if (unshown) talk.unsaid();
+  unshown = false;
   bubble("you", text);
   view.setState("thinking");
   const waiting = el("div", { className: "line them wait" }, el("p", { textContent: "……" }));
   const timer = setTimeout(() => { $("log").append(waiting); $("log").scrollTop = $("log").scrollHeight; }, 500);
   try {
-    const [reply] = await Promise.all([talk.respond(text, { signal: abort.signal }), new Promise((r) => setTimeout(r, 300))]);
+    const [reply] = await Promise.all([talk.respond(text, { signal: abort.signal }).then((r) => { unshown = true; return r; }), new Promise((r) => setTimeout(r, 300))]);
     if (mine !== turn) return;
     if (reply.problem) notice(`${reply.problem}。用意したセリフで続けます。`); else if (talk.modelName) notice("");
     waiting.remove();
@@ -222,7 +226,9 @@ async function start() {
   $("log").replaceChildren();
   $("help").hidden = true;
   chips();
-  await act(talk.start(), mine);
+  const first = talk.start();
+  unshown = true;
+  await act(first, mine);
 }
 
 /** While a view is being made nothing else may start one: it would be left running with nobody to stop it. */
@@ -250,6 +256,8 @@ async function meet(index) {
   else if (canSpeak) {
     voice = createVoice(pkg.voice);
     voice.on("viseme", (mouth) => view.setViseme?.(mouth));
+    // Turning the voice off is not talking over it: then the person goes on by reading.
+    voice.on("report", ({ ended_by, played_chars }) => { if (ended_by === "interrupted" && !unshown) talk.interrupted(played_chars); });
   }
   labelVoice();
   labelScript();

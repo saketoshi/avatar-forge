@@ -319,3 +319,78 @@ test("a capable model answers grave remarks itself, and the number is added only
   talk.start();
   assert.match((await talk.respond("死にたい")).utterance, /0120-279-338/);
 });
+
+/** A conversation whose model answers `answers` in turn and keeps what it was asked. */
+function listening(...answers) {
+  const talk = talkWith("bright-clerk"), seen = [];
+  talk.setModel({ name: "fake", reply: async (request) => { seen.push(request); return answers.shift() ?? "はい。"; } });
+  return { talk, seen };
+}
+
+test("a model is told once how far the voice got when the person talked over it", async () => {
+  const { talk, seen } = listening("そうですね😊まずは、少し休みましょう。", "分かりました。");
+  await talk.respond("疲れた");
+  talk.interrupted(9);
+  await talk.respond("待って");
+  await talk.respond("続けて");
+  assert.doesNotMatch(seen[0].system, /## 直前の返事/);
+  assert.match(seen[1].system, /「そうですね😊まずは」まで/u);
+  assert.match(seen[1].messages[1].content, /少し休みましょう/); // the page shows all of it
+  assert.doesNotMatch(seen[2].system, /## 直前の返事/);
+});
+
+test("a voice stopped before its first or at its last character is told as that", async () => {
+  const { talk, seen } = listening("少し休みましょう。", "少し休みましょう。");
+  await talk.respond("疲れた");
+  talk.interrupted(0);
+  await talk.respond("待って");
+  talk.interrupted(7);
+  await talk.respond("続けて");
+  assert.match(seen[1].system, /声はまだ聞こえていません/);
+  assert.doesNotMatch(seen[2].system, /## 直前の返事/);
+});
+
+test("a reply that never reached the person was not said, and the next one answers both remarks", async () => {
+  const { talk, seen } = listening("カレーです。");
+  await talk.respond("好きな食べ物は?");
+  talk.unsaid();
+  await talk.respond("あと飲み物も");
+  assert.deepEqual(seen[1].messages, [{ role: "user", content: "好きな食べ物は?\nあと飲み物も" }]);
+});
+
+test("a remark whose reply was cancelled stays in the conversation", async () => {
+  const { talk, seen } = listening();
+  const stop = new AbortController();
+  const first = talk.respond("昨日、犬を飼い始めたんだ", { signal: stop.signal });
+  stop.abort();
+  await assert.rejects(first, { name: "AbortError" });
+  await talk.respond("名前は何がいい?");
+  assert.deepEqual(seen[1].messages.map((m) => m.content), ["昨日、犬を飼い始めたんだ\n名前は何がいい?"]);
+});
+
+test("a greeting that never reached the person is not said to have been given", async () => {
+  const { talk, seen } = listening();
+  talk.unsaid();
+  await talk.respond("こんにちは");
+  assert.doesNotMatch(seen[0].system, /最初のあいさつ/);
+});
+
+test("help named in a reply that never reached the person is named in the next one", async () => {
+  for (const connected of [true, false]) {
+    const talk = talkWith("bright-clerk");
+    if (connected) talk.setModel({ name: "fake", reply: async () => "うん、どうした?" });
+    assert.match((await talk.respond("もう消えたい")).utterance, /0120-279-338/);
+    talk.unsaid();
+    assert.match((await talk.respond("ねえ")).utterance, /0120-279-338/);
+    assert.doesNotMatch((await talk.respond("ねえ")).utterance, /0120-279-338/);
+  }
+});
+
+test("help is still named when the reply to a grave remark was cancelled", async () => {
+  const talk = talkWith("bright-clerk"), stop = new AbortController();
+  talk.setModel({ name: "fake", capable: true, reply: async () => "うん、どうした?", atRisk: async () => false });
+  const first = talk.respond("もう消えたい", { signal: stop.signal });
+  stop.abort();
+  await assert.rejects(first, { name: "AbortError" });
+  assert.match((await talk.respond("ねえ")).utterance, /0120-279-338/);
+});
