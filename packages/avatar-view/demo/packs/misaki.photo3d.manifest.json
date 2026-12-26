@@ -1,0 +1,2 @@
+{"name":"misaki","dir":"/tmp/m3d/hr2","base":"base.png","targets":{"aa":"aa.png","oh":"oh.png","ih":"ih.png","blink":"blink.png","happy":"happy.png","sad":"sad.png"},"landmarker":"/tmp/m3d/face_landmarker.task",
+"meta":{"model":"FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp","license":"Apache-2.0 (model); AI-generated picture of a fictional adult, no real person named or used as reference","style":"photoreal","look":"写真のような人物（立体）"}}

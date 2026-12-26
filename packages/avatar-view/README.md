@@ -49,6 +49,21 @@ python3 tools/build_illust_pack.py demo/packs/hinata.manifest.json -o demo/packs
 
 `demo/packs/misaki.js` は同じ仕組みで作った写真調のパックです。FLUX.2 klein 4B で架空の成人の写真風の画像を1枚作り、顔のまわり256×256だけを切り出して目閉じ、口、表情の差分を生成し、明るさを基準にそろえてから目・口・顔の範囲だけを元の画像へ戻しています。背景の切り抜きは rembg の u2net_human_seg です。実在の人物の名前や写真は指定していません。画面に出すときは「AIで作った架空の人物」と分かる表示を付けてください。写真は半透明の重ね合わせが目立つので、頭の動きは小さめが無難です。
 
+### 写真のような立体（photo3d）
+
+`pack.kind` が `photo3d` のパックを渡すと、写真調の画像を浅い立体の顔に貼って動かします（`src/renderer-photo3d/`、WebGL 1、外部ライブラリなし）。生成イラスト方式は絵を切り替えますが、こちらは顔の目印（MediaPipe Face Landmarker の478点）で形と絵の両方を連続して変えるので、口がなめらかに開閉し、首を振ると鼻や頬に奥行きの差が出ます。
+
+```sh
+pip install mediapipe scipy pillow numpy
+python3 tools/build_photo3d_pack.py demo/packs/misaki.photo3d.manifest.json -o demo/packs/misaki.photo3d.js
+npm run build   # dist/avatar-view-photo3d.html（1ファイル）
+```
+
+- マニフェストには基準の画像（base）と、同じ顔の差分（aa、oh、ih、blink、happy、sad）を書きます。差分は基準と位置がそろっている必要があります。
+- `createAvatarView(container, { pack, framing: 'face' })` で顔のアップになります。`view.renderer.setFraming({ zoom, faceY })` で後から変えられます。
+- 写真の背景をそのまま使うので、背景は透明にできません。首の向きは左右10度ほどまでに抑えています。それ以上は髪や耳が平らなことが見えてしまいます。腕のジェスチャーはありません。
+- 同梱の美咲は FLUX.2 klein 4B（Apache-2.0）で作った架空の成人で、2倍の高精細化は Real-ESRGAN（BSD-3-Clause）です。画面には「AIで作った架空の人物」と分かる表示を付けてください。
+
 ## 構成
 
 - `src/core/controller.js` 動きの計算（まばたき、視線、呼吸、揺れ、表情の補間、口パク、ジェスチャー）。DOMに触れないのでNodeでテストできます。
