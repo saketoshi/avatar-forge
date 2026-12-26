@@ -18,25 +18,25 @@
   },
   "appearance": {
     "origin": "ai_proposal",
-    "description": "栗色の髪をひとつに結び、小花色のヘアピンを留めている。若草色のカーディガンにクリーム色の服を着た、やわらかい雰囲気の人。",
+    "description": "茶色の髪をひとつに結んで肩に垂らし、桃色の花のヘアピンを留めている。若草色のカーディガンに、クリーム色の服とゆったりしたズボンを合わせた、やわらかい雰囲気の人。",
     "style": {
       "hair": {
         "shape": "ponytail",
-        "color": "#9a6240"
+        "color": "#7e502b"
       },
       "eyes": {
-        "color": "#7c9a4e"
+        "color": "#8b853f"
       },
-      "skin": "#fbe0cf",
+      "skin": "#fff0e0",
       "outfit": {
         "kind": "jacket",
-        "color": "#a9c28a",
-        "inner": "#fff6e3",
+        "color": "#a3bf7c",
+        "inner": "#fffeec",
         "accent": "#e7a3a0"
       },
       "accessory": {
         "kind": "hairclip",
-        "color": "#ef9a9a"
+        "color": "#ffbcd6"
       },
       "scene": {
         "kind": "plain",
