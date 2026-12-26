@@ -51,11 +51,13 @@ export function createConversation(docs, systemPrompt) {
   let model = null;
   let messages = [];
   let greeting = "";
+  let request = 0;
 
   return {
     get modelName() { return model?.name ?? null; },
     setModel(next) { model = next; },
     start() {
+      request++;
       script.reset();
       messages = [];
       const first = script.greet();
@@ -66,6 +68,7 @@ export function createConversation(docs, systemPrompt) {
     async respond(input, { signal } = {}) {
       const text = String(input).slice(0, docs.agent.limits.max_input_chars).trim();
       const scripted = script.respond(text); // always, so that the script can take over with the same memory
+      const mine = ++request;
       const user = { role: "user", content: text };
       let reply = scripted;
       if (model && !script.mustAnswer(text)) {
@@ -73,10 +76,12 @@ export function createConversation(docs, systemPrompt) {
           const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${FORMAT}`;
           reply = parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal }));
         } catch (error) {
-          if (signal?.aborted) throw error;
+          if (signal?.aborted || mine !== request) throw error;
           reply = { ...scripted, problem: error?.message ?? String(error) };
         }
       }
+      // A model may answer after it was told to stop; by then the conversation has moved on.
+      if (signal?.aborted || mine !== request) throw new DOMException("この返事は取り消されました", "AbortError");
       messages = [...messages, user, { role: "assistant", content: JSON.stringify({ utterance: reply.utterance, expression: reply.expression, strength: "medium", gesture: reply.gesture }) }];
       return reply;
     },

@@ -128,3 +128,19 @@ test("a local model is reached through its OpenAI-compatible API, and only on th
   server.close();
   assert.throws(() => localModel({ url: "http://example.com" }), /localhost/);
 });
+
+test("a reply that arrives after a restart does not come back into the conversation", async () => {
+  const talk = talkWith("kansai-clerk");
+  const asked = [];
+  let answer;
+  talk.setModel({ name: "slow", reply: ({ messages }) => { asked.push(messages); return new Promise((done) => { answer = () => done("はい"); }); } });
+  talk.start();
+  const late = talk.respond("前の会話");
+  talk.start();
+  answer();
+  await assert.rejects(late, { name: "AbortError" });
+  const next = talk.respond("新しい会話");
+  answer();
+  await next;
+  assert.deepEqual(asked[1].map((m) => m.content), ["新しい会話"]);
+});

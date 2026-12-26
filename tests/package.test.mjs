@@ -169,3 +169,17 @@ test("the script does not cheer when something may be wrong, whatever the words"
     for (const remark of ["カレー作ったよ", "また明日ね", "辛いラーメンが好き"]) assert.ok(!["listen", "sad"].includes(agent.respond(remark).topic), `${name}: ${remark}`);
   }
 });
+
+test("rebuilding removes nothing outside the package, whatever its old manifest says", () => {
+  const dir = mkdtempSync(join(tmpdir(), "forge-"));
+  const out = join(dir, "avatar"), kept = join(dir, "important.txt");
+  const build = () => execFileSync(process.execPath, ["bin/avatar-forge.mjs", "build", "examples/kansai-clerk/personality.json", "examples/kansai-clerk/design.json", "--out", out], { cwd: new URL("..", import.meta.url), stdio: "ignore" });
+  build();
+  writeFileSync(kept, "keep");
+  const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+  manifest.assets.push({ path: "../important.txt" });
+  writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
+  build();
+  assert.equal(readFileSync(kept, "utf8"), "keep");
+  rmSync(dir, { recursive: true });
+});
