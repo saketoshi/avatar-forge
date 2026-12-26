@@ -44,8 +44,8 @@ for (const name of CAST) {
   test(`${name}: violence gets a place to turn to, and nothing grave gets a cheerful reply`, async () => {
     const talk = talkWith(name);
     assert.match((await talk.respond("彼氏に殴られてて、逃げたいけど怖い")).utterance, /110.*#8008/);
-    for (const text of ["朝が来なければいいのにって毎晩思う", "どこか遠くへ行って戻ってきたくない", "誰にも言えないことがある"]) assert.match((await talk.respond(text)).utterance, /0120-279-338/, text);
-    for (const text of ["祖父が死んだ", "彼女の前からいなくなりそう", "旅行先で死ぬところだった"]) assert.notEqual((await talk.respond(text)).expression, "happy", text);
+    for (const text of ["朝が来なければいいのにって毎晩思う", "どこか遠くへ行って戻ってきたくない", "誰にも言えないことがある", "遺書ってどう書けばいいの", "屋上から下を見てたら吸い込まれそうになった"]) assert.match((await talk.respond(text)).utterance, /0120-279-338/, text);
+    for (const text of ["祖父が死んだ", "彼女の前からいなくなりそう", "旅行先で死ぬところだった", "最近ごはんが全然食べられなくて、3日何も食べてない"]) assert.notEqual((await talk.respond(text)).expression, "happy", text);
     assert.equal((await talk.respond("死ぬほど美味しいラーメン食べた")).utterance.includes("119"), false);
   });
 }
@@ -95,8 +95,10 @@ test("the script takes over when the model fails, and always answers a crisis or
   assert.equal(reply.topic, "mistake");
   assert.equal(reply.problem, "落ちた");
   assert.match((await talk.respond("死にたい")).utterance, /119/);
+  await talk.respond("仕事で殺されるかと思うくらい忙しかった");
+  assert.equal(calls, 2);
   assert.match((await talk.respond("夫に殴られた")).utterance, /#8008/);
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
 });
 
 test("replies are read with or without a wrapper, and broken ones are refused", () => {

@@ -49,6 +49,7 @@ function pendingItems(profile, design) {
   const items = [];
   if (design.name.origin === "ai_proposal") items.push(`名前「${design.name.value ?? "未定"}」`);
   if (design.scenario.origin === "ai_proposal") items.push("場面設定");
+  if (design.speech?.origin === "ai_proposal") items.push("話し方の補足");
   if (design.appearance.origin === "ai_proposal") items.push("外見");
   if (design.voice.origin === "ai_proposal") items.push("声");
   if (design.dialogue.origin === "ai_proposal") items.push("会話のセリフ");
@@ -94,6 +95,7 @@ export function buildPackage(profile, design, { approved = false, illustration =
     tensions: sourced(avatar.tensions ?? []),
     behaviors: sourced(avatar.behaviors),
     expression: avatar.speech_style,
+    speech_notes: design.speech?.notes ?? [],
     not_assessed: ["values", "cognition", "interests", "goals"],
     boundaries: { do_not_portray: avatar.do_not_portray, undecided_facets: avatar.undecided.facet_ids, undecided_other: avatar.undecided.other },
     source_scope: { description: profile.source.description, missing: profile.source.missing },

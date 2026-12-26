@@ -1467,6 +1467,32 @@
         "moves"
       ],
       "additionalProperties": false
+    },
+    "speech": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 6,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "origin",
+        "notes"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

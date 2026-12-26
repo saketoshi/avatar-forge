@@ -117,6 +117,8 @@ const OPENERS = [
   ["tired", "今日は疲れた"], ["music", "どんな音楽が好き?"], ["worry", "明日のことが不安で"], ["sleep", "最近、眠れなくて"],
   ["pets", "犬と猫、どっち派?"], ["pet", "犬と猫、どっち派?"], ["recommend", "何かおすすめある?"], ["angry", "ちょっとむかつくことがあった"],
 ];
+function labelScript() { $("scripted").hidden = Boolean(model); }
+
 function chips() {
   const known = new Set(pkg.dialogue.topics.map((t) => t.id));
   const picked = OPENERS.filter(([id]) => known.has(id)).map(([, text]) => [Math.random(), text]).sort().slice(0, 4);
@@ -147,7 +149,7 @@ function modelSettings() {
   const box = el("div", { className: "models" });
   const status = el("p", { className: "hint" });
   const describe = () => { status.textContent = model ? `いまは${model.name}が返事を考えています。` : "いまは用意したセリフから選んで返しています。鍵も通信も要りません。"; };
-  const use = (next) => { model = next; talk.setModel(model); describe(); };
+  const use = (next) => { model = next; talk.setModel(model); describe(); labelScript(); };
   const attempt = (make) => { try { use(make()); $("sheet").close(); notice(`${model.name}につなぎました。`); } catch (error) { status.textContent = error.message; } };
   const key = el("input", { type: "password", id: "claude-key", autocomplete: "off", placeholder: "sk-ant-..." });
   const url = el("input", { id: "local-url", value: "http://localhost:11434", inputMode: "url" });
@@ -225,6 +227,7 @@ async function meet(index) {
     voice.on("viseme", (mouth) => view.setViseme?.(mouth));
   }
   labelVoice();
+  labelScript();
   await start();
 }
 
@@ -233,7 +236,10 @@ hostedModel().then((m) => {
   if (!m) return;
   hosted = model = m;
   talk?.setModel(m);
+  labelScript();
 }).catch(() => {});
+
+$("connect").onclick = () => sheet();
 
 $("view-mode").onclick = async () => {
   $("view-mode").disabled = true;
