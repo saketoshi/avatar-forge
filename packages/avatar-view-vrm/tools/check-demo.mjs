@@ -84,9 +84,10 @@ for (const [label, viewport] of [["pc", { width: 1280, height: 800 }], ["phone",
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 await page.goto(`file://${file}?character=kansai-clerk`);
 await page.waitForFunction("window.avatarReady", null, { timeout: 120000 });
+await page.waitForTimeout(6000); // let the drawing resolution settle for this machine
 const fps = await page.evaluate(() => new Promise((done) => { const a = avatarView.debug.snapshot().frames, t = performance.now(); setTimeout(() => done(((avatarView.debug.snapshot().frames - a) * 1000) / (performance.now() - t)), 4000); }));
 const info = await page.evaluate(() => ({ ...avatarView.debug.snapshot(), heap: performance.memory?.usedJSHeapSize }));
-console.log(`fps (software rendering, 1280x800): ${fps.toFixed(1)}; draw ${info.lastFrameMs.toFixed(1)} ms; ${info.triangles} triangles; ${info.calls} draw calls; JS heap ${Math.round((info.heap ?? 0) / 1e6)} MB`);
+console.log(`fps (software rendering, 1280x800): ${fps.toFixed(1)}; draw ${info.lastFrameMs.toFixed(1)} ms; ${info.triangles} triangles; ${info.calls} draw calls; drawing resolution x${info.quality.toFixed(2)}; JS heap ${Math.round((info.heap ?? 0) / 1e6)} MB`);
 await browser.close();
 console.log(`${results.length - failed}/${results.length} checks passed`);
 process.exit(failed ? 1 : 0);

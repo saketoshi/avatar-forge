@@ -197,12 +197,12 @@ export async function createVrmAvatarView(container, options = {}) {
   (bone("head") ?? vrm.scene).getWorldPosition(headRest);
   const eyeHeight = headRest.y + 0.07;
 
-  let width = 0, height = 0;
-  const frame = () => {
+  let width = 0, height = 0, quality = 1;
+  const frame = (force) => {
     const w = container.clientWidth || 320, h = container.clientHeight || 400;
-    if (w === width && h === height) return;
+    if (w === width && h === height && force !== true) return;
     width = w; height = h;
-    renderer.setPixelRatio(pixelRatio ?? Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio((pixelRatio ?? Math.min(window.devicePixelRatio || 1, 2)) * quality);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const shot = FRAMING[framing] ?? FRAMING.upper;
@@ -414,13 +414,21 @@ export async function createVrmAvatarView(container, options = {}) {
     frames++;
   }
 
-  let last = performance.now();
+  // On a slow device (no GPU, an old phone) a sharp picture at a few frames a second looks worse than a softer one
+  // that moves, so the drawing resolution steps down until the frame rate holds, and back up when there is room.
+  let last = performance.now(), slowFrames = 0, fastFrames = 0;
+  const adapt = (dt) => {
+    if (dt > 1 / 24) { slowFrames++; fastFrames = 0; } else if (dt < 1 / 50) { fastFrames++; slowFrames = 0; } else slowFrames = fastFrames = 0;
+    if (slowFrames > 12 && quality > 0.5) { quality = Math.max(0.5, quality * 0.75); slowFrames = 0; frame(true); }
+    else if (fastFrames > 240 && quality < 1) { quality = Math.min(1, quality / 0.75); fastFrames = 0; frame(true); }
+  };
   const loop = (time) => {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
     const dt = (time - last) / 1000;
     last = time;
     if (!visible || document.hidden) return;
+    if (options.adaptive !== false && dt < 1) adapt(dt);
     step(dt);
     draw();
   };
@@ -479,7 +487,7 @@ export async function createVrmAvatarView(container, options = {}) {
       // advance draws one frame at the end; simulate does not draw at all
       advance(seconds, fps = 30) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) step(seconds / n); draw(); },
       simulate(seconds, fps = 30, each) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) { step(seconds / n); each?.(); } },
-      snapshot: () => ({ t: now.t, state, frames, lastFrameMs, blink: blinkValue, lids, talkWeight, motion, headPitch: pose.head?.[0] ?? 0, mouth: { ...mouth }, emotion: { ...emotion }, gaze: { x: gaze.x, y: gaze.y }, gesture: Boolean(gesture), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
+      snapshot: () => ({ t: now.t, state, frames, lastFrameMs, quality, blink: blinkValue, lids, talkWeight, motion, headPitch: pose.head?.[0] ?? 0, mouth: { ...mouth }, emotion: { ...emotion }, gaze: { x: gaze.x, y: gaze.y }, gesture: Boolean(gesture), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
       expressions: () => Object.keys(expressions?.expressionMap ?? {}),
     },
   };
