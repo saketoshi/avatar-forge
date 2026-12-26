@@ -150,11 +150,10 @@ export default {
   }
  },
  "meta": {
-  "model": "FLUX.2 klein 4B (Apache-2.0), images by the tool research thread",
   "license": "generated images; fictional character",
   "sources": {
    "base": "B_立ち姿_基準.png",
-   "cutout": "cut.png",
+   "cutout": "B_立ち姿_基準_透過.png",
    "eyes_closed": "B_立ち姿_目閉じ.png",
    "mouth_aa": "B_立ち姿_口_あ.png",
    "mouth_ih": "B_立ち姿_口_い.png",

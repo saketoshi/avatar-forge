@@ -64,3 +64,7 @@ python3 tools/build_illust_pack.py demo/packs/hinata.manifest.json -o demo/packs
 ## 人形風（3頭身）の描き方
 
 `createAvatarView(container, { look: 'mascot' })`、または見た目の設定に `style.look: 'mascot'` を入れると、点の目と丸い体の人形風で描きます（`src/renderer-mascot/`）。同じ設定（髪、服、小物、色）と同じ動き（表情、口、ジェスチャー）をそのまま使います。デモは人形風が初期表示で、`?anime` でアニメ調になります。
+
+## 絵を差し替える（生成イラスト方式）
+
+`python3 tools/make_pack_from_set.py <フォルダ> <名前の前半> <パック名>` で、`<前半>_基準.png`、`_基準_透過.png`、`_目閉じ.png`、`_口_あ.png` などの一式からパックを作り直します。同じ大きさで画素位置の合った一式に置き換えて実行すれば、口、表情、まばたき、体の揺れ、顔の向きの変化がそのまま動きます。パックに `depth: true` を付けると、頭を縦の帯に分けて中央ほど大きくずらし、顔の向きが変わって見えるようにします（横の髪は遅れて揺れます）。腕と脚を別々に動かす仕組みはまだありません。
