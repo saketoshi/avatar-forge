@@ -6,11 +6,14 @@ import { buildVoice } from "../profile.mjs";
 import { VOICES } from "../voices.mjs";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+/** The lines of a dialogue that are always the same, {text, expression, intensity}. */
+const spoken = (value) => (typeof value?.text === "string" && value.expression ? (value.text.includes("{") ? [] : [{ text: value.text, expression: value.expression, intensity: value.intensity }])
+  : value && typeof value === "object" ? Object.values(value).flatMap(spoken) : []);
 const cast = [["kansai-clerk", "ひなた"], ["quiet-researcher", "真木"], ["worrying-helper", "小春"]].map(([folder, name]) => {
   const design = JSON.parse(read(`examples/${folder}/design.json`));
   const voice = buildVoice(JSON.parse(read(`examples/${folder}/personality.json`)), design.voice);
-  const { greeting, fallback } = design.dialogue;
-  const lines = [...greeting, ...fallback].slice(0, 5).map(({ text, expression, intensity }) => ({ text, expression, intensity }));
+  const all = spoken(design.dialogue);
+  const lines = [all[0], ...["happy", "relaxed", "surprised", "sad", "neutral"].map((e) => all.slice(1).find((l) => l.expression === e && l.text.length > 14))].filter(Boolean);
   return { name, voice, lines, about: `${VOICES.find((v) => v.id === voice.voice_id).description}${voice.dialect === "kansai" ? "大阪のアクセントで話します。" : ""}` };
 });
 const shared = ["東京都の人口は約1400万人、GDPは世界何位？ ChatGPTとどっちが賢い？", "12/26の15:30に渋谷駅で集合ね！ 会費は¥3,500だよ😊"].map((text) => ({ text, expression: "neutral", intensity: 0.7 }));
