@@ -7,7 +7,7 @@ const round = (x) => Math.round(x * 100) / 100;
 const RULES = [   // [what it moves, by how much at "high", from which facets]
   ["speed", 0.09, ["E4"]], ["speed", 0.04, ["E3"]], ["speed", -0.05, ["C6"]],
   ["pitch", 0.04, ["E6"]], ["range", 0.14, ["E6"]], ["range", 0.08, ["O3"]], ["range", -0.08, ["N4"]],
-  ["pause", 0.12, ["C6"]], ["pause", 0.14, ["N1"]], ["pause", -0.12, ["E4"]], ["gain", 0.06, ["E3"]], ["gain", -0.06, ["N4"]],
+  ["pause", 0.12, ["C6"]], ["pause", 0.14, ["N1"]], ["pause", -0.12, ["E4"]], ["gain", 0.04, ["E3"]], ["gain", -0.03, ["N4"]],
   ["expressiveness", 0.22, ["E6"]], ["expressiveness", 0.2, ["O3"]],
 ];
 

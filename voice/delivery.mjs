@@ -4,11 +4,11 @@ const NEUTRAL = { speed: 1, pitch: 0, range: 1, pause: 1, gain: 1 };
 const EMOTIONS = {
   neutral: {},
   happy: { speed: 1.05, pitch: 0.09, range: 1.22, pause: 0.85, gain: 1.05 },
-  sad: { speed: 0.88, pitch: -0.08, range: 0.72, pause: 1.45, gain: 0.82 },
-  angry: { speed: 1.07, pitch: 0.03, range: 1.18, pause: 0.75, gain: 1.12 },
+  sad: { speed: 0.88, pitch: -0.08, range: 0.72, pause: 1.45, gain: 0.93 },
+  angry: { speed: 1.12, pitch: -0.02, range: 1.25, pause: 0.65, gain: 1.12 },
   surprised: { speed: 1.05, pitch: 0.15, range: 1.35, pause: 0.9, gain: 1.05 },
-  relaxed: { speed: 0.95, pitch: -0.02, range: 0.94, pause: 1.15, gain: 0.95 },
-  worried: { speed: 0.96, pitch: 0.03, range: 0.88, pause: 1.35, gain: 0.88 },
+  relaxed: { speed: 0.95, pitch: -0.02, range: 0.94, pause: 1.15, gain: 0.98 },
+  worried: { speed: 0.96, pitch: 0.03, range: 0.88, pause: 1.35, gain: 0.95 },
 };
 export const EMOTION_NAMES = Object.keys(EMOTIONS);
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x));

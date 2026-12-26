@@ -3,7 +3,7 @@
 python3 record-lines.py <voice.json> <design.json> <声の.voice.gguf> <話し方の説明> <出力.json>
 要: irodori-cpu、ffmpeg、chibi-tts（音素の位置合わせ）、node。{} の入ったせりふは会話のたびに変わるので作らない。
 """
-import base64, json, pathlib, subprocess, sys, tempfile
+import base64, json, pathlib, re, subprocess, sys, tempfile
 
 import numpy as np
 import soundfile as sf
@@ -21,7 +21,8 @@ def lines_of(value, found):
         for v in value: lines_of(v, found)
     elif isinstance(value, dict):
         if isinstance(value.get("text"), str) and "expression" in value:
-            if "{" not in value["text"]: found.setdefault(value["text"], value["expression"])
+            # 電話番号の入ったせりふは、読みを確実に決められるその場の合成に任せる
+            if "{" not in value["text"] and not re.search(r"\d{3}", value["text"]): found.setdefault(value["text"], value["expression"])
         else:
             for v in value.values(): lines_of(v, found)
     return found
