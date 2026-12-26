@@ -39,7 +39,7 @@ async function load(preset) {
     appearance: preset.appearance,
     personality: preset.personality,
     pack: useIllust || preset.illustOnly ? PACKS[preset.packId || preset.id] : undefined,
-    look: useMascot ? 'mascot' : 'anime',
+    look: _q.has('classic') || preset.look === 'classic' ? 'classic' : useMascot ? 'mascot' : 'anime',
     seed: q.has('seed') ? Number(q.get('seed')) : undefined,
     autoStart: !q.has('manual'),
     followPointer: !q.has('manual'),

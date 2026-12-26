@@ -21,7 +21,9 @@ function mix(a, b, t) {
 const lum = (c) => { const v = rgb(c); return (0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) / 255; };
 const col = (c, d) => (isHex(c) ? c : d);
 /** Pulls extremes towards a warm pastel: very dark colours are lifted, everything gets a little cream. */
+let BOLD = false; // classic manga-like look: black ink, flat vivid colours
 function soften(c) {
+  if (BOLD) return c;
   const l = lum(c);
   let o = mix(c, '#fff3e4', 0.14);
   if (l < 0.3) o = mix(o, '#b9a090', (0.3 - l) * 0.9);
@@ -78,13 +80,14 @@ function makeSpring(k, c, limit) {
 }
 
 function buildPalette(A) {
+  BOLD = A.ink === 'bold';
   const o = A.outfit || {}, h = A.hair || {}, bg = A.background || {};
   const skin = mix(col(A.skin, '#f7dcc9'), '#fff1e6', 0.12);
   const hair = soften(col(h.color, '#4a332b'));
   const primary = soften(col(o.primary, '#5b8def'));
   const secondary = mix(col(o.secondary, '#f4f6fb'), '#fff8ee', 0.1);
   const accent = soften(col(o.accent, '#ffc857'));
-  const line = '#5b3f31';
+  const line = BOLD ? '#1b1512' : '#5b3f31';
   const acc = soften(col(A.accessoryColor, '') || col(o.accent, '#ff8a7a'));
   return {
     line, skin, skinShade: mix(skin, '#e08a6a', 0.22), hair, hairShade: mix(hair, line, 0.22),
@@ -168,7 +171,8 @@ export async function createRenderer(container, options = {}) {
   }
 
   // ---- small drawing helpers (all in design units)
-  const ink = (w = LINE) => { ctx.strokeStyle = C.line; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; };
+  const INKK = A.ink === 'bold' ? 1.3 : 1;
+  const ink = (w = LINE) => { ctx.strokeStyle = C.line; ctx.lineWidth = w * INKK; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; };
   const fillStroke = (fill, w) => { ctx.fillStyle = fill; ctx.fill(); ink(w); ctx.stroke(); };
   const ell = (x, y, rx, ry, rot = 0) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); };
   function drop(x, y, s, fill) {

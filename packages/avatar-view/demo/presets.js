@@ -1,6 +1,9 @@
 // Sample characters for the demo. All fictional.
 export const PRESETS = [
   // The three characters of the main app, in the app's own appearance schema ({ style: ... }); adaptAppearance() converts them.
+  { id: 'natsu', look: 'classic', label: 'なつ（明るい店員、くっきり線の3頭身）', line: 'いらっしゃいませ！今日はいいお天気ですね。ゆっくり見ていってください。',
+    personality: [{ id: 'E', tendency: 'high' }, { id: 'A', tendency: 'somewhat_high' }, { id: 'N', tendency: 'somewhat_low' }],
+    appearance: { name: 'なつ', style: { impression: 'bright', hair: { shape: 'ponytail', color: '#3a2a22' }, eyes: { color: '#2b2320' }, skin: '#ffe0c4', outfit: { kind: 'apron', color: '#f08a1c', inner: '#ffffff', accent: '#2f7fd6' }, accessory: { kind: 'hairclip', color: '#ffd23f' }, scene: { kind: 'plain', color: '#fff6dc', accent: '#ffd98a' } } } },
   { id: 'aoi', label: 'あおい（劇場アニメ調の案）', line: 'いらっしゃいませ。今日はいいお天気ですね。ゆっくり見ていってください。',
     personality: [{ id: 'E', tendency: 'somewhat_high' }, { id: 'A', tendency: 'somewhat_high' }],
     appearance: { name: 'あおい', style: { impression: 'bright', hair: { shape: 'bob', color: '#3d2f2a' }, eyes: { color: '#6b4a34' }, skin: '#f3d9c6', outfit: { kind: 'apron', color: '#3f5673', inner: '#e9dfc9', accent: '#b9785a' }, scene: { kind: 'plain', color: '#dfe7e9', accent: '#b7c7cc' } } } },
