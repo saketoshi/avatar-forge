@@ -26,7 +26,9 @@ const view = await createVrmAvatarView(container, {
   appearance,          // appearance.json。style の色で髪、目、肌、服を塗り替える
   name,
   vrmData,             // VRMの中身（ArrayBuffer か Uint8Array）。vrmUrl でも可
-  framing: "upper",    // face / bust / upper / full
+  framing: "bust",     // face / bust / upper / full
+  motion,              // 動きの大きさと速さ。motionFromPersona(persona) で性格から作れる
+  animations,          // { idle, talking } に .vrma の中身。なくても手続きの動きで動く
 });
 view.setState("idle");                 // idle / listening / thinking / speaking
 view.setExpression("happy", 0.8);      // neutral / happy / angry / sad / surprised / relaxed / worried
@@ -41,16 +43,22 @@ WebGLが使えないとき、またはモデルを読めないときは例外を
 
 口の動きは、`setViseme` の値、`analyser` の音量と文字から決めた形、文字だけ、の順に使います。文字だけの場合はかなを母音に直して動かすので、音声と厳密には一致しません。
 
+`appearance.style.accessory` の glasses（眼鏡）、hairclip（髪留め）、bandana（リボンで代用）は、読み込んだモデルの瞳と髪の位置を測って頭に付けます。
+
+`motionFromPersona` は性格の特性（活動性、陽気さ、不安など）から、動きの大きさ、速さ、話すときの手ぶり、視線を落とす頻度、まばたきの頻度を決めます。不明の特性は中間として扱います。
+
 ## 素体とライセンス
 
 素体は [madjin/vrm-samples](https://github.com/madjin/vrm-samples) にあるVRoid StudioのCC0サンプルモデルです。取得元のコミット、SHA-256、確認した根拠は `assets/models.json` に記録しています。各VRMファイル内のライセンス欄も CC0、商用可であることを確認しました。モデル本体はgitに入れず、`tools/fetch-models.mjs` が取得します。
 
 `tools/optimize-vrm.mjs` はテクスチャだけを縮めます（1体 約15〜20 MB から 約4.5 MB）。既定のWebP形式はブラウザ表示用です。ほかのVRMアプリへ渡すときは `--format png` を使ってください。
 
-描画には three（MIT）と @pixiv/three-vrm（MIT）を使っています。
+待機と会話の動きは Quaternius の Universal Animation Library（CC0）です。出典は `assets/motions/README.md` にあります。
+
+描画には three（MIT）と @pixiv/three-vrm、@pixiv/three-vrm-animation（MIT）を使っています。
 
 ## わかっている制限
 
-- 髪型と服の形は素体のままです。変えられるのは色で、形を変えるには素体を選び直します。
+- 髪型と服の形は素体のままです。変えられるのは色と小物で、形を変えるには素体を選び直します。
 - 素体はVRM 0.xです。three-vrmが1.0の表情名に読み替えるので、1.0のモデルも同じコードで動きます。
 - GPUのない環境（ソフトウェア描画）では毎秒10コマ前後です。

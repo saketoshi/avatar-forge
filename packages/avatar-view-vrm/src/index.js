@@ -7,10 +7,16 @@
 //   view.speak({ text, analyser, durationMs }); view.setViseme({ aa, ih, ou, ee, oh }); view.stopSpeaking()
 //   view.dispose()
 //
+// Options: framing ("face" | "bust" | "upper" | "full"), motion (see style.js: how big and fast this character moves),
+// animations ({ idle, talking } as .vrma bytes: authored loops under the procedural layer), tint, background.
+//
 // Throws when WebGL is missing or the model cannot be read, so the host can fall back to the 2D view.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { VRMAnimationLoaderPlugin, VRMLookAtQuaternionProxy, createVRMAnimationClip } from "@pixiv/three-vrm-animation";
+import { addAccessory } from "./accessories.js";
+import { NEUTRAL_MOTION } from "./style.js";
 import { createTextVisemes } from "./kana.js";
 import { tintVrm } from "./tint.js";
 
@@ -51,19 +57,19 @@ const GESTURES = {
     ms: 1700,
     pose: (t) => { const k = hold(t, 0.3, 0.35); return { spine: [0.2 * k, 0, 0], chest: [0.1 * k, 0, 0], neck: [0.08 * k, 0, 0], head: [0.1 * k, 0, 0], hips: [0.06 * k, 0, 0] }; },
   },
-  // the right arm starts from zero for these two (see armTakeover), so the values are whole-arm poses
+  // "arm" is a whole pose for the right arm (from the T pose), blended in by "weight" over whatever the arm was doing
   wave: {
     ms: 2000,
     pose: (t) => {
-      const k = hold(t, 0.2, 0.24), swing = Math.sin(t * Math.PI * 7) * 0.3 * k;
-      return { rightUpperArm: [-0.35 * k, (-0.62 + swing) * k, 1.22 - 0.17 * k], rightLowerArm: [0, 0.22 + 2.08 * k, 0.06 * (1 - k)], rightHand: [0, 0, 0.08 + swing * 0.3], head: [0, 0, 0.07 * k], spine: [0, 0, 0.03 * k] };
+      const k = hold(t, 0.2, 0.24), swing = Math.sin(t * Math.PI * 7) * 0.3;
+      return { weight: k, arm: { rightUpperArm: [-0.35, -0.62 + swing, 1.05], rightLowerArm: [0, 2.3, 0], rightHand: [0, 0, 0.08 + swing * 0.3] }, head: [0, 0, 0.07 * k], spine: [0, 0, 0.03 * k] };
     },
   },
   think: {
     ms: 2600,
     pose: (t) => {
       const k = hold(t, 0.2, 0.22);
-      return { rightUpperArm: [-0.45 * k, 0.42 * k, 1.22 - 0.17 * k], rightLowerArm: [0, 0.22 + 1.9 * k, 0.06 * (1 - k)], rightHand: [0, 0, 0.08], head: [-0.05 * k, -0.1 * k, 0.09 * k], neck: [0, -0.05 * k, 0.04 * k] };
+      return { weight: k, arm: { rightUpperArm: [-0.45, 0.42, 1.05], rightLowerArm: [0, 2.12, 0], rightHand: [0, 0, 0.08] }, head: [-0.05 * k, -0.1 * k, 0.09 * k], neck: [0, -0.05 * k, 0.04 * k] };
     },
   },
 };
@@ -89,6 +95,33 @@ async function loadVrm({ vrmData, vrmUrl }) {
   return vrm;
 }
 
+const FINGERS = ["left", "right"].flatMap((side) => ["Thumb", "Index", "Middle", "Ring", "Little"].flatMap((finger) =>
+  ["Metacarpal", "Proximal", "Intermediate", "Distal"].map((part) => `${side}${finger}${part}`)));
+
+async function loadClips(vrm, animations = {}) {
+  const clips = {};
+  if (vrm.lookAt && Object.values(animations).some(Boolean)) {
+    const proxy = new VRMLookAtQuaternionProxy(vrm.lookAt);
+    proxy.name = "lookAtQuaternionProxy";
+    vrm.scene.add(proxy);
+  }
+  for (const [name, data] of Object.entries(animations)) {
+    if (!data) continue;
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMAnimationLoaderPlugin(parser));
+    const gltf = await loader.parseAsync(toArrayBuffer(data), "");
+    const animation = gltf.userData.vrmAnimations?.[0];
+    if (!animation) continue;
+    const clip = createVRMAnimationClip(animation, vrm);
+    // the face and the eyes are driven here, not by the clip
+    // and the fingers stay relaxed and open, so a wave is not a fist
+    const fingers = new Set(FINGERS.map((name) => vrm.humanoid.getNormalizedBoneNode(name)?.name).filter(Boolean));
+    clip.tracks = clip.tracks.filter((track) => /\.(quaternion|position)$/.test(track.name) && !fingers.has(track.name.split(".")[0]));
+    clips[name] = clip;
+  }
+  return clips;
+}
+
 /** Reads the licence fields a host should record and show. */
 export function vrmLicense(vrm) {
   const meta = vrm.meta ?? {};
@@ -97,16 +130,19 @@ export function vrmLicense(vrm) {
 }
 
 export async function createVrmAvatarView(container, options = {}) {
-  const { appearance, framing = "upper", tint = true, background = true, pixelRatio, manualClock = false, energy = 1 } = options;
+  const { appearance, framing = "bust", tint = true, background = true, pixelRatio, manualClock = false } = options;
   const style = appearance?.style ?? {};
+  const motion = { ...NEUTRAL_MOTION, ...options.motion };
 
   const probe = document.createElement("canvas");
   if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("WebGL is not available");
 
   const vrm = await loadVrm(options);
+  const accessory = addAccessory(vrm, style.accessory);
+  const clips = await loadClips(vrm, options.animations);
   const tinted = tint ? tintVrm(vrm, {
     hair: style.hair?.color, brow: style.hair?.color, eyes: style.eyes?.color, skin: style.skin,
-    outfit: style.outfit?.color, accent: style.outfit?.accent,
+    outfit: style.outfit?.color, inner: style.outfit?.inner, accent: style.outfit?.accent,
     ...(typeof tint === "object" ? tint : {}),
   }) : [];
 
@@ -146,6 +182,11 @@ export async function createVrmAvatarView(container, options = {}) {
   const flip = vrm.meta?.metaVersion === "0" ? -1 : 1; // VRM 0.x faces the other way, so x and z turn the other way
   const bone = (name) => humanoid.getNormalizedBoneNode(name);
   const BONES = ["hips", "spine", "chest", "upperChest", "neck", "head", "leftShoulder", "rightShoulder", "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftHand", "rightHand"].filter(bone);
+  const ARM = ["rightUpperArm", "rightLowerArm", "rightHand"];
+  const mixer = clips.idle ? new THREE.AnimationMixer(vrm.scene) : null;
+  const idleAction = mixer?.clipAction(clips.idle), talkAction = clips.talking ? mixer.clipAction(clips.talking) : null;
+  idleAction?.play();
+  if (talkAction) { talkAction.play(); talkAction.setEffectiveWeight(0); }
   const expressions = vrm.expressionManager;
   const has = (name) => Boolean(expressions?.getExpression(name));
   const surprisedName = has("surprised") ? "surprised" : has("Surprised") ? "Surprised" : null;
@@ -184,10 +225,10 @@ export async function createVrmAvatarView(container, options = {}) {
   let emotionTarget = { relaxed: 0.4 };
   const mouth = Object.fromEntries(VISEMES.map((v) => [v, 0]));
   let speech = null, speechId = 0, visemeInput = null, visemeAt = -1, speechEnergy = 0;
-  let blink = { next: 1.2 + Math.random() * 2, start: -1, double: false }, blinkValue = 0;
+  let blink = { next: 1.2 + Math.random() * 2, start: -1, double: false }, blinkValue = 0, lids = 0;
   let glance = { x: 0, y: 0, until: 0, next: 2 + Math.random() * 3 };
   const gaze = new THREE.Vector2(), pointer = new THREE.Vector2(), pointerSeen = { at: -10 };
-  let gesture = null, poseOverride = null;
+  let gesture = null, poseOverride = null, talkWeight = 0;
   let alive = true, raf = 0, visible = true, frames = 0, lastFrameMs = 0;
 
   const onPointer = (event) => {
@@ -204,7 +245,7 @@ export async function createVrmAvatarView(container, options = {}) {
     if (p >= 1) {
       blink.start = -1;
       if (!blink.double && Math.random() < 0.18) { blink.double = true; blink.next = t + 0.09; }
-      else { blink.double = false; blink.next = t + 1.6 + Math.random() * Math.random() * 6.5 + (state === "thinking" ? 0.8 : 0); }
+      else { blink.double = false; blink.next = t + (1.6 + Math.random() * Math.random() * 6.5 + (state === "thinking" ? 0.8 : 0)) / motion.blinkRate; }
       return 0;
     }
     return p < 0.4 ? smooth(p / 0.4) : smooth((1 - p) / 0.6);
@@ -213,16 +254,17 @@ export async function createVrmAvatarView(container, options = {}) {
   function updateGaze(t, dt) {
     // look at the viewer; now and then glance away, more often while thinking
     if (t >= glance.next) {
-      const away = state === "thinking" ? 0.9 : state === "listening" ? 0.15 : 0.45;
+      const away = clamp((state === "thinking" ? 0.9 : state === "listening" ? 0.15 : 0.4) + motion.gazeDown * 0.5 + emotion.sad * 0.3);
       const far = Math.random() < away;
-      glance.x = far ? (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.5) : (Math.random() - 0.5) * 0.12;
-      glance.y = far ? (state === "thinking" ? 0.25 + Math.random() * 0.3 : (Math.random() - 0.6) * 0.3) : (Math.random() - 0.5) * 0.06;
+      const down = far && state !== "thinking" && Math.random() < motion.gazeDown + emotion.sad * 0.6;
+      glance.x = far ? (Math.random() < 0.5 ? -1 : 1) * (down ? 0.1 + Math.random() * 0.25 : 0.25 + Math.random() * 0.5) : (Math.random() - 0.5) * 0.12;
+      glance.y = down ? -0.3 - Math.random() * 0.25 : far ? (state === "thinking" ? 0.25 + Math.random() * 0.3 : (Math.random() - 0.6) * 0.3) : (Math.random() - 0.5) * 0.06;
       glance.until = t + (far ? 0.5 + Math.random() * 1.3 : 1.2 + Math.random() * 2.4);
       glance.next = glance.until + (far ? 0.3 : 0);
       if (far && Math.random() < 0.5 && blink.start < 0) blink.next = Math.min(blink.next, t + 0.05); // people blink when the eyes jump
     }
     const follow = t - pointerSeen.at < 4 ? 0.45 : 0;
-    const tx = glance.x + pointer.x * follow, ty = glance.y + pointer.y * follow * 0.6;
+    const tx = glance.x + pointer.x * follow, ty = glance.y + pointer.y * follow * 0.6 - 0.12 * emotion.sad + 0.05 * emotion.angry;
     gaze.x = damp(gaze.x, tx, 14, dt); gaze.y = damp(gaze.y, ty, 14, dt);
     gazeTarget.position.set(camera.position.x + gaze.x * 1.1, eyeHeight + gaze.y * 0.8, camera.position.z);
   }
@@ -255,30 +297,48 @@ export async function createVrmAvatarView(container, options = {}) {
 
   const pose = {};
   const add = (name, x, y, z) => { const p = pose[name]; if (p) { p[0] += x; p[1] += y; p[2] += z; } };
+  const authoredPose = Object.fromEntries(BONES.map((name) => [name, bone(name).quaternion.clone()]));
+  const euler = new THREE.Euler(), offset = new THREE.Quaternion(), armTarget = new THREE.Quaternion();
+  const toQuaternion = (target, [x, y, z]) => target.setFromEuler(euler.set(x * flip, y, z * flip));
 
   function updatePose(t, dt) {
     for (const name of BONES) pose[name] = [0, 0, 0];
     const calm = still.matches ? 0.25 : 1;
-    const e = energy * calm;
+    const e = motion.energy * calm;
     for (const key of Object.keys(stateBlend)) stateBlend[key] = damp(stateBlend[key], state === key ? 1 : 0, 5, dt);
     const { listening, thinking, speaking } = stateBlend;
+    const authored = Boolean(mixer);
+    const own = authored ? 0.45 : 1; // the authored loop already breathes and shifts weight
+    const ts = t * motion.tempo;
 
-    // arms down from the T pose, with a little life in them
-    const armSway = drift(t * 0.5, seed + 9) * 0.025 * e;
-    add("leftUpperArm", 0.06, 0, -1.22 + armSway); add("rightUpperArm", 0.06, 0, 1.22 - armSway);
-    add("leftLowerArm", 0, -0.22, -0.06); add("rightLowerArm", 0, 0.22, 0.06);
-    add("leftHand", 0, 0, -0.08); add("rightHand", 0, 0, 0.08);
+    if (authored) {
+      const talk = talkAction ? clamp(speaking * motion.talk * (0.35 + 0.65 * clamp(speechEnergy * 2.5))) * calm : 0;
+      talkWeight = damp(talkWeight, talk, 3, dt);
+      talkAction?.setEffectiveWeight(talkWeight);
+      idleAction.setEffectiveWeight(1 - talkWeight);
+      // an uneven clock keeps the short loop from looking like a metronome
+      // the mixer only writes a bone when its own value changed, so start each frame from what it last wrote
+      for (const name of BONES) bone(name).quaternion.copy(authoredPose[name]);
+      mixer.update(dt * motion.tempo * (0.8 + 0.25 * drift(t * 0.13, seed + 11)) * calm);
+      for (const name of BONES) authoredPose[name].copy(bone(name).quaternion);
+    } else {
+      // arms down from the T pose, with a little life in them
+      const armSway = drift(ts * 0.5, seed + 9) * 0.025 * e;
+      add("leftUpperArm", 0.08, 0, -1.3 + armSway); add("rightUpperArm", 0.08, 0, 1.3 - armSway);
+      add("leftLowerArm", 0, -0.3, -0.04); add("rightLowerArm", 0, 0.3, 0.04);
+      add("leftHand", 0, 0, -0.1); add("rightHand", 0, 0, 0.1);
+    }
 
     // breathing
     const breath = Math.sin(t * (1.45 + 0.25 * speaking) + drift(t * 0.2, seed) * 0.8);
-    add("chest", -0.018 * breath * e, 0, 0); add("spine", 0.008 * breath * e, 0, 0);
-    add("leftShoulder", 0, 0, -0.012 * breath * e); add("rightShoulder", 0, 0, 0.012 * breath * e);
+    add("chest", -0.018 * breath * own, 0, 0); add("spine", 0.008 * breath * own, 0, 0);
+    add("leftShoulder", 0, 0, -0.012 * breath * own); add("rightShoulder", 0, 0, 0.012 * breath * own);
 
     // weight shifting and small head movement
-    add("hips", 0, drift(t * 0.21, seed + 1) * 0.05 * e, drift(t * 0.17, seed + 2) * 0.018 * e);
-    add("spine", drift(t * 0.26, seed + 3) * 0.015 * e, drift(t * 0.23, seed + 4) * 0.03 * e, -drift(t * 0.17, seed + 2) * 0.014 * e);
-    add("neck", drift(t * 0.43, seed + 5) * 0.02 * e, 0, 0);
-    add("head", drift(t * 0.37, seed + 6) * 0.03 * e, drift(t * 0.31, seed + 7) * 0.05 * e, drift(t * 0.29, seed + 8) * 0.03 * e);
+    add("hips", 0, drift(ts * 0.21, seed + 1) * 0.06 * e * own, drift(ts * 0.17, seed + 2) * 0.025 * e * own);
+    add("spine", drift(ts * 0.26, seed + 3) * 0.018 * e, drift(ts * 0.23, seed + 4) * 0.035 * e, -drift(ts * 0.17, seed + 2) * 0.02 * e * own);
+    add("neck", drift(ts * 0.43, seed + 5) * 0.025 * e, 0, 0);
+    add("head", drift(ts * 0.37, seed + 6) * 0.035 * e, drift(ts * 0.31, seed + 7) * 0.06 * e, drift(ts * 0.29, seed + 8) * 0.04 * e);
 
     // the head follows the eyes part of the way
     add("neck", -gaze.y * 0.1, -gaze.x * 0.12, 0); add("head", -gaze.y * 0.16, -gaze.x * 0.22, 0);
@@ -286,27 +346,35 @@ export async function createVrmAvatarView(container, options = {}) {
     // states
     add("spine", 0.05 * listening, 0, 0); add("head", 0.03 * listening, 0, 0.07 * listening);
     add("head", -0.05 * thinking, 0, -0.09 * thinking); add("neck", 0, 0.04 * thinking, 0);
-    const beat = speechEnergy * speaking;
-    add("head", (0.035 * Math.sin(t * 5.3 + seed) + 0.03) * beat * e, 0.03 * Math.sin(t * 2.9 + seed) * beat * e, 0.02 * Math.sin(t * 3.7) * beat * e);
+    const beat = speechEnergy * speaking * e;
+    add("head", (0.04 * Math.sin(ts * 5.3 + seed) + 0.03) * beat, 0.035 * Math.sin(ts * 2.9 + seed) * beat, 0.025 * Math.sin(ts * 3.7) * beat);
     add("chest", 0.012 * beat, 0, 0);
 
-    // emotions lean the body a little
-    add("head", 0.09 * emotion.sad - 0.05 * emotion.surprised - 0.02 * emotion.happy + 0.03 * emotion.angry, 0, 0.04 * emotion.happy * Math.sin(t * 1.9));
-    add("spine", 0.035 * emotion.sad - 0.03 * emotion.surprised, 0, 0);
-    add("leftShoulder", 0, 0, 0.05 * emotion.sad - 0.06 * emotion.surprised); add("rightShoulder", 0, 0, -0.05 * emotion.sad + 0.06 * emotion.surprised);
+    // emotions show in the whole upper body, not only the face
+    const { happy, sad, angry, surprised } = emotion;
+    add("head", 0.11 * sad - 0.07 * surprised - 0.03 * happy + 0.07 * angry, 0, 0.07 * sad + 0.05 * happy * Math.sin(t * 1.9));
+    add("neck", 0.04 * sad + 0.04 * angry, 0, 0.03 * sad);
+    add("spine", 0.05 * sad - 0.04 * surprised + 0.04 * angry, 0, 0);
+    add("chest", 0.04 * sad - 0.03 * surprised - 0.02 * happy, 0, 0);
+    add("leftShoulder", 0, 0, 0.07 * sad - 0.1 * surprised - 0.07 * angry); add("rightShoulder", 0, 0, -0.07 * sad + 0.1 * surprised + 0.07 * angry);
+    if (!authored) { add("leftUpperArm", 0, 0, 0.05 * angry - 0.05 * sad); add("rightUpperArm", 0, 0, -0.05 * angry + 0.05 * sad); }
 
+    let arm = null, armWeight = 0;
     if (gesture) {
       const p = (t - gesture.start) / gesture.seconds;
       if (p >= 1) gesture = null;
       else {
-        const offsets = gesture.pose(p);
-        if (gesture.armTakeover) for (const name of ["rightUpperArm", "rightLowerArm", "rightHand"]) pose[name] = [0, 0, 0];
+        const { weight = 0, arm: armPose, ...offsets } = gesture.pose(p);
+        arm = armPose; armWeight = weight;
         for (const [name, [x, y, z]] of Object.entries(offsets)) add(name, x, y, z);
       }
     }
     for (const name of BONES) {
-      const [x, y, z] = poseOverride?.[name] ?? pose[name];
-      bone(name).rotation.set(x * flip, y, z * flip);
+      const node = bone(name);
+      if (poseOverride?.[name]) { toQuaternion(node.quaternion, poseOverride[name]); continue; }
+      toQuaternion(offset, pose[name]);
+      if (authored) node.quaternion.multiply(offset); else node.quaternion.copy(offset);
+      if (arm?.[name]) node.quaternion.slerp(toQuaternion(armTarget, arm[name]), armWeight);
     }
   }
 
@@ -325,7 +393,9 @@ export async function createVrmAvatarView(container, options = {}) {
     }
     for (const v of VISEMES) if (has(v)) expressions.setValue(v, mouth[v] * (1 - 0.3 * emotion.happy));
     blinkValue = updateBlink(t);
-    if (has("blink")) expressions.setValue("blink", blinkValue * clamp(1 - eyesClosedByEmotion));
+    // heavy lids for sadness, narrowed eyes for anger
+    lids = clamp(0.32 * emotion.sad + 0.22 * emotion.angry) * giveWay;
+    if (has("blink")) expressions.setValue("blink", Math.max(blinkValue, lids) * clamp(1 - eyesClosedByEmotion));
   }
 
   function step(dt) {
@@ -369,7 +439,7 @@ export async function createVrmAvatarView(container, options = {}) {
   return {
     kind: "vrm",
     license: vrmLicense(vrm),
-    tinted,
+    tinted, accessory, motion,
     setState(next) { state = next; container.dataset.state = next; },
     setExpression(name, intensity = 1) {
       const weights = EXPRESSIONS[name] ?? {};
@@ -379,7 +449,7 @@ export async function createVrmAvatarView(container, options = {}) {
     playGesture(name) {
       const g = GESTURES[name];
       if (!g || still.matches) return;
-      gesture = { start: now.t, seconds: g.ms / 1000, pose: g.pose, armTakeover: name === "wave" || name === "think" };
+      gesture = { start: now.t, seconds: g.ms / 1000 / (0.85 + 0.15 * motion.tempo), pose: g.pose };
     },
     speak({ text = "", analyser, durationMs } = {}) {
       const id = ++speechId;
@@ -409,11 +479,13 @@ export async function createVrmAvatarView(container, options = {}) {
       // advance draws one frame at the end; simulate does not draw at all
       advance(seconds, fps = 30) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) step(seconds / n); draw(); },
       simulate(seconds, fps = 30, each) { const n = Math.max(1, Math.round(seconds * fps)); for (let i = 0; i < n; i++) { step(seconds / n); each?.(); } },
-      snapshot: () => ({ t: now.t, state, frames, lastFrameMs, blink: blinkValue, mouth: { ...mouth }, emotion: { ...emotion }, gaze: { x: gaze.x, y: gaze.y }, gesture: Boolean(gesture), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
+      snapshot: () => ({ t: now.t, state, frames, lastFrameMs, blink: blinkValue, lids, talkWeight, motion, headPitch: pose.head?.[0] ?? 0, mouth: { ...mouth }, emotion: { ...emotion }, gaze: { x: gaze.x, y: gaze.y }, gesture: Boolean(gesture), triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }),
       expressions: () => Object.keys(expressions?.expressionMap ?? {}),
     },
   };
 }
 
 export { tintVrm } from "./tint.js";
+export { motionFromPersona, NEUTRAL_MOTION } from "./style.js";
+export { pickModel, BASE_MODELS } from "./models.js";
 export { textToMorae, createTextVisemes } from "./kana.js";

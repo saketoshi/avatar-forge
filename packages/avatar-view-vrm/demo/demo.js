@@ -1,5 +1,5 @@
 import { createVrmAvatarView } from "../src/index.js";
-import { MODELS, CHARACTERS } from "virtual:models";
+import { MODELS, CHARACTERS, MOTIONS } from "virtual:models";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -15,7 +15,8 @@ async function show(id) {
   try {
     view = await createVrmAvatarView($("#afv3-stage"), {
       appearance: character.appearance, name: character.name, vrmData: MODELS[params.get("model") ?? character.model],
-      framing: params.get("framing") ?? "upper", manualClock: manual, tint: params.get("tint") !== "0",
+      framing: params.get("framing") ?? "bust", manualClock: manual, tint: params.get("tint") !== "0",
+      motion: character.motion, animations: params.get("motions") === "0" ? undefined : MOTIONS,
     });
   } catch (error) {
     $("#afv3-status").textContent = `3D表示を開始できませんでした: ${error.message}`;
@@ -23,7 +24,7 @@ async function show(id) {
   }
   const license = view.license;
   $("#afv3-status").textContent = `${character.name}（${Math.round(performance.now() - started)} msで表示）`;
-  $("#afv3-credit").textContent = `モデル: ${license.title} / ライセンス: ${license.license} / 色替え: ${view.tinted.length}素材`;
+  $("#afv3-credit").textContent = `モデル: ${license.title} / ライセンス: ${license.license} / 色替え: ${view.tinted.length}素材 / 待機と会話の動き: Quaternius（CC0）`;
   window.avatarView = view;
   window.avatarReady = true;
 }

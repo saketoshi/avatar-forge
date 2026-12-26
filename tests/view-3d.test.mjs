@@ -6,12 +6,13 @@ import { buildPackage } from "../src/build.mjs";
 import { demoPage } from "../src/demo.mjs";
 import { pickModel } from "../packages/avatar-view-vrm/src/models.js";
 import { createTextVisemes, textToMorae } from "../packages/avatar-view-vrm/src/kana.js";
+import { motionFromPersona, NEUTRAL_MOTION } from "../packages/avatar-view-vrm/src/style.js";
 import { readFileSync } from "node:fs";
 
 const example = (file) => JSON.parse(readFileSync(new URL(`../examples/kansai-clerk/${file}`, import.meta.url), "utf8"));
 const cast = () => {
   const { files } = buildPackage(example("personality.json"), example("design.json"));
-  const text = (name) => new TextDecoder().decode(files.get(name));
+  const text = (name) => { const v = files.get(name); return typeof v === "string" ? v : new TextDecoder().decode(v); };
   const docs = Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, JSON.parse(text(`${n}.json`))]));
   return [{ docs, systemPrompt: text("generated/system-prompt.md") }];
 };
@@ -44,4 +45,12 @@ test("text becomes mouth shapes: kana by vowel, pauses closed", () => {
   const at = createTextVisemes("あ。");
   assert.ok(at(0.15).aa > 0.4);
   assert.equal(Object.values(at(0.9)).reduce((a, b) => a + b), 0);
+});
+
+test("personality sets how the body moves, and unknown facets change nothing", () => {
+  const facets = (tendency) => ({ personality: { facets: ["E1", "E3", "E4", "E5", "E6", "N1", "N4", "N6"].map((id) => ({ id, tendency })) } });
+  const lively = motionFromPersona(facets("high")), quiet = motionFromPersona(facets("low"));
+  assert.ok(lively.energy > 1.3 && quiet.energy < 0.7);
+  assert.ok(lively.talk > quiet.talk && lively.tempo > quiet.tempo);
+  assert.deepEqual(motionFromPersona(facets("unknown")), NEUTRAL_MOTION);
 });

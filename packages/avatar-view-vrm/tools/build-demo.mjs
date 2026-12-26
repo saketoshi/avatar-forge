@@ -20,6 +20,9 @@ const virtualModels = {
     b.onLoad({ filter: /.*/, namespace: "virtual" }, () => ({
       resolveDir: root,
       contents: `${models.map((m, i) => `import m${i} from "./assets/models/${m}.vrm";`).join("\n")}
+import idle from "./assets/motions/Idle_Loop.vrma";
+import talking from "./assets/motions/Idle_Talking_Loop.vrma";
+export const MOTIONS = { idle, talking };
 export const MODELS = {${models.map((m, i) => `${JSON.stringify(m)}: m${i}`).join(",")}};
 export const CHARACTERS = ${JSON.stringify(characters)};`,
     }));
@@ -27,7 +30,7 @@ export const CHARACTERS = ${JSON.stringify(characters)};`,
 };
 const result = await build({
   entryPoints: [join(root, "demo/demo.js")], bundle: true, format: "esm", minify: true, write: false,
-  loader: { ".vrm": "binary" }, plugins: [virtualModels], legalComments: "none", target: "es2022",
+  loader: { ".vrm": "binary", ".vrma": "binary" }, plugins: [virtualModels], legalComments: "none", target: "es2022",
 });
 const script = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
 const html = (await readFile(join(root, "demo/index.html"), "utf8")).replace("/*BUNDLE*/", () => script);

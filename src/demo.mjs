@@ -27,7 +27,7 @@ const inlineWasm = {
 async function bundle(entry, extra = {}) {
   const result = await build({
     entryPoints: [resolve(web, entry)], absWorkingDir: root, bundle: true, write: false, minify: true, format: "iife", target: "es2022",
-    loader: { ".wasm": "binary" }, logLevel: "error", logOverride: { "empty-import-meta": "silent" }, plugins: [inlineWasm], ...extra,
+    loader: { ".wasm": "binary", ".vrma": "binary" }, logLevel: "error", logOverride: { "empty-import-meta": "silent" }, plugins: [inlineWasm], ...extra,
   });
   return result.outputFiles[0].text;
 }

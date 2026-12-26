@@ -35,7 +35,7 @@ function hslToRgb(h, s, l) {
 
 const ramp = (v, lo, hi) => Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
 
-function repaint(image, target, mode, skinBase) {
+function repaint(image, target, mode, skinBase, light) {
   const canvas = document.createElement("canvas");
   canvas.width = image.width; canvas.height = image.height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -60,6 +60,7 @@ function repaint(image, target, mode, skinBase) {
   } else if (mode === "hue") {
     // clothes: recolour the cloth, light and dark alike, and leave white parts (aprons, shirts, lace) alone
     const [th, ts, tl] = rgbToHsl(tr, tg, tb);
+    const [ih, is, il] = light ? rgbToHsl(...light) : [];
     const weightOf = (r, g, b) => {
       const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255, light = luminance(r, g, b) / 255;
       return 1 - ramp(light, 0.7, 0.84) * (1 - ramp(chroma, 0.07, 0.2));
@@ -75,9 +76,19 @@ function repaint(image, target, mode, skinBase) {
       if (!data[i + 3]) continue;
       const weight = weightOf(data[i], data[i + 1], data[i + 2]);
       if (weight <= 0) continue;
-      const rel = (luminance(data[i], data[i + 1], data[i + 2]) / 255) / mean;
-      const light = Math.max(0.02, Math.min(0.95, rel <= 1 ? tl * Math.pow(rel, 0.8) : tl + (1 - tl) * Math.min(0.8, (rel - 1) * 0.45)));
-      const [r, g, b] = hslToRgb(th, ts, light);
+      const own = luminance(data[i], data[i + 1], data[i + 2]) / 255, rel = own / mean;
+      const lightness = Math.max(0.02, Math.min(0.95, rel <= 1 ? tl * Math.pow(rel, 0.8) : tl + (1 - tl) * Math.min(0.8, (rel - 1) * 0.45)));
+      let [r, g, b] = hslToRgb(th, ts, lightness);
+      if (light) {
+        // pale, weakly coloured cloth beside the main colour (sleeves, a blouse) takes the inner colour
+        const top = Math.max(data[i], data[i + 1], data[i + 2], 1);
+        const purity = (top - Math.min(data[i], data[i + 1], data[i + 2])) / top;
+        const pale = ramp(own, 0.58, 0.72) * (1 - ramp(purity, 0.24, 0.36));
+        if (pale > 0) {
+          const [pr, pg, pb] = hslToRgb(ih, is, Math.max(0.05, Math.min(0.95, il * Math.pow(own / 0.85, 1.2))));
+          r += (pr - r) * pale; g += (pg - g) * pale; b += (pb - b) * pale;
+        }
+      }
       data[i] += (r - data[i]) * weight; data[i + 1] += (g - data[i + 1]) * weight; data[i + 2] += (b - data[i + 2]) * weight;
     }
   } else {
@@ -107,7 +118,7 @@ function skinTone(image) {
 
 /**
  * @param {import("@pixiv/three-vrm").VRM} vrm
- * @param {{hair?:string, brow?:string, eyes?:string, outfit?:string, bottoms?:string, accent?:string, skin?:string}} colors #rrggbb each
+ * @param {{hair?:string, brow?:string, eyes?:string, outfit?:string, inner?:string, bottoms?:string, accent?:string, skin?:string}} colors #rrggbb each
  * @returns {string[]} names of the materials that were recoloured
  */
 export function tintVrm(vrm, colors) {
@@ -129,10 +140,10 @@ export function tintVrm(vrm, colors) {
     for (const slot of ["map", "shadeMultiplyTexture"]) {
       const texture = material[slot];
       if (!texture?.image) continue;
-      const cacheKey = `${texture.source.uuid}:${rule.key}:${color}`;
+      const cacheKey = `${texture.source.uuid}:${rule.key}:${color}:${colors.inner ?? ""}`;
       let next = done.get(cacheKey);
       if (!next) {
-        next = new THREE.CanvasTexture(repaint(texture.image, target, rule.mode, faceSkin ?? [240, 215, 200]));
+        next = new THREE.CanvasTexture(repaint(texture.image, target, rule.mode, faceSkin ?? [240, 215, 200], rule.key === "outfit" && colors.inner ? hex(colors.inner) : null));
         for (const key of ["flipY", "colorSpace", "wrapS", "wrapT", "minFilter", "magFilter", "anisotropy", "channel"]) next[key] = texture[key];
         next.offset.copy(texture.offset); next.repeat.copy(texture.repeat);
         next.needsUpdate = true;

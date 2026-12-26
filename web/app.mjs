@@ -27,7 +27,7 @@ async function load3d() {
 }
 
 async function makeView() {
-  const options = { appearance: pkg.appearance, name: nameOf(pkg) };
+  const options = { appearance: pkg.appearance, name: nameOf(pkg), persona: pkg.persona };
   if (viewMode === "3d") {
     try {
       const kit = await load3d();

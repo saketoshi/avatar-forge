@@ -64,11 +64,17 @@ for (const [label, viewport] of [["pc", { width: 1280, height: 800 }], ["phone",
     check(`${id} setViseme drives the mouth`, fed > 0.8, fed.toFixed(2));
 
     for (const gesture of ["nod", "shake", "wave", "bow", "think"]) {
-      await run(`v.debug.advance(1.5); v.playGesture('${gesture}'); v.debug.advance(0.9);`);
+      await run(`v.debug.advance(1.5); v.playGesture('${gesture}'); v.debug.advance(0.4);`);
       check(`${id} gesture ${gesture}`, await run("return v.debug.snapshot().gesture"));
+      await run("v.debug.advance(0.4)");
       await shot(gesture);
       await run("v.debug.advance(3)");
     }
+    const motion = await run("return v.motion");
+    check(`${id} moves in its own way`, motion.energy !== 1 || motion.talk !== 0.6, JSON.stringify(motion));
+    check(`${id} wears its accessory`, Boolean(await run("return v.accessory")), await run("return v.accessory"));
+    const sway = await run("v.setExpression('neutral'); let lo = 9, hi = -9; v.debug.simulate(12, 30, () => { const h = v.debug.snapshot().headPitch; lo = Math.min(lo, h); hi = Math.max(hi, h); }); return hi - lo;");
+    check(`${id} idle head movement`, sway > 0.01, `${sway.toFixed(3)} rad over 12 s`);
     check(`${id} no console errors`, errors.length === 0, errors.slice(0, 2).join(" | "));
     await page.close();
   }
