@@ -9,3 +9,11 @@ A proposed open-source pipeline for transforming an AI-derived personality profi
 - [Avatar Genome研究・Agent-native Business長期ロードマップ（研究優先方針）](GENOME_RESEARCH_ROADMAP.md)
 
 No runtime has been implemented or validated. Use only consensual self-reflection and fictional or authorized assets.
+
+## Portfolio strategy
+
+- [2040年の長期ビジョン](VISION_2040.md)
+- [全体ロードマップ・リポジトリ責務](PORTFOLIO_ROADMAP.md)
+- [新規リポジトリ向け研究・開発指示書（準備中）](planning/handoffs/)
+
+Genome research is the first priority; Forge embodiment can proceed in parallel with synthetic fixtures.
