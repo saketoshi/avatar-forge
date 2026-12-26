@@ -38,6 +38,7 @@ globalThis.avatarForge3d = {
     // how much and how fast the body moves follows the character's personality
     const view = await createVrmAvatarView(container, { appearance, name, vrmData, background: false, framing: "bust", motion: motionFromPersona(persona), animations: { idle, talking } });
     if (new URLSearchParams(location.search).has("fps")) showFrameRate(container, view);
+    globalThis.avatarForge3d.current = view; // the view now on the page, for checks: current.debug.snapshot()
     return view;
   },
 };
