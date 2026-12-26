@@ -7,6 +7,7 @@ cd qa
 npm ci
 node run.mjs --old main            # いま手元にあるコードを main と比べる
 node run.mjs --old 前.html --new 後.html
+node run.mjs --views 2d,doll       # 最初の表示のほかの見た目も調べる
 ```
 
 結果は `out/latest/report.html`(画面写真つき)、`summary.md`、`result.json`、`replies.md`(同じ台本への全キャラの返事)に出ます。
@@ -23,7 +24,11 @@ node run.mjs --old 前.html --new 後.html
 
 ## 声の確認
 
-声のデータと聞き取りモデルが、リポジトリの `.cache/` にSHA-256を名前にして置いてあるときだけ動きます。声のデータは `avatar-forge demo --with-voice` が取得します。聞き取りには chibi-asr の `chibi-asr-int8.gguf` と `pip install pyopenjtalk-plus` も要ります。録音済みの声は、`[{"file","text"}]` の `lines.json` と一緒にフォルダに入れ、`--audio-new` で渡せます。
+声が出るか、音割れや無音がないかは、いつでも調べます。
+
+読み誤りを調べるには、chibi-asr の `chibi-asr-int8.gguf`(30MB、Hugging Faceの `simulacra-inc/chibi-asr`)と `pip install pyopenjtalk-plus` が要ります。ファイルの場所を `--asr-model` で渡すか、SHA-256を名前にして `.cache/` に置いてください。なければ「未確認」になります。
+
+録音済みの声は、`[{"file","text"}]` の `lines.json` と一緒にフォルダに入れ、`--audio-new` で渡せます。
 
 読み誤りの率は目安です。聞き取りの間違いと、正解の読みの間違い(「急がんで」を「キュウガンデ」とするなど、方言に多い)も数に入ります。版どうしの比較に使い、絶対値では判断しないでください。
 
