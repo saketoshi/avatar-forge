@@ -1,13 +1,11 @@
 // The doll view, bundled apart from the page's main script like the 3D view. It needs no model files.
+// The page paints the scene behind the avatar itself, as it does for the 3D view.
 import { createDollAvatarView } from "../packages/avatar-view-doll/src/index.js";
 import { motionFromPersona } from "../packages/avatar-view-vrm/src/style.js";
 
-// which of the three dolls a character gets, until the appearance says so itself
-const variantOf = (style) => ({ feminine: "felt", masculine: "clay" })[style?.presentation] ?? "knit";
-
 globalThis.avatarForgeDoll = {
   async createAvatarView(container, { appearance, name, persona, variant }) {
-    const view = createDollAvatarView(container, { appearance, name, variant: variant ?? variantOf(appearance?.style), framing: "full", motion: motionFromPersona(persona) });
+    const view = createDollAvatarView(container, { appearance, name, variant: variant ?? "felt", background: false, framing: "bust", motion: motionFromPersona(persona) });
     globalThis.avatarForgeDoll.current = view; // the view now on the page, for checks: current.debug.snapshot()
     return view;
   },

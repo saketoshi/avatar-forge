@@ -99,11 +99,22 @@ export function createDollAvatarView(container, opts = {}) {
   // 本体の appearance.schema.json の style（skin, hair.color, outfit.color）をそのまま受け取る
   V.skin = pick(st, ['skin', 'skinColor'], V.skin);
   V.hair = pick(st, ['hair.color', 'hairColor'], V.hair);
-  if (opts.useOutfitColor) V.outfit = pick(st, ['outfit.color', 'outfitColor'], V.outfit);
+  // キャラの設定（髪型、服、小物、配色）があれば、それで描き分ける
+  const char = !!(st && (st.hair || st.outfit));
+  const kind = char ? (st.outfit?.type || st.outfit?.kind || 'shirt') : null;
+  const acc = char ? st.accessory?.kind : null;
+  let cInner = V.accent;
+  if (char) {
+    V.outfit = pick(st, ['outfit.color'], V.outfit); cInner = pick(st, ['outfit.inner'], '#fffaf2'); V.accent = pick(st, ['outfit.accent'], V.accent);
+    V.hairStyle = { bob: 'bob', short: 'short', long: 'long', ponytail: 'pony', buzz: 'buzz', balding: 'bald' }[st.hair?.shape] || V.hairStyle;
+    V.buns = false;
+    if (st.presentation === 'masculine' && V.body === 'dress') Object.assign(V, { body: 'capsule', torsoH: 1.95, legGap: 0.32, legLen: 1.3 });
+    if (V.body !== 'dress') V.shoes = '#6b5a52';
+  }
 
   const canvas = document.createElement('canvas');
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: !!opts.preserveDrawingBuffer }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: opts.background === false, preserveDrawingBuffer: !!opts.preserveDrawingBuffer }); }
   catch (e) { throw new Error('WebGLが使えません: ' + e.message); }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -115,7 +126,7 @@ export function createDollAvatarView(container, opts = {}) {
   const bgC = document.createElement('canvas'); bgC.width = 4; bgC.height = 256;
   const bg = bgC.getContext('2d'); const gr = bg.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, V.bg[0]); gr.addColorStop(1, V.bg[1]); bg.fillStyle = gr; bg.fillRect(0, 0, 4, 256);
-  const bgT = new THREE.CanvasTexture(bgC); bgT.colorSpace = THREE.SRGBColorSpace; scene.background = bgT;
+  const bgT = new THREE.CanvasTexture(bgC); bgT.colorSpace = THREE.SRGBColorSpace; if (opts.background === false) renderer.setClearColor(0x000000, 0); else scene.background = bgT;
 
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xf2d8c8, 1.55));
@@ -134,7 +145,8 @@ export function createDollAvatarView(container, opts = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 1, bumpMap: bump, bumpScale: V.surface === 'knit' ? 1.6 : 0.9, ...o });
   };
   const mSkin = mat(V.skin), mHair = mat(V.hair), mOutfit = mat(V.outfit), mAccent = mat(V.accent), mShoes = mat(V.shoes);
-  const mEye = new THREE.MeshPhysicalMaterial({ color: '#2b2026', roughness: 0.15, clearcoat: 1 });
+  const mInner = mat(cInner), mPants = mat(char ? new THREE.Color(V.outfit).multiplyScalar(0.55) : V.accent);
+  const mEye = new THREE.MeshPhysicalMaterial({ color: char && st.eyes?.color ? new THREE.Color(st.eyes.color).lerp(new THREE.Color('#1c1418'), 0.62) : '#2b2026', roughness: 0.15, clearcoat: 1 });
   const mLine = new THREE.MeshStandardMaterial({ color: '#7a4a3f', roughness: 0.8 });
   const mMouthIn = new THREE.MeshStandardMaterial({ color: '#b0514f', roughness: 0.7 });
   const mWhite = new THREE.MeshBasicMaterial({ color: '#ffffff' });
@@ -152,12 +164,20 @@ export function createDollAvatarView(container, opts = {}) {
     else r = 0.98 * Math.pow(Math.sin(Math.PI * Math.min(t * 0.94 + 0.03, 1)), 0.55) * (1 - 0.22 * t);
     prof.push(new THREE.Vector2(Math.max(r, 0.001), (V.body === 'dress' ? -0.35 : -0.15) + t * (H + (V.body === 'dress' ? 0.35 : 0.15))));
   }
-  const torso = mesh(new THREE.LatheGeometry(prof, 40), mOutfit); hips.add(torso);
+  const apron = kind === 'apron', coat = ['labcoat', 'jacket', 'blazer', 'cardigan'].includes(kind);
+  const torso = mesh(new THREE.LatheGeometry(prof, 40), apron ? mInner : mOutfit); hips.add(torso);
+  const panel = (m, half, from, to, grow) => { const pts = prof.slice(Math.round(from * 24), Math.round(to * 24) + 1).map((q) => new THREE.Vector2(q.x * grow + 0.012, q.y)); const g = mesh(new THREE.LatheGeometry(pts, 20, -half, half * 2), m); hips.add(g); return g; };
+  if (apron) { panel(mOutfit, 1.05, 0.02, 0.8, 1.035); const strap = mesh(new THREE.TorusGeometry(0.43, 0.07, 10, 28), mOutfit); strap.rotation.x = Math.PI / 2 - 0.35; strap.position.set(0, H - 0.22, 0.05); hips.add(strap);
+    const pk = mesh(new THREE.SphereGeometry(0.2, 16, 10), mAccent); pk.scale.set(1.3, 0.8, 0.3); pk.position.set(0, H * 0.3, prof[Math.round(0.3 * 24)].x * 1.04); hips.add(pk); }
+  if (coat) { panel(mInner, 0.2, 0.3, 0.97, 1.02); for (const s of [1, -1]) { const lap = mesh(new THREE.CapsuleGeometry(0.05, 0.42, 4, 8), mOutfit); lap.position.set(s * 0.15, H - 0.45, prof[20].x + 0.07); lap.rotation.z = s * 0.38; hips.add(lap); }
+    if (kind === 'labcoat') { const pen = mesh(new THREE.CapsuleGeometry(0.025, 0.14, 4, 6), mAccent); pen.position.set(0.3, H - 0.75, prof[17].x * 0.93); hips.add(pen); } }
   const shoulderR = V.body === 'dress' ? 0.46 : V.body === 'capsule' ? 0.6 : 0.8;
   const shoulderY = H - (V.body === 'bean' ? 0.75 : 0.42);
-  if (V.body === 'dress') { // えり
+  if (V.body === 'dress' && !apron) { // えり
     const collar = mesh(new THREE.TorusGeometry(0.4, 0.11, 12, 32), mAccent); collar.rotation.x = Math.PI / 2; collar.position.y = H - 0.14; collar.scale.set(1, 1, 0.7); hips.add(collar);
     for (const y of [H - 0.75, H - 1.2]) { const b = mesh(new THREE.SphereGeometry(0.07, 12, 12), mAccent); b.position.set(0, y, 0.98 - 0.56 * Math.pow(y / H + 0.14, 0.9) + 0.04); hips.add(b); }
+  } else if (V.body === 'dress') {
+  } else if (V.body === 'capsule' && char && kind !== 'hoodie') {
   } else if (V.body === 'capsule') { // パーカーのポケットとフード
     const hood = mesh(new THREE.TorusGeometry(0.5, 0.17, 12, 32), mOutfit); hood.rotation.x = Math.PI / 2 - 0.25; hood.position.set(0, H - 0.2, -0.1); hips.add(hood);
     const pocket = mesh(new THREE.SphereGeometry(0.34, 20, 12), mAccent); pocket.scale.set(1.15, 0.55, 0.25); pocket.position.set(0, 0.6, 0.62); hips.add(pocket);
@@ -173,9 +193,9 @@ export function createDollAvatarView(container, opts = {}) {
   };
   const arms = [], legs = [];
   for (const s of [1, -1]) {
-    const arm = makeLimb(V.armLen, V.limbR, V.body === 'dress' ? mSkin : mOutfit, mSkin, [1, 1, 1]);
+    const arm = makeLimb(V.armLen, V.limbR, (V.body === 'dress' && !char) ? mSkin : apron ? mInner : mOutfit, mSkin, [1, 1, 1]);
     arm.position.set(s * (shoulderR + V.limbR * 0.4), shoulderY, 0); hips.add(arm); arms.push(arm);
-    const leg = makeLimb(V.legLen - V.limbR * 0.9, V.limbR * 1.08, V.body === 'bean' ? mOutfit : V.body === 'capsule' ? mAccent : mSkin, mShoes, [1.1, 0.8, 1.5]);
+    const leg = makeLimb(V.legLen - V.limbR * 0.9, V.limbR * 1.08, V.body === 'bean' ? mOutfit : V.body === 'capsule' ? mPants : mSkin, mShoes, [1.1, 0.8, 1.5]);
     leg.children[1].position.z = V.limbR * 0.45;
     leg.position.set(s * V.legGap, 0.1, 0); hips.add(leg); legs.push(leg);
   }
@@ -217,10 +237,15 @@ export function createDollAvatarView(container, opts = {}) {
 
   // 髪と帽子
   const cap = (m, grow, theta, tilt) => { const c = mesh(new THREE.SphereGeometry(1, 48, 28, 0, Math.PI * 2, 0, theta), m); c.scale.set(hx * grow, hy * grow, hz * grow); c.rotation.x = tilt; head.add(c); return c; };
-  if (V.hairStyle === 'bob') {
+  if (V.hairStyle === 'buzz') { cap(mHair, 1.02, 1.5, -0.78); }
+  else if (V.hairStyle === 'bald') { cap(mHair, 1.02, 1.15, -1.5); }
+  else if (['bob', 'long', 'pony'].includes(V.hairStyle)) {
     cap(mHair, 1.05, 1.9, -0.62);
+    if (V.hairStyle === 'long') { const back = mesh(new THREE.SphereGeometry(1, 24, 18), mHair); back.scale.set(hx * 0.95, 1.25, 0.5); back.position.set(0, -0.75, -0.55); head.add(back); }
+    if (V.hairStyle === 'pony') { const tail = mesh(new THREE.SphereGeometry(0.36, 18, 14), mHair); tail.scale.set(0.8, 1.7, 0.8); tail.position.set(0, 0.05, -hz * 1.12); tail.rotation.x = 0.35; head.add(tail); }
     for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.SphereGeometry(0.36, 16, 12), mHair); f.scale.set(1.05, 0.6, 0.42); f.position.set(i * 0.27, hy * (0.6 - Math.abs(i) * 0.05), hz * (0.78 - Math.abs(i) * 0.085)); head.add(f); }
-    for (const s of [1, -1]) { const side = mesh(new THREE.SphereGeometry(0.42, 16, 12), mHair); side.scale.set(0.55, 1.25, 0.9); side.position.set(s * hx * 0.96, -0.28, 0.12); head.add(side);
+    for (const s of [1, -1]) { const side = mesh(new THREE.SphereGeometry(0.42, 16, 12), mHair); side.scale.set(0.55, V.hairStyle === 'long' ? 1.9 : V.hairStyle === 'pony' ? 0.8 : 1.25, 0.9); side.position.set(s * hx * 0.96, V.hairStyle === 'long' ? -0.5 : -0.28, 0.12); head.add(side);
+      if (V.buns === false) continue;
       const bun = mesh(new THREE.SphereGeometry(0.33, 18, 14), mHair); bun.position.set(s * hx * 0.78, hy * 0.92, -0.1); head.add(bun);
       const tie = mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 18), mOutfit); tie.position.set(s * hx * 0.66, hy * 0.78, -0.08); tie.rotation.set(Math.PI / 2, s * -0.6, 0); head.add(tie); }
   } else if (V.hairStyle === 'short') {
@@ -234,6 +259,12 @@ export function createDollAvatarView(container, opts = {}) {
     const fr = mesh(new THREE.SphereGeometry(0.5, 16, 12), mHair); fr.scale.set(1.3, 0.4, 0.4); fr.position.set(0, hy * 0.58, hz * 0.74); head.add(fr);
   }
 
+  if (acc === 'glasses') { const mG = new THREE.MeshStandardMaterial({ color: pick(st, ['accessory.color'], '#4a4a55'), roughness: 0.4 });
+    for (const s of [1, -1]) { const g = onFace(s * V.eye.yaw, V.eye.pitch, 0.06); g.add(mesh(new THREE.TorusGeometry(0.2, 0.022, 8, 28), mG, false)); }
+    const br = onFace(0, V.eye.pitch, 0.07); const bar = mesh(new THREE.CapsuleGeometry(0.02, 0.1, 4, 6), mG, false); bar.rotation.z = Math.PI / 2; br.add(bar); }
+  if (acc === 'bandana') { const mB = mat(pick(st, ['accessory.color'], '#e0483c')); const b = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 1.3), mB); b.scale.set(hx * 1.09, hy * 1.09, hz * 1.09); b.rotation.x = -0.5; head.add(b);
+    for (const s of [1, -1]) { const k = mesh(new THREE.SphereGeometry(0.17, 12, 10), mB); k.scale.set(1.5, 0.7, 0.7); k.position.set(s * 0.2, hy * 0.1, -hz * 1.08); k.rotation.z = s * 0.6; head.add(k); } }
+  if (acc === 'hairclip') { const c = mesh(new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), mat(pick(st, ['accessory.color'], '#ffd15c'))); c.position.set(0.62, hy * 0.52, hz * 0.72); c.rotation.z = 0.9; head.add(c); }
   const topY = V.legLen + H + hy * 1.9;
   const framing = opts.framing || 'full';
   function resize() {
