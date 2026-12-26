@@ -64,11 +64,15 @@ def main():
     if spec.get('headTurn'):   # whole-head pictures turned about 45 degrees: {"scrL": {"base": f, "closed": f, "aa": f}, "scrR": {...}}
         rig['headTurn'] = {}
         for side, files in spec['headTurn'].items():
+            folder = a.parts or os.path.dirname(a.spec)
+            if not os.path.isfile(os.path.join(folder, files.get('base', ''))): print('  turned head not found yet:', files.get('base')); continue
             rig['headTurn'][side] = {}
             for role, fn in files.items():
-                im = Image.open(os.path.join(a.parts or os.path.dirname(a.spec), fn)).convert('RGBA')
+                if not os.path.isfile(os.path.join(folder, fn)): continue
+                im = Image.open(os.path.join(folder, fn)).convert('RGBA')
                 if im.size != size: raise SystemExit('turned head picture size differs from the base')
                 bb = im.getbbox(); rig['headTurn'][side][role] = {'src': uri(im.crop(bb)), 'x': bb[0], 'y': bb[1]}
+        if not rig['headTurn']: del rig['headTurn']
     if a.body:
         body = Image.open(a.body).convert('RGBA')
         if body.size != size: raise SystemExit('body picture size differs from the base')

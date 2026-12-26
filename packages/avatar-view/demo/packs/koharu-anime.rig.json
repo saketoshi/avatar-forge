@@ -110,7 +110,7 @@
   ],
   "shoulder": [
    188,
-   252
+   253
   ],
   "elbow": [
    163,
@@ -190,7 +190,7 @@
   "image": "koharu_腕_右.png",
   "shoulder": [
    320,
-   252
+   253
   ],
   "elbow": [
    344,
@@ -199,5 +199,17 @@
   "r": 24,
   "palm": "koharu_腕_右_手のひら.png"
  },
- "headImage": "koharu_頭のみ.png"
+ "headImage": "koharu_頭のみ.png",
+ "headTurn": {
+  "scrL": {
+   "base": "koharu_頭_斜め_左.png",
+   "closed": "koharu_頭_斜め_左_目閉じ.png",
+   "aa": "koharu_頭_斜め_左_口_あ.png"
+  },
+  "scrR": {
+   "base": "koharu_頭_斜め_右.png",
+   "closed": "koharu_頭_斜め_右_目閉じ.png",
+   "aa": "koharu_頭_斜め_右_口_あ.png"
+  }
+ }
 }

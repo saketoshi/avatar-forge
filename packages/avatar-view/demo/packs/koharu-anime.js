@@ -200,7 +200,7 @@ export default {
    "y": 239,
    "shoulder": [
     188,
-    252
+    253
    ],
    "elbow": [
     163,
@@ -219,7 +219,7 @@ export default {
    "y": 239,
    "shoulder": [
     320,
-    252
+    253
    ],
    "elbow": [
     344,

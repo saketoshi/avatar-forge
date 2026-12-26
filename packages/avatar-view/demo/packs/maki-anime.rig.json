@@ -199,5 +199,17 @@
   "r": 24,
   "palm": "maki_腕_右_手のひら.png"
  },
- "headImage": "maki_頭のみ.png"
+ "headImage": "maki_頭のみ.png",
+ "headTurn": {
+  "scrL": {
+   "base": "maki_頭_斜め_左.png",
+   "closed": "maki_頭_斜め_左_目閉じ.png",
+   "aa": "maki_頭_斜め_左_口_あ.png"
+  },
+  "scrR": {
+   "base": "maki_頭_斜め_右.png",
+   "closed": "maki_頭_斜め_右_目閉じ.png",
+   "aa": "maki_頭_斜め_右_口_あ.png"
+  }
+ }
 }
