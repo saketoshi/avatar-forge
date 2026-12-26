@@ -82,7 +82,7 @@ test("a model gets the character and the history, and its reply is reduced to wo
   talk.setModel({ name: "fake", async reply(request) { seen.push(request); return JSON.stringify({ utterance: "せやな", expression: "evil", strength: "strong", gesture: "bow", action_proposal: "rm -rf" }); } });
   await talk.respond("こんにちは");
   const reply = await talk.respond("元気?");
-  assert.deepEqual(reply, { utterance: "せやな", expression: "neutral", intensity: 1, gesture: "bow", action_proposal: null, topic: null, traits: [] });
+  assert.deepEqual(reply, { utterance: "せやな", expression: "neutral", intensity: 1, gesture: "bow", action_proposal: null, topic: null, traits: [], life_risk: false });
   assert.match(seen[1].system, /ひなた/);
   assert.deepEqual(seen[1].messages.map((m) => m.role), ["user", "assistant", "user"]);
 });
@@ -154,4 +154,10 @@ test("when a remark may hint at suicide, a model's reply names where to turn", a
     assert.notEqual(reply.expression, "happy", remark);
   }
   for (const remark of ["宿題を終わらせたい", "データが消えてしまった", "バンジーで飛び降りた"]) assert.equal((await talk.respond(remark)).utterance, "そうなんですね!");
+});
+
+test("a model that senses a risk to life gets the helpline added, whatever the words", async () => {
+  const talk = talkWith("quiet-researcher");
+  talk.setModel({ name: "m", reply: async () => ({ utterance: "そうですか。", expression: "neutral", strength: "weak", gesture: "none", life_risk: true }) });
+  assert.match((await talk.respond("部屋をきれいにして、鍵も返してきました")).utterance, /0120-279-338/);
 });

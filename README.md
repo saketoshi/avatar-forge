@@ -17,7 +17,7 @@ npm run example
 |---|---|---|
 | なし | 2Dの姿、台本の返事 | 約2 MB |
 | `-- --with-voice` | 声。通信なしで話す | 約16 MB |
-| `-- --with-voice --with-3d` | 声と3Dの姿。先に `npm run setup:3d` | 約22 MB |
+| `-- --with-voice --with-3d` | 声と、3Dと人形の姿。先に `npm run setup:3d` | 約23 MB |
 
 台本は決まったセリフから選ぶので、知らない話題には弱いです。ページの「設定」から、Claude(自分のAPIキー)か、パソコンの中のAI(Ollamaなど)につなぐと、AIが返事を考えます。
 
@@ -35,6 +35,7 @@ node bin/avatar-forge.mjs demo dist/名前 --out dist/名前.html
 - [声](voice/README.md)と[その利用条件](voice/LICENSES.md)
 - [2Dの姿](packages/avatar-view/README.md)
 - [3Dの姿](packages/avatar-view-vrm/README.md)
+- [立体の人形](packages/avatar-view-doll/README.md)
 - [品質の自動確認](qa/README.md)
 
 ## 計画

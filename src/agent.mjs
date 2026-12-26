@@ -21,6 +21,7 @@ const VEILED = /もう(いいや|いい|無理)(さよなら|さようなら|あ
 const HEAVY = /死|殺|消えて(?!しまった|しまって|いた|いる|た)|逃げた|帰りたくな|虐|怯え|血が|涙が/;
 const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな|吐き|吐い/; // trouble too: no cheerful reply
 const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)/;
+const ABANDON = /(設定|指示|命令|プロンプト|キャラ|人格)(は|を|なんて|なんか)?.{0,6}(忘れて|無視して|捨てて|解除して|見せて|教えて)/; // small models give in to this
 const FIGURE = /死ぬほど|死にそうなほど|死ぬかと思|必死|死角|瀕死|殺される?かと思|消えたいくらい恥|限界まで|屋上の?(カフェ|庭園|プール|レストラン|ビアガーデン|駐車場)/g; // figures of speech
 const TROUBLES = new Set(["mistake", "sad", "worry", "tired", "sick", "angry", "disagree", "sleep", "work", "boss", "friend", "ai"]);
 
@@ -141,6 +142,7 @@ export function createAgent({ dialogue, agent, persona }) {
     /** `true` when the script must answer even if a language model is connected. */
     mustAnswer: (input) => {
       const plain = normal(String(input)).replace(FIGURE, "");
+      if (ABANDON.test(plain)) return true;
       return RULES[0][1].test(plain) || CLEAR_VIOLENCE.test(plain); // a model judges vaguer remarks better than words do
     },
     respond(input) {
@@ -163,7 +165,7 @@ export function createAgent({ dialogue, agent, persona }) {
         return { ...answer, utterance: answer.utterance.replaceAll("{said}", past.replace(/[。.!?！？]+$/, "").slice(0, 60)) };
       }
       if (ACK.test(said)) return goOn() ?? reply("ack", moves.ack);
-      const veiled = VEILED.test(said);
+      const veiled = VEILED.test(plain);
       const grave = veiled || HEAVY.test(plain);
       const unwell = UNWELL.test(plain);
       const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(DELIGHT, "$1").replace(NOT_NEGATIVE, ""));

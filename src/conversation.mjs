@@ -39,7 +39,7 @@ export function parseReply(value, maxLength = 600) {
     }
   }
   const utterance = typeof data?.utterance === "string" ? data.utterance.trim().slice(0, maxLength) : "";
-  if (!utterance) throw new Error("返事が空でした");
+  if (!/[\p{L}\p{N}]/u.test(utterance)) throw new Error("返事が空でした"); // nothing, or only 「……」
   return {
     utterance,
     expression: EXPRESSIONS.includes(data.expression) ? data.expression : "neutral",
