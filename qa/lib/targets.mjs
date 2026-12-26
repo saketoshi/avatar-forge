@@ -41,7 +41,8 @@ function buildAll(root, out, views) {
   const voiced = cli("--help").includes("--with-voice") && (carriesVoice || existsSync(voiceCache));
   if (voiced && !carriesVoice && !existsSync(join(root, ".cache"))) symlinkSync(voiceCache, join(root, ".cache"));
   const illustrated = cli("--help").includes("--illustration");
-  const solid = views.includes("3d") && cli("--help").includes("--with-3d");
+  // The doll comes with the 3D parts.
+  const solid = views.some((v) => v === "3d" || v === "doll") && cli("--help").includes("--with-3d");
   if (solid) lend3d(root);
   const examples = join(root, "examples");
   const pages = [];
@@ -68,10 +69,22 @@ function buildAll(root, out, views) {
   return pages;
 }
 
+/**
+ * The page of `before` that `page` is compared with. Characters are matched by name, except that a file with one
+ * character is compared with another such file whatever the two are called.
+ */
+export const pairOf = (page, now, before) => before?.pages.find((p) => (now.single && before.single ? p.view === page.view : p.name === page.name)) ?? null;
+
+/** Each page as it opens, and once more for every look asked for. */
+const inViews = (pages, views) => pages.flatMap((p) => [p, ...views.map((view) => ({ ...p, name: `${p.name}-${view}`, view }))]);
+
 /** Returns {label, pages:[{name, html, packageDir, evidence, root} | {name, buildError}], cleanup}. */
 export function resolveTarget(spec, work, { views = [] } = {}) {
   const path = resolve(spec);
-  if (existsSync(path) && statSync(path).isFile()) return { label: basename(path), pages: cast(path), cleanup() {} };
+  if (existsSync(path) && statSync(path).isFile()) {
+    const pages = cast(path);
+    return { label: basename(path), single: pages.length === 1, pages: inViews(pages, views), cleanup() {} };
+  }
   if (existsSync(join(path, "bin/avatar-forge.mjs"))) {
     let label = basename(path);
     try {
@@ -81,7 +94,7 @@ export function resolveTarget(spec, work, { views = [] } = {}) {
     return { label, pages: buildAll(path, join(work, "build"), views), cleanup() {} };
   }
   if (existsSync(path)) {
-    const pages = readdirSync(path).filter((f) => f.endsWith(".html")).sort().flatMap((f) => cast(join(path, f)));
+    const pages = readdirSync(path).filter((f) => f.endsWith(".html")).sort().flatMap((f) => inViews(cast(join(path, f)), views));
     if (!pages.length) throw new Error(`${spec} にHTMLがありません`);
     return { label: basename(path), pages, cleanup() {} };
   }

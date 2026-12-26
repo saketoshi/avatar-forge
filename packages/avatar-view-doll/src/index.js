@@ -2,6 +2,7 @@
 // createDollAvatarView(container, opts) は avatar-view / avatar-view-vrm と同じ操作を返す。
 import * as THREE from 'three';
 import { outlineMaterial, addOutline } from './outline.js';
+import { toonMaterial } from './toon-shade.js';
 import { createTextVisemes, textToMorae } from './kana.js';
 
 export const DOLL_VARIANTS = {
@@ -34,6 +35,16 @@ export const DOLL_VARIANTS = {
     head: [1.14, 1.02, 1.04], body: 'dress', torsoH: 1.55, legLen: 1.05, legGap: 0.3,
     limbR: 0.17, armLen: 0.8, eye: { w: 0.105, h: 0.21, yaw: 0.3, pitch: -0.1, glint: 0.34 }, simpleEye: true,
     hairStyle: 'bob', cheek: '#ff8a8a', mouthPitch: -0.46,
+  },
+  // E: ほのぼの家庭漫画風。黒いペンの線、マーカー風の塗り、お団子髪とバイザーの店員。
+  manga: {
+    label: 'すっきり線の人形', surface: 'toon', look: 'B', simpleEye: true,
+    shades: 'auto', outline: { screen: true, width: 0.0035 }, // 色ごとの影、画面上で一定の細い線
+    bg: ['#fffdf8', '#fffaf0'],
+    skin: '#ffeadb', hair: '#f08a3c', outfit: '#fff6e6', accent: '#ff9a3d', shoes: '#3a3540',
+    head: [1.16, 1.04, 1.06], body: 'dress', torsoH: 1.5, legLen: 1.3, legGap: 0.3,
+    limbR: 0.18, armLen: 0.8, eye: { w: 0.135, h: 0.24, yaw: 0.32, pitch: -0.13, glint: 0.42 },
+    hairStyle: 'bob', cheek: '#ffb0b0', mouthPitch: -0.46,
   },
   // C: あみぐるみのような、まるい体。ニット帽、手足は短い。
   knit: {
@@ -146,13 +157,21 @@ export function createDollAvatarView(container, opts = {}) {
   const toon = V.surface === 'toon';
   const bump = V.surface === 'clay' || toon ? null : noiseTexture(V.surface);
   const grad = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-  const mOutline = outlineMaterial({ color: '#5a3a44', width: 0.032 });
+  const lookB = V.look === 'B';
+  const mOutline = outlineMaterial({ ...(lookB ? { color: '#4a3540', width: 0.02 } : { color: '#5a3a44', width: 0.032 }), ...(V.outline || {}) }); // V.outline: { screen: true, width: 0.004 } で画面上の太さを一定に
+  let marker = null;
+  if (lookB && opts.marker) { // マーカーのむらと斜線の模様（古い漫画風。既定では使わない）
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    let sd = 11; const rnd = () => ((sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(0,0,0,${0.008 + rnd() * 0.022})`; g.lineWidth = 6 + rnd() * 14; const y = rnd() * 256; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y + (rnd() - 0.5) * 30); g.stroke(); }
+    for (let k = 0; k < 3; k++) { const cx = rnd() * 256, cy = rnd() * 256; g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.3; for (let j = 0; j < 7; j++) { g.beginPath(); g.moveTo(cx + j * 6, cy); g.lineTo(cx + j * 6 - 16, cy + 26 + rnd() * 8); g.stroke(); } }
+    marker = new THREE.CanvasTexture(c); marker.wrapS = marker.wrapT = THREE.RepeatWrapping; marker.repeat.set(1, 1); marker.colorSpace = THREE.SRGBColorSpace; }
   const mat = (color, o = {}) => {
-    if (toon) return new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
+    if (toon) return toonMaterial(color, { gradientMap: grad, map: marker, shade: V.shades === 'auto' ? 'auto' : undefined, ...o }); // o.shade で部品ごとの影色、V.shades: 'auto' で色ごとの影色
     if (V.surface === 'clay') return new THREE.MeshPhysicalMaterial({ color, roughness: 0.6, clearcoat: 0.22, clearcoatRoughness: 0.5, ...o });
     return new THREE.MeshStandardMaterial({ color, roughness: 1, bumpMap: bump, bumpScale: V.surface === 'knit' ? 1.6 : 0.9, ...o });
   };
-  const mSkin = mat(V.skin), mHair = mat(V.hair), mOutfit = mat(V.outfit), mAccent = mat(V.accent), mShoes = mat(V.shoes);
+  const mSkin = lookB ? new THREE.MeshToonMaterial({ color: V.skin, gradientMap: grad }) : mat(V.skin), mHair = mat(V.hair), mOutfit = mat(V.outfit), mAccent = mat(V.accent), mShoes = mat(V.shoes);
   const mInner = mat(cInner), mPants = mat(!char ? V.accent : ['labcoat', 'jacket', 'blazer', 'cardigan'].includes(kind) ? new THREE.Color(cInner).multiplyScalar(0.85) : new THREE.Color(V.outfit).multiplyScalar(0.55));
   const mEye = V.simpleEye ? new THREE.MeshBasicMaterial({ color: '#2a1c20' }) : new THREE.MeshPhysicalMaterial({ color: char && st.eyes?.color ? new THREE.Color(st.eyes.color).lerp(new THREE.Color('#1c1418'), 0.62) : '#2b2026', roughness: 0.15, clearcoat: 1 });
   const mLine = new THREE.MeshStandardMaterial({ color: '#cf5f58', roughness: 0.8 });
@@ -184,7 +203,17 @@ export function createDollAvatarView(container, opts = {}) {
     if (kind === 'labcoat') { const pen = mesh(new THREE.CapsuleGeometry(0.025, 0.14, 4, 6), mAccent); pen.position.set(0.3, H - 0.75, prof[17].x * 0.93); hips.add(pen); } }
   const shoulderR = V.body === 'dress' ? 0.46 : V.body === 'capsule' ? 0.6 : 0.8;
   const shoulderY = H - (V.body === 'bean' ? 0.75 : 0.42);
-  if (V.body === 'dress' && !apron) { // えり
+  if (lookB) {
+    const mNavy = mat('#2b3a7a'), mApron = mAccent;
+    const skirt = mesh(new THREE.CylinderGeometry(0.74, 1.12, 0.85, 28, 1, true), mNavy); skirt.position.y = 0.0; hips.add(skirt);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; const pl = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.6, 3, 4), new THREE.MeshBasicMaterial({ color: '#141a3a' })); pl.position.set(Math.sin(a) * 0.95, 0.0, Math.cos(a) * 0.95); pl.rotation.set(Math.cos(a) * -0.42, 0, Math.sin(a) * 0.42); hips.add(pl); }
+    const bib = mesh(new THREE.CylinderGeometry(0.5, 0.8, 0.85, 20, 1, true, -0.8, 1.6), mApron); bib.position.y = 0.82; hips.add(bib);
+    const lap = mesh(new THREE.CylinderGeometry(0.8, 1.08, 0.62, 20, 1, true, -1.0, 2.0), mApron); lap.position.y = 0.2; hips.add(lap);
+    const pk = mesh(new THREE.SphereGeometry(0.2, 14, 10), mat('#f07a12')); pk.scale.set(1.2, 0.9, 0.25); pk.position.set(0.3, 0.22, 0.96); hips.add(pk);
+    const fish = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd23e' })); fish.scale.set(1.5, 0.9, 0.5); fish.position.set(0.3, 0.22, 1.02); hips.add(fish);
+    for (const sg of [1, -1]) { const st2 = mesh(new THREE.CapsuleGeometry(0.06, 0.45, 4, 8), mApron); st2.position.set(sg * 0.3, H - 0.22, 0.42); st2.rotation.set(-0.5, 0, sg * -0.15); hips.add(st2); }
+    const neckband = mesh(new THREE.TorusGeometry(0.4, 0.1, 10, 24), mOutfit); neckband.rotation.x = Math.PI / 2; neckband.position.y = H - 0.12; hips.add(neckband);
+  } else if (V.body === 'dress' && !apron) { // えり
     const collar = mesh(new THREE.TorusGeometry(0.4, 0.11, 12, 32), mAccent); collar.rotation.x = Math.PI / 2; collar.position.y = H - 0.14; collar.scale.set(1, 1, 0.7); hips.add(collar);
     for (const y of [H - 0.75, H - 1.2]) { const b = mesh(new THREE.SphereGeometry(0.07, 12, 12), mAccent); b.position.set(0, y, 0.98 - 0.56 * Math.pow(y / H + 0.14, 0.9) + 0.04); hips.add(b); }
   } else if (V.body === 'dress') {
@@ -204,10 +233,11 @@ export function createDollAvatarView(container, opts = {}) {
   };
   const arms = [], legs = [];
   for (const s of [1, -1]) {
-    const arm = makeLimb(V.armLen, V.limbR, (V.body === 'dress' && !char) ? mSkin : apron ? mInner : mOutfit, mSkin, [1, 1, 1]);
+    const arm = makeLimb(V.armLen, V.limbR, (V.body === 'dress' && !char && !lookB) ? mSkin : apron ? mInner : mOutfit, mSkin, [1, 1, 1]);
     arm.position.set(s * (shoulderR + V.limbR * 0.4), shoulderY, 0); hips.add(arm); arms.push(arm);
     const leg = makeLimb(V.legLen - V.limbR * 0.9, V.limbR * 1.08, V.body === 'bean' ? mOutfit : V.body === 'capsule' ? mPants : mSkin, mShoes, [1.1, 0.8, 1.5]);
     leg.children[1].position.z = V.limbR * 0.45;
+    if (lookB) { const sock = mesh(new THREE.CylinderGeometry(V.limbR * 1.25, V.limbR * 1.3, 0.2, 14), mat('#ffffff')); sock.position.y = -(V.legLen - V.limbR * 0.9) + 0.18; leg.add(sock); leg.children[1].scale.set(1.25, 0.95, 1.75); }
     leg.position.set(s * V.legGap, 0.1, 0); hips.add(leg); legs.push(leg);
   }
 
@@ -236,6 +266,7 @@ export function createDollAvatarView(container, opts = {}) {
     } else ball = mesh(new THREE.SphereGeometry(1, 24, 18), mEye, false);
     ball.scale.set(V.eye.w, V.eye.h, 0.045); e.add(ball);
     const gl = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mWhite); gl.scale.set(V.eye.w * V.eye.glint, V.eye.w * V.eye.glint, 0.01); gl.position.set(V.eye.w * 0.3, V.eye.h * 0.36, 0.045); ball.userData.gl = gl; e.add(gl);
+    if (lookB) { const g2 = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), mWhite); g2.scale.set(V.eye.w * 0.2, V.eye.w * 0.2, 0.01); g2.position.set(-V.eye.w * 0.3, -V.eye.h * 0.42, 0.045); gl.add(g2); g2.scale.multiplyScalar(1 / (V.eye.w * V.eye.glint)); g2.position.set(-1.6, -3.6, 0.1); }
     const arc = mesh(new THREE.TorusGeometry(V.eye.w * 1.05, 0.026, 8, 20, Math.PI), mEye, false); arc.position.y = -V.eye.h * 0.25; arc.visible = false; e.add(arc);
     eyes.push(ball); arcs.push(arc);
     const b = onFace(s * V.eye.yaw * 1.02, V.eye.pitch + (toon ? 0.36 : 0.27));
@@ -259,15 +290,18 @@ export function createDollAvatarView(container, opts = {}) {
   if (V.hairStyle === 'buzz') { cap(mHair, 1.02, 1.5, -0.78); }
   else if (V.hairStyle === 'bald') { cap(mHair, 1.02, 1.15, -1.5); }
   else if (['bob', 'long', 'pony'].includes(V.hairStyle)) {
-    cap(mHair, 1.05, 1.9, -0.62);
+    cap(mHair, 1.05, lookB ? 1.62 : 1.9, -0.62);
     if (V.hairStyle === 'long') { const back = mesh(new THREE.SphereGeometry(1, 24, 18), mHair); back.scale.set(hx * 0.95, 1.25, 0.5); back.position.set(0, -0.75, -0.55); head.add(back); }
     if (V.hairStyle === 'pony') { const tail = mesh(new THREE.SphereGeometry(0.36, 18, 14), mHair); tail.scale.set(0.8, 1.7, 0.8); tail.position.set(0, 0.05, -hz * 1.12); tail.rotation.x = 0.35; head.add(tail); }
     // アニメ調の前髪は、先のとがった束を並べる
-    if (toon) { const fy = hy * (acc === 'bandana' ? 0.53 : 0.6);
-      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 0.52), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = 0.52; head.add(slab); // 頭の丸みに沿った前髪
+    if (toon) { const fy = hy * (lookB ? 0.46 : acc === 'bandana' ? 0.53 : 0.6);
+      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, lookB ? 0.62 : 0.52), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = lookB ? 0.6 : 0.52; head.add(slab); // 頭の丸みに沿った前髪
       for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.ConeGeometry(0.23, 0.3, 4), mHair); f.scale.set(1, 1, 0.4); f.rotation.set(0.35, Math.PI / 4, Math.PI + i * 0.09); f.position.set(i * 0.37, fy - 0.1 + (i % 2 ? 0.04 : 0) - Math.abs(i) * 0.02, hz * (0.9 - Math.abs(i) * 0.085)); head.add(f); }
-      for (const s2 of [1, -1]) { const l = mesh(new THREE.SphereGeometry(0.62, 20, 16), mHair); l.scale.set(0.62, 1.25, 1.0); l.position.set(s2 * hx * 1.0, -0.3, 0.05); head.add(l);
-        const tip = mesh(new THREE.ConeGeometry(0.3, 0.6, 4), mHair); tip.rotation.set(0, Math.PI / 4, Math.PI + s2 * 0.5); tip.scale.set(1, 1, 0.8); tip.position.set(s2 * hx * 1.12, -0.95, 0.1); head.add(tip); }
+      for (const s2 of [1, -1]) { const l = mesh(new THREE.SphereGeometry(0.62, 20, 16), mHair); l.scale.set(lookB ? 0.5 : 0.62, lookB ? 1.1 : 1.25, lookB ? 0.85 : 1.0); l.position.set(s2 * hx * (lookB ? 1.04 : 1.0), lookB ? -0.22 : -0.3, lookB ? -0.28 : 0.05); head.add(l);
+        const tip = mesh(new THREE.ConeGeometry(0.3, 0.6, 4), mHair); tip.rotation.set(0, Math.PI / 4, Math.PI + s2 * 0.5); tip.scale.set(1, 1, 0.8); tip.position.set(s2 * hx * 1.12, lookB ? -0.8 : -0.95, lookB ? -0.25 : 0.1); head.add(tip); }
+      if (lookB) { const mPen = new THREE.MeshBasicMaterial({ color: '#7a3d0c' });
+        for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.SphereGeometry(0.27, 18, 14), mHair); f.scale.set(1.05, 0.95, 0.42); f.position.set(i * 0.33, hy * 0.42 - Math.abs(i) * 0.03 + (i % 2 ? 0.03 : 0), hz * (0.99 - Math.abs(i) * 0.06)); head.add(f); }
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 5, 24, 1.5), new THREE.MeshBasicMaterial({ color: '#ffc98a' })); band.position.set(0, hy * 0.08, hz * 0.58); band.rotation.set(-0.55, 0, Math.PI / 2 - 0.75); head.add(band); }
       const gl2 = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 })); gl2.scale.set(0.3, 0.1, 0.05); gl2.position.set(-0.5, hy * 0.98, hz * 0.78); gl2.rotation.set(-0.9, 0, 0.35); head.add(gl2); }
     else { const f = mesh(new THREE.SphereGeometry(1, 28, 18), mHair); f.scale.set(hx * 0.78, acc === 'bandana' ? 0.26 : 0.4, acc === 'bandana' ? 0.4 : 0.5); f.position.set(-0.22, hy * (acc === 'bandana' ? 0.5 : 0.6), hz * (acc === 'bandana' ? 0.7 : 0.62)); f.rotation.z = 0.32; head.add(f);
       const f2 = mesh(new THREE.SphereGeometry(1, 20, 14), mHair); f2.scale.set(hx * 0.4, acc === 'bandana' ? 0.24 : 0.36, acc === 'bandana' ? 0.34 : 0.42); f2.position.set(0.62, hy * 0.56, hz * 0.52); f2.rotation.z = -0.5; head.add(f2); }
@@ -295,6 +329,13 @@ export function createDollAvatarView(container, opts = {}) {
     { const k = mesh(new THREE.SphereGeometry(0.2, 12, 10), mB); k.position.set(hx * 1.02, hy * 0.5, 0.2); head.add(k); for (const r of [0.5, -0.9]) { const e = mesh(new THREE.ConeGeometry(0.16, 0.42, 10), mB); e.position.set(hx * 1.02 + 0.2, hy * 0.5 + (r > 0 ? 0.14 : -0.2), 0.2); e.rotation.z = r > 0 ? 1.0 : 2.3; head.add(e); } }
      }
   if (acc === 'hairclip') { const c = mesh(new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), mat(pick(st, ['accessory.color'], '#ffd15c'))); c.position.set(0.62, hy * 0.52, hz * 0.72); c.rotation.z = 0.9; head.add(c); }
+  if (lookB) {
+    for (const sg of [1, -1]) { const bx = sg * hx * 1.2, by = hy * 0.34, bz = -0.12; const bun = mesh(new THREE.SphereGeometry(0.46, 24, 18), mHair); bun.position.set(bx, by, bz); head.add(bun);
+      const mPen = new THREE.MeshBasicMaterial({ color: '#7a3d0c' });
+      const shn = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 })); shn.scale.set(0.13, 0.07, 0.02); shn.position.set(bx - 0.14, by + 0.2, bz + 0.42); shn.rotation.z = 0.5; head.add(shn); }
+    const mCap = mat('#7fd0f0'); const capB = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 1.12), mCap); capB.scale.set(hx * 1.17, hy * 1.17, hz * 1.17); capB.rotation.x = -0.12; head.add(capB);
+    const rimL = new THREE.Mesh(new THREE.TorusGeometry(Math.sin(1.12), 0.02, 5, 48), new THREE.MeshBasicMaterial({ color: '#3a8fb5' })); rimL.rotation.x = Math.PI / 2; rimL.position.y = Math.cos(1.12) * 1.0 + 0.03; capB.add(rimL);
+  }
   const topY = V.legLen + H + hy * 1.9;
   const framing = opts.framing || 'full';
   function resize() {
@@ -310,8 +351,11 @@ export function createDollAvatarView(container, opts = {}) {
 
   // ---- 動き ----
   const S = { state: 'idle', expr: { ...EXPRESSIONS.neutral }, target: EXPRESSIONS.neutral, exprName: 'neutral', vis: [0.1, 0], visT: [0.1, 0],
-    gesture: null, gT: 0, blink: 0, nextBlink: 1.5, t: 0, speaking: null, energy: ((opts.motion && opts.motion.energy) ?? 1) * 0.6, tempo: (opts.motion && opts.motion.tempo) ?? 1, expressive: (opts.motion && opts.motion.expressiveness) ?? 1 };
-  const GEST = { wave: 1.8, nod: 0.9, bow: 1.4, cheer: 1.3, shake: 1.0, tilt: 1.2 };
+    gesture: null, gT: 0, blink: 0, nextBlink: 1.5, t: 0, speaking: null, energy: ((opts.motion && opts.motion.energy) ?? 1) * 0.6, tempo: (opts.motion && opts.motion.tempo) ?? 1, expressive: (opts.motion && opts.motion.expressiveness) ?? 1,
+    // 性格の値: 手ぶりの大きさ、うつむきがちか、まばたきの多さ（どれも無ければ中くらい）
+    gaze: [0, 0], gazeTo: [0, 0], glanceT: 1.2,
+    talk: (opts.motion && opts.motion.talk) ?? 0.6, gazeDown: (opts.motion && opts.motion.gazeDown) ?? 0, blinkRate: (opts.motion && opts.motion.blinkRate) ?? 1 };
+  const GEST = { walk: 3.0, wave: 1.8, nod: 0.9, bow: 1.4, cheer: 1.3, shake: 1.0, tilt: 1.2 };
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = (x) => Math.sin(Math.min(Math.max(x, 0), 1) * Math.PI);
 
@@ -319,11 +363,25 @@ export function createDollAvatarView(container, opts = {}) {
     S.t += dt * S.tempo; const t = S.t, k = 1 - Math.exp(-dt * 10), E = S.energy;
     for (const key in S.expr) S.expr[key] = lerp(S.expr[key], S.target[key], k);
     S.vis[0] = lerp(S.vis[0], S.visT[0], 1 - Math.exp(-dt * 22)); S.vis[1] = lerp(S.vis[1], S.visT[1], 1 - Math.exp(-dt * 22));
-    S.nextBlink -= dt; if (S.nextBlink < 0) { S.blink = 0.14; S.nextBlink = 2.2 + Math.random() * 3; }
+    S.nextBlink -= dt; if (S.nextBlink < 0) { S.blink = 0.14; S.nextBlink = (2.2 + Math.random() * 3) / S.blinkRate; }
     S.blink = Math.max(0, S.blink - dt);
     const blinkK = S.blink > 0 ? 0.1 + 0.9 * Math.abs(S.blink - 0.07) / 0.07 : 1;
     const ex = S.expr, arcOn = ex.arc > 0.5 && !toon, eo = toon ? Math.max(ex.open, ex.arc) : ex.open;
     eyes.forEach((e, i) => { e.visible = !arcOn; if (e.userData.lash) e.userData.lash.visible = !arcOn && blinkK > 0.5; e.userData.gl.visible = !arcOn && blinkK > 0.5 && ex.eyeY > 0.4; e.scale.y = V.eye.h * ex.eyeY * blinkK; arcs[i].visible = arcOn; });
+    // 視線: 黒目と反射を目の中で少しずらす（単純な目のときだけ。大きさはまばたきと表情が毎フレーム書くので触らない）
+    if (V.simpleEye) {
+      S.glanceT -= dt;
+      if (S.glanceT < 0) {
+        // ふだんは相手を見て、ときどき横や下へそらす。考え中は斜め上、うつむきがちな性格は下が増える
+        const away = Math.random() < (S.state === 'listening' ? 0.12 : 0.35 + S.gazeDown * 0.5);
+        const down = Math.random() < 0.25 + S.gazeDown;
+        S.gazeTo = S.state === 'thinking' ? [0.7, 0.8] : away ? [down ? (Math.random() - 0.5) * 0.6 : (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5), down ? -0.9 : (Math.random() - 0.5) * 0.4] : [0, 0];
+        S.glanceT = (away ? 0.5 + Math.random() * 0.9 : 1.6 + Math.random() * 2.6) / S.tempo;
+      }
+      const k = 1 - Math.exp(-14 * dt); S.gaze[0] += (S.gazeTo[0] - S.gaze[0]) * k; S.gaze[1] += (S.gazeTo[1] - S.gaze[1]) * k;
+      const gx = S.gaze[0] * V.eye.w * 0.3, gy = S.gaze[1] * V.eye.w * 0.22;
+      eyes.forEach((e) => { e.position.x = gx; e.position.y = gy; e.userData.gl.position.x = V.eye.w * 0.3 + gx; e.userData.gl.position.y = V.eye.h * 0.36 + gy; });
+    }
     brows.forEach((b) => { b.children[0].rotation.z = Math.PI / 2 - b.userData.s * ex.brow; b.position.y = b.userData.y0 + ex.browY; });
     cheeks.forEach((c) => { c.material.opacity = toon ? 0.9 : Math.min(ex.cheek * 0.7, 0.95); c.scale.set(1.15 * (1 + ex.puff * 0.35), 0.8 * (1 + ex.puff * 0.35), 1); });
     tears.forEach((d) => { d.visible = ex.tear > 0.4; d.position.y = -((t * 0.35) % 0.22); });
@@ -336,16 +394,20 @@ export function createDollAvatarView(container, opts = {}) {
 
     // 待機: 呼吸とゆれ
     const br = Math.sin(t * 1.7);
-    let headX = Math.sin(t * 0.7) * 0.03, headY = Math.sin(t * 0.43) * 0.08 * E, headZ = Math.sin(t * 0.55) * 0.04 * E;
+    // うつむきがちな性格は、頭を少し下げ、ときどきさらに目線を落とす
+    let headX = Math.sin(t * 0.7) * 0.03 + S.gazeDown * (0.1 + 0.12 * Math.max(0, Math.sin(t * 0.31 + 1.3))), headY = Math.sin(t * 0.43) * 0.08 * E, headZ = Math.sin(t * 0.55) * 0.04 * E;
     let bodyY = br * 0.025, bodyRz = Math.sin(t * 0.85) * 0.025 * E + (toon ? 0.07 : 0), bodyRx = V.stoop || 0, sqY = 1 + br * 0.012;
     let aZ = [0.22 + br * 0.03 + (toon ? 0.35 : 0), -0.22 - br * 0.03 - (toon ? 0.1 : 0)], aX = [0, toon ? -0.3 : 0], jump = 0;
     if (toon) headZ -= 0.08;
     headX += ex.droop * 0.2 - (V.stoop || 0) * 0.6; aZ[0] -= ex.droop * 0.14; aZ[1] += ex.droop * 0.14; bodyRx += ex.droop * 0.05;
     if (S.state === 'listening') { headX += 0.06 + Math.max(0, Math.sin(t * 2.2)) * 0.07; headZ += 0.1; bodyRx = 0.04; }
     if (S.state === 'thinking') { headZ -= 0.2; headY += 0.18; headX -= 0.08; aX[1] = -2.25; aZ[1] = 0.5; }
-    if (S.state === 'speaking' || S.speaking) { bodyY += Math.abs(Math.sin(t * 5)) * 0.05 * (0.5 + E); headX += Math.sin(t * 5) * 0.05; headZ += Math.sin(t * 2.5) * 0.05; aX[0] = -0.35 + Math.sin(t * 2.6) * 0.25 * E; aX[1] = -0.35 + Math.sin(t * 2.6 + 1.6) * 0.25 * E; aZ[0] += 0.15; aZ[1] -= 0.15; }
+    const talkSize = 0.35 + S.talk / 0.6 * 0.65; // 中くらい（0.6）で今までと同じ大きさ
+    if (S.state === 'speaking' || S.speaking) { bodyY += Math.abs(Math.sin(t * 5)) * 0.05 * (0.5 + E); headX += Math.sin(t * 5) * 0.05; headZ += Math.sin(t * 2.5) * 0.05; aX[0] = -0.35 + Math.sin(t * 2.6) * 0.25 * E * talkSize; aX[1] = -0.35 + Math.sin(t * 2.6 + 1.6) * 0.25 * E * talkSize; aZ[0] += 0.15; aZ[1] -= 0.15; }
+    let walk = 0, turn = 0; const w3 = (x) => Math.min(1, Math.min(x, 1 - x) * 8);
     if (S.gesture) {
       S.gT += dt; const p = S.gT / GEST[S.gesture], w = ease(p);
+      if (S.gesture === 'walk') { const ph = p * Math.PI * 8; walk = Math.sin(ph) * w3(p); aX[0] = lerp(aX[0], walk * 0.7, 0.9); aX[1] = lerp(aX[1], -walk * 0.7, 0.9); bodyY += Math.abs(Math.cos(ph)) * 0.07 * w3(p); turn = 0.55 * w3(p); headZ += walk * 0.04; }
       if (S.gesture === 'wave') { aZ[0] = lerp(aZ[0], 2.55 + Math.sin(t * 11) * 0.28, Math.min(w * 3, 1)); headZ += 0.12 * w; }
       if (S.gesture === 'nod') headX += Math.sin(p * Math.PI * 4) * 0.22 * w + 0.05 * w;
       if (S.gesture === 'shake') headY += Math.sin(p * Math.PI * 4) * 0.3 * w;
@@ -355,7 +417,8 @@ export function createDollAvatarView(container, opts = {}) {
       if (p >= 1) S.gesture = null;
     }
     root.position.y = jump; hips.position.y = V.legLen + bodyY; hips.rotation.set(bodyRx, 0, bodyRz); torso.scale.y = sqY;
-    legs.forEach((l, li) => { l.rotation.x = -bodyRx; l.rotation.z = -bodyRz + (toon ? (li === 0 ? 0.2 : -0.04) : 0); l.scale.y = 1 - bodyY / V.legLen; });
+    root.rotation.y = lerp(root.rotation.y, turn, k);
+    legs.forEach((l, li) => { l.rotation.x = -bodyRx + (li === 0 ? -walk : walk) * 0.6; l.rotation.z = -bodyRz + (toon ? (li === 0 ? 0.2 : -0.04) : 0); l.scale.y = 1 - bodyY / V.legLen; });
     neck.rotation.set(headX, headY, headZ);
     arms[0].rotation.x = lerp(arms[0].rotation.x, aX[0], k); arms[0].rotation.z = lerp(arms[0].rotation.z, aZ[0], k);
     arms[1].rotation.x = lerp(arms[1].rotation.x, aX[1], k); arms[1].rotation.z = lerp(arms[1].rotation.z, aZ[1], k);
@@ -393,9 +456,9 @@ export function createDollAvatarView(container, opts = {}) {
     },
     stopSpeaking,
     dispose() { disposed = true; cancelAnimationFrame(raf); stopSpeaking(); ro && ro.disconnect(); renderer.dispose(); canvas.remove(); },
-    debug: { step(dt) { update(dt); renderer.render(scene, camera); }, snapshot: () => ({ state: S.state, expression: S.exprName, viseme: [...S.vis], gesture: S.gesture, heads: +(topY / (hy * 2)).toFixed(2) }) },
+    debug: { step(dt) { update(dt); renderer.render(scene, camera); }, snapshot: () => ({ gaze: [...S.gaze], state: S.state, expression: S.exprName, viseme: [...S.vis], gesture: S.gesture, heads: +(topY / (hy * 2)).toFixed(2) }) },
   };
   return api;
 }
 export const EXPRESSION_NAMES = Object.keys(EXPRESSIONS);
-export const GESTURE_NAMES = ['wave', 'nod', 'bow', 'cheer', 'shake', 'tilt'];
+export const GESTURE_NAMES = ['walk', 'wave', 'nod', 'bow', 'cheer', 'shake', 'tilt'];

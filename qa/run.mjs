@@ -9,7 +9,7 @@ import { lighthouseRun } from "./lib/lighthouse.mjs";
 import { compare } from "./lib/metrics.mjs";
 import { pictures, writeReport } from "./lib/report.mjs";
 import { staticChecks } from "./lib/static.mjs";
-import { resolveTarget, voiceCache } from "./lib/targets.mjs";
+import { pairOf, resolveTarget, voiceCache } from "./lib/targets.mjs";
 
 const USAGE = `使い方:
   node run.mjs [--new <対象>] [--old <対象>] [--out <フォルダ>] [--only <キャラ>] [--quick] [--views <見た目>]
@@ -38,7 +38,7 @@ const say = (text) => console.error(text);
 
 /** Runs a check; when the tool itself breaks, that is recorded instead of passing for a clean result. */
 async function guard(result, name, fn) {
-  try { Object.assign(result, await fn()); } catch (error) { if (!error.notOffered) result.tool_failures.push(`${name}: ${error.message.split("\n")[0]}`); }
+  try { Object.assign(result, await fn()); } catch (error) { if (error.notOffered) say(`${name}: ${error.message}。飛ばします`); else result.tool_failures.push(`${name}: ${error.message.split("\n")[0]}`); }
 }
 
 async function each(jobs, limit) {
@@ -53,8 +53,7 @@ async function main() {
   try {
     const now = resolveTarget(opt.new, join(work, "new"), { views }); targets.push(now);
     const before = opt.old ? resolveTarget(opt.old, join(work, "old"), { views }) : null; if (before) targets.push(before);
-    // A single file against a single file is compared whatever the two are called.
-    const pair = (page) => (before?.pages.length === 1 && now.pages.length === 1 ? before.pages[0] : before?.pages.find((p) => p.name === page.name)) ?? null;
+    const pair = (page) => pairOf(page, now, before);
     const wanted = now.pages.filter((p) => !opt.only || p.name === opt.only || views.some((v) => p.name === `${opt.only}-${v}`));
     if (!wanted.length) throw new Error("調べるキャラがありません");
 
