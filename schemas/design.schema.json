@@ -233,6 +233,13 @@
         },
         "note": {
           "type": "string"
+        },
+        "dialect": {
+          "enum": [
+            "standard",
+            "kansai"
+          ],
+          "description": "Left out, it follows the speech style of the personality."
         }
       },
       "required": [

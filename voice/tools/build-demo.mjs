@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One page to listen to the voices, which opens from disk: node voice/tools/build-demo.mjs out.html
 import { readFileSync, writeFileSync } from "node:fs";
-import { bundle, CSP, data, script, voiceModels } from "../../src/demo.mjs";
+import { bundle, CSP, data, script, textsOf, voiceLines, voiceModels } from "../../src/demo.mjs";
 import { buildVoice } from "../profile.mjs";
 import { VOICES } from "../voices.mjs";
 
@@ -17,6 +17,7 @@ const shared = ["東京都の人口は約1400万人、GDPは世界何位？ Chat
 const fill = {
   CSP, CREDIT: [...new Set(cast.map((c) => c.voice.license))].join("、"), DATA: data({ cast, shared }),
   MODELS: data(Object.fromEntries(Object.entries(voiceModels()).map(([key, bytes]) => [key, bytes.toString("base64")]))),
+  LINES: data(voiceLines(cast.map((c) => c.voice), textsOf(cast.map((c) => c.lines)))),
   WORKER: script(await bundle("../voice/worker.mjs")), APP: script(await bundle("../voice/demo/app.mjs")),
 };
 writeFileSync(process.argv[2] ?? "voice-demo.html", read("voice/demo/index.html").replace(/\{\{([A-Z]+)\}\}/g, (_, key) => fill[key]));

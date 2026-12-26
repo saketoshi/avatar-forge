@@ -41,9 +41,9 @@
   "voice": {
     "origin": "ai_proposal",
     "provider": "chibi-tts",
-    "voice_id": "mio",
+    "voice_id": "haru",
     "speed": 1.08,
-    "note": "標準の声。関西弁の抑揚は再現できず、文字どおりの読み上げになる。"
+    "note": "明るくよく通る高めの声。大阪のアクセントで話す。"
   },
   "dialogue": {
     "origin": "ai_proposal",

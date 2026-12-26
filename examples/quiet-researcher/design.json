@@ -41,9 +41,9 @@
   "voice": {
     "origin": "ai_proposal",
     "provider": "chibi-tts",
-    "voice_id": "yamato",
+    "voice_id": "shizu",
     "speed": 0.95,
-    "note": "標準の声。落ち着いた話し方に合わせて少し遅くした。"
+    "note": "落ち着いた低めの、やや乾いた声。間を長めに取る。"
   },
   "dialogue": {
     "origin": "ai_proposal",

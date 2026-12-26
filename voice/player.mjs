@@ -1,5 +1,5 @@
 // The avatar's voice in a page.
-//   const voice = createVoice(voiceJson, {models, createWorker});
+//   const voice = createVoice(voiceJson, {models, lines, createWorker});
 //   await voice.prepare()                                        from a click; rejects when there can be no voice
 //   await voice.speak(text, {expression, intensity, queue}) ->  once it is heard: {analyser, durationMs, done}, null if it was stopped before
 //   voice.stop(); voice.as(otherVoiceJson); voice.close()
@@ -26,8 +26,14 @@ const workerOnPage = () => {
   return worker;
 };
 
-/** `models`: the bytes the engine loads, or a function (onProgress) => them. */
-export function createVoice(voice, { models, createWorker = workerOnPage } = {}) {
+const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer;
+
+/**
+ * `models`: the bytes the engine loads, or a function (onProgress) => them.
+ * `lines`: {voice id: {text: {audio (base64 of an MP3), mouth, volume}}}, what was spoken beforehand with a better, slower
+ * engine in the same voice. Every other text is made here.
+ */
+export function createVoice(voice, { models, lines = {}, createWorker = workerOnPage } = {}) {
   let context, analyser, worker, ready, seq = 0, frame = 0;
   let speaking = [];                                    // what is heard or waits to be, in order
   const waiting = new Map(), listeners = new Map();
@@ -73,6 +79,7 @@ export function createVoice(voice, { models, createWorker = workerOnPage } = {})
   function finish(item, stopped) {
     if (item.finished) return;
     item.finished = true;
+    item.isReady();
     leave(item);
     item.resolve(null);                                 // when nothing was heard yet; later calls do nothing
     if (item.started) emit("end", { text: item.text, stopped });
@@ -90,9 +97,21 @@ export function createVoice(voice, { models, createWorker = workerOnPage } = {})
     }
   };
 
-  function play(item, { audio, sampleRate, mouth, pause, part }) {
+  function made({ audio, sampleRate }) {
     const buffer = context.createBuffer(1, audio.length, sampleRate);
     buffer.copyToChannel(audio, 0);
+    return buffer;
+  }
+
+  function complete(item) {
+    item.complete = true;
+    item.isReady();
+    const last = item.parts.at(-1);
+    if (last) item.timer = setTimeout(() => finish(item, false), Math.max(0, (last.to - context.currentTime) * 1000 + 20));
+    else finish(item, false);
+  }
+
+  function play(item, buffer, { mouth, pause, part }) {
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffer;
     source.connect(gain).connect(analyser);
@@ -136,6 +155,8 @@ export function createVoice(voice, { models, createWorker = workerOnPage } = {})
       if (!queue) stop();
       const item = { id: ++seq, text, parts: [], seconds: 0, complete: false, started: false, finished: false };
       item.end = new Promise((resolve) => { item.done = resolve; });
+      item.ready = new Promise((resolve) => { item.isReady = resolve; });     // all of it is made
+      const before = speaking.at(-1)?.ready;
       speaking.push(item);
       return new Promise((resolve, reject) => {
         item.resolve = resolve;
@@ -144,18 +165,23 @@ export function createVoice(voice, { models, createWorker = workerOnPage } = {})
           finish(item, true);
           emit("error", error);
         };
-        this.prepare().then(() => !item.finished && ask(), failed);
-        const ask = () => {
+        this.prepare().then(() => before).then(() => !item.finished && ask()).catch(failed);
+        const ask = async () => {
+          const line = lines[voice.voice_id]?.[text];
+          if (line) {
+            try {
+              const buffer = await context.decodeAudioData(bytes(line.audio));
+              if (item.finished) return;
+              play(item, buffer, { mouth: line.mouth, pause: 0.2, part: text });
+              return complete(item);
+            } catch (error) { console.warn("voice line:", error); }          // made here instead
+            if (item.finished) return;
+          }
           waiting.set(item.id, (m) => {
             if (m.error) failed(new Error(m.error));
-            else if (m.audio) play(item, m);
+            else if (m.audio) play(item, made(m), m);
             else if (m.seconds !== undefined) item.seconds = m.seconds;
-            else if (m.end) {
-              item.complete = true;
-              const last = item.parts.at(-1);
-              if (last) item.timer = setTimeout(() => finish(item, false), Math.max(0, (last.to - context.currentTime) * 1000 + 20));
-              else finish(item, false);
-            }
+            else if (m.end) complete(item);
           });
           worker.postMessage({ id: item.id, type: "speak", text, voice, emotion: expression, intensity });
         };

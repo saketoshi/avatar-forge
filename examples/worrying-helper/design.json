@@ -41,9 +41,9 @@
   "voice": {
     "origin": "ai_proposal",
     "provider": "chibi-tts",
-    "voice_id": "mio",
+    "voice_id": "nagomi",
     "speed": 0.98,
-    "note": "標準の声。やわらかい話し方に合わせて、店員の見本より遅くした。"
+    "note": "やわらかく控えめな声。間を長めに取る。"
   },
   "dialogue": {
     "origin": "ai_proposal",

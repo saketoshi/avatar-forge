@@ -1,5 +1,5 @@
 // Builds the demo: one HTML file with the avatar, the conversation and the voice runtime, which opens from disk.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -41,6 +41,20 @@ export const CSP = `<meta http-equiv="Content-Security-Policy" content="default-
 const VOICE_FILES = { tts: "assets/chibi-tts-int4.gguf", openjtalk: "vendor/openjtalk.wasm", dictionary: "assets/dictionary.bin.gz", placeholder: "vendor/placeholder.htsvoice", english: "assets/english.tsv" };
 export const voiceModels = () => Object.fromEntries(Object.entries(VOICE_FILES).map(([key, file]) => [key, readFileSync(resolve(root, "voice", file))]));
 
+/** What each of `voices` has spoken beforehand (voice/tools/record-lines.py), of the texts in `texts` only. */
+export function voiceLines(voices, texts) {
+  const out = {};
+  for (const id of new Set(voices.map((v) => v.voice_id))) {
+    const path = resolve(root, "voice/lines", `${id}.json`);
+    if (!existsSync(path)) continue;
+    out[id] = Object.fromEntries(Object.entries(JSON.parse(readFileSync(path, "utf8"))).filter(([text]) => texts.has(text)));
+  }
+  return out;
+}
+
+/** Every string anywhere in a value. */
+export const textsOf = (value) => new Set(typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap((v) => [...textsOf(v)]) : []);
+
 /**
  * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
  * `cast` is [{docs, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 13 MB) in
@@ -59,6 +73,7 @@ export async function demoPage(cast, { withVoice = false, hosted = false } = {})
     CSS: readFileSync(resolve(web, "style.css"), "utf8"),
     DATA: data(cast.map(({ docs, systemPrompt }) => ({ ...docs, systemPrompt, hosted }))),
     MODELS: carried ? data(carried) : "",
+    LINES: models ? data(voiceLines(cast.map(({ docs }) => docs.voice), textsOf(cast.map(({ docs }) => docs.dialogue)))) : "",
     WORKER: models ? script(await bundle("../voice/worker.mjs")) : "",
     APP: script(await bundle("app.mjs")),
   };

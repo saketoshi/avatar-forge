@@ -24,4 +24,5 @@ async function ownModels(onProgress) {
   return out;
 }
 
-export const createVoice = (voice) => create(voice, { models: ownModels });
+const lines = JSON.parse(document.getElementById("voice-lines")?.textContent || "{}");
+export const createVoice = (voice) => create(voice, { models: ownModels, lines });
