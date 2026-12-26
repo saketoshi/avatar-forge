@@ -4,7 +4,7 @@
   python3 tools/add_rig.py demo/packs/<name>.json <rig-spec.json> [--body <body_only_rgba.png>]
 
 rig-spec.json, in picture pixels (screen sides: armScrL is the arm on the left of the picture):
-  {"head": [[x,y],...],                       polygon around the head (face, hair, hat); the neck stays with the body
+  {"head": [[x,y],...],  (or "headImage": "head only.png", whose alpha is used instead)                       polygon around the head (face, hair, hat); the neck stays with the body
    "armScrL": {"poly": [[x,y],...], "shoulder": [x,y], "elbow": [x,y], "r": 30, "image": "optional separately painted arm.png"},
    "armScrR": {...}}       # or "mirror": <x of the symmetry axis> to mirror armScrL
 --body is the picture of the body with head and arms removed and the hidden parts painted in (same size, cut out, RGBA).
@@ -38,7 +38,12 @@ def main():
         flip = lambda p: [2 * ax - p[0], p[1]]
         spec['armScrR'] = {'poly': [flip(p) for p in L['poly']], 'shoulder': flip(L['shoulder']), 'elbow': flip(L['elbow']), 'r': L['r']}
     rig = {}
-    head_m = mask(size, spec['head'])
+    if spec.get('headImage'):   # a separately cut head picture: its alpha is the head mask (cleaner than a polygon)
+        hi = Image.open(os.path.join(a.parts or os.path.dirname(a.spec), spec['headImage'])).convert('RGBA')
+        if hi.size != size: raise SystemExit('head picture size differs from the base')
+        head_m = hi.getchannel('A')
+    else:
+        head_m = mask(size, spec['head'])
     hm = Image.new('RGBA', size, (255, 255, 255, 0)); hm.putalpha(head_m)
     rig['headMask'] = uri(hm)
     erased = Image.new('L', size, 0)

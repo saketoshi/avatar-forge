@@ -7,4 +7,5 @@ import katei from './katei.js';
 import modern from './modern.js';
 import anime from './anime.js';
 import makiAnime from './maki-anime.js';
-export const PACKS = { 'maki-anime': makiAnime, hinata, maki, koharu, misaki, ehon, katei, modern, anime, };
+import koharuAnime from './koharu-anime.js';
+export const PACKS = { 'koharu-anime': koharuAnime, 'maki-anime': makiAnime, hinata, maki, koharu, misaki, ehon, katei, modern, anime, };

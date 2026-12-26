@@ -1,0 +1,22 @@
+{
+  "name": "koharu-anime",
+  "dir": "/mnt/project-files/tool-research/anime-style/現代版/",
+  "roles": {
+    "base": "koharu_基準.png",
+    "cutout": "koharu_基準_透過.png",
+    "eyes_closed": "koharu_目閉じ.png",
+    "mouth_aa": "koharu_口_あ.png",
+    "mouth_ih": "koharu_口_い.png",
+    "mouth_ou": "koharu_口_う.png",
+    "mouth_ee": "koharu_口_え.png",
+    "mouth_oh": "koharu_口_お.png",
+    "expr_happy": "koharu_喜び.png",
+    "expr_sad": "koharu_悲しみ.png",
+    "expr_angry": "koharu_怒り.png",
+    "expr_surprised": "koharu_驚き.png"
+  },
+  "meta": {
+    "license": "generated images; fictional character",
+    "look": "細い線のアニメ"
+  }
+}
