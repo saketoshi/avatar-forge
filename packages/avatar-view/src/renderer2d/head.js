@@ -36,8 +36,8 @@ function mirror3(right) {
 
 const JAW = {
   oval: [0, 103, 46, 20, 99.5, 45, 45, 86.5, 38, 67, 62, 27, 80.5, 30, 14],
-  round: [0, 100.5, 46, 24, 98, 45, 51, 86.5, 38, 72, 63, 27, 83.5, 31, 14],
-  sharp: [0, 107, 46, 15, 101, 45, 38, 85, 38, 61, 59, 27, 77.5, 28, 14],
+  round: [0, 98.5, 46, 26, 96.5, 45, 55, 86, 38, 75.5, 63.5, 27, 85, 31, 14],
+  sharp: [0, 110, 46, 12.5, 103, 45, 34, 85, 38, 57, 58, 27, 75.5, 27, 14],
 };
 function jawOf(kind, A) {
   const j = (JAW[kind] || JAW.oval).slice();
@@ -142,10 +142,11 @@ const TAIL_PONY = {
 // ---------------------------------------------------------------------------------------------
 
 const EYE = {
-  round: { up: [3, -15, -22, -18, -1], lo: [3, 13, 17, 13, -1], wing: [5, -3] },
-  tsurime: { up: [12, -7, -17, -21, -15], lo: [12, 15, 14, 4, -15], wing: [10, -20] },
-  tareme: { up: [-2, -18, -22, -12, 9], lo: [-2, 10, 17, 18, 9], wing: [7, 8] },
-  narrow: { up: [5, -6, -12.5, -12.5, -5], lo: [5, 9, 10.5, 7, -5], wing: [9, -9] },
+  // k = overall size factor, dx = extra distance from the centre line
+  round: { up: [3, -16, -23.5, -19, -1], lo: [3, 14, 18.5, 14, -1], wing: [5, -3], k: 1.1, dx: 0 },
+  tsurime: { up: [14, -6, -17, -23, -19], lo: [14, 16, 14, 2, -19], wing: [11, -24], k: 1, dx: 0 },
+  tareme: { up: [-5, -19, -22, -10, 13], lo: [-5, 10, 18, 21, 13], wing: [7, 12], k: 1.03, dx: 2 },
+  narrow: { up: [5, -5, -10.5, -10.5, -5], lo: [5, 8, 9, 6, -5], wing: [9, -9], k: 1, dx: 0 },
 };
 // eyebrow styles: arch = extra lift of the middle (negative flattens), thick = thickness factor, tilt = outer end offset
 const BROW = {
@@ -156,7 +157,7 @@ const BROW = {
 };
 const EX = [-24, -12, 0, 12, 24];
 const ANG = [9, 8, 4, 0, -2];
-const SAD = [-2, -1, 2, 6, 7];
+const SAD = [-2, 4, 9.5, 11, 3]; // upper lid drop (downcast)
 const SMILE = [8, 0, -5, -1, 7];
 const LASH = [1.0, 3.9, 5.4, 5.3, 3.4];
 
@@ -820,14 +821,14 @@ function eyeParams(H, S, side) {
   const pose = S.pose, e = pose.expr, sh = H.eye, eo = H.eyeOpen, ld = H.lidDrop;
   const blink = side > 0 ? pose.blinkL : pose.blinkR;
   const smileClose = smooth(0.5, 0.95, e.happy);
-  const o = clamp((1 - blink) * (1 - smileClose) * (1 - 0.42 * e.relaxed) * (1 - 0.16 * e.angry) * (1 - 0.2 * e.sad), 0, 1);
+  const o = clamp((1 - blink) * (1 - smileClose) * (1 - 0.42 * e.relaxed) * (1 - 0.16 * e.angry) * (1 - 0.06 * e.sad), 0, 1);
   const smileAmt = smooth(0.25, 0.8, e.happy);
   const sur = clamp(e.surprised, 0, 1);
   const U = new Array(5), L = new Array(5);
   for (let i = 0; i < 5; i++) {
     const mid = i > 0 && i < 4;
     const up = sh.up[i] * eo * (mid ? 1 + 0.17 * sur : 1) + (mid ? ld : 0) + e.angry * ANG[i] + e.sad * SAD[i];
-    let lo = sh.lo[i] * eo * (mid ? 1 + 0.1 * sur : 1) - (mid ? e.happy * 5.5 + e.relaxed * 2.5 + e.angry * 1.5 : 0);
+    let lo = sh.lo[i] * eo * (mid ? 1 + 0.1 * sur : 1) - (mid ? e.happy * 5.5 + e.relaxed * 2.5 + e.angry * 1.5 : 0) + (i === 4 ? e.sad * 3 : 0);
     const cBlink = lerp(up, sh.lo[i] * eo, 0.8) + (mid ? 2.5 : 0);
     const cSmile = SMILE[i] + sh.up[i] * 0.12;
     const closed = lerp(cBlink, cSmile, smileAmt);
@@ -843,10 +844,12 @@ function drawEye(ctx, H, S, side) {
   const { U, L, o, sur } = eyeParams(H, S, side);
   const far = sy * side; // >0: this eye is on the far side
   const sx = far > 0 ? 1 - 0.42 * far : 1 - 0.12 * far;
-  const ex = px(side * 43, 55), ey = py(16, 55);
+  const ex = px(side * (43 + (H.eye.dx || 0)), 55), ey = py(16, 55);
+  const ek = EYE_K * H.eyeK * (H.eye.k || 1);
+  const sad = clamp(pose.expr.sad, 0, 1);
   ctx.save();
   ctx.translate(ex, ey);
-  ctx.scale(side * sx * EYE_K * H.eyeK, EYE_K * H.eyeK);
+  ctx.scale(side * sx * ek, ek);
   const up = [], lo = [];
   for (let i = 0; i < 5; i++) { up.push(EX[i], U[i]); lo.push(EX[i], L[i]); }
 
@@ -880,8 +883,8 @@ function drawEye(ctx, H, S, side) {
     ctx.beginPath(); ctx.ellipse(0, -10, 13, 8.5, 0, 0, TAU);
     ctx.fillStyle = rgba(C.eyeDeep, 0.38); ctx.fill();
     // highlights (kept on the same screen side for both eyes)
-    const hs = 1 + 0.35 * pose.sparkle;
-    ctx.fillStyle = '#ffffff';
+    const hs = (1 + 0.35 * pose.sparkle) * (1 - 0.28 * sad);
+    ctx.fillStyle = rgba('#ffffff', 1 - 0.3 * sad);
     ctx.beginPath(); ctx.ellipse(-5.8 * side, -9, 4.6 * hs, 6 * hs, -0.45 * side, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.arc(6 * side, 9.5, 2.5 * hs, 0, TAU); ctx.fill();
     if (pose.sparkle > 0.01) {
@@ -940,6 +943,24 @@ function drawEye(ctx, H, S, side) {
     ctx.quadraticCurveTo(0, U[2] - 13.5, 17, U[3] - 10.5);
     ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(C.skinLine, 0.55 * o); ctx.stroke();
   }
+  // tear glint at the lower outer corner
+  const tear = smooth(0.6, 0.9, sad);
+  if (tear > 0.01) {
+    const tx = 17.5, ty = lerp(L[3], L[4], 0.45) + 1.5, r = 3.4;
+    ctx.save();
+    ctx.globalAlpha *= tear;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - r * 2.1);
+    ctx.bezierCurveTo(tx + r * 0.5, ty - r, tx + r, ty - r * 0.3, tx + r, ty + r * 0.2);
+    ctx.arc(tx, ty + r * 0.2, r, 0, Math.PI);
+    ctx.bezierCurveTo(tx - r, ty - r * 0.3, tx - r * 0.5, ty - r, tx, ty - r * 2.1);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(176,224,255,0.92)'; ctx.fill();
+    ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(96,160,220,0.85)'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(tx - r * 0.35, ty - r * 0.1, r * 0.3, r * 0.45, 0.3, 0, TAU);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -948,16 +969,16 @@ function drawBrows(ctx, H, S) {
   const e = S.pose.expr;
   const shape = H.A.eyes.shape;
   const bs = H.brow, bt = bs.thick * H.browK;
-  const tilt = (shape === 'tsurime' ? -4 : shape === 'tareme' ? 4 : shape === 'narrow' ? -1 : 0) + bs.tilt;
+  const tilt = (shape === 'tsurime' ? -5 : shape === 'tareme' ? 5.5 : shape === 'narrow' ? -1 : 0) + bs.tilt;
   for (const side of [-1, 1]) {
     const far = sy * side;
     const sx = far > 0 ? 1 - 0.42 * far : 1 - 0.12 * far;
     const blink = side > 0 ? S.pose.blinkL : S.pose.blinkR;
-    const ex = px(side * 43, 57), ey = py(16, 57);
+    const ex = px(side * (43 + (H.eye.dx || 0)), 57), ey = py(16, 57);
     const lift = -4.5 * e.happy - 11 * e.surprised - 1 * e.relaxed + 2.2 * blink + H.browDy;
-    const yi = -37 + lift + 11 * e.angry - 9 * e.sad - tilt * 0.6;
-    const ym = -42.5 + lift + 3 * e.angry - 3 * e.sad - bs.arch;
-    const yo = -38 + lift - 4 * e.angry + 5 * e.sad + tilt;
+    const yi = -37 + lift + 11 * e.angry - 15 * e.sad - tilt * 0.6;
+    const ym = -42.5 + lift + 3 * e.angry - 6 * e.sad - bs.arch;
+    const yo = -38 + lift - 4 * e.angry + 9 * e.sad + tilt;
     ctx.save();
     ctx.translate(ex, ey);
     ctx.scale(side * sx * 1.08, 1.08);
@@ -976,8 +997,8 @@ function drawMouth(ctx, H, S) {
   const { C, g } = H;
   const pose = S.pose, e = pose.expr, m = pose.mouth;
   // closed expression mouth
-  let w = 10.5 + 6.5 * e.happy - 1 * e.angry - 1.5 * e.sad - 4.5 * e.surprised + 2 * e.relaxed;
-  let c = 2 + 5.5 * e.happy - 6 * e.angry - 5.5 * e.sad - 1.5 * e.surprised + 2.6 * e.relaxed;
+  let w = 10.5 + 6.5 * e.happy - 1 * e.angry - 2.5 * e.sad - 4.5 * e.surprised + 2 * e.relaxed;
+  let c = 2 + 5.5 * e.happy - 6 * e.angry - 7.5 * e.sad - 1.5 * e.surprised + 2.6 * e.relaxed;
   let h = 8.5 * e.surprised, r = clamp(e.surprised, 0, 1), teeth = 0, tongue = 0;
   w = Math.max(4, w);
   let sum = 0;
