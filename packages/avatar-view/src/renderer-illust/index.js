@@ -235,6 +235,8 @@ export async function createRenderer(container, options = {}) {
   }
   const useM = (m) => ctx.setTransform(view * m[0], view * m[1], view * m[2], view * m[3], view * m[4] + ox, view * m[5] + oy);
 
+  const DEPTH = !!(pack.depth || (pack.meta && pack.meta.depth));
+  let lagX = 0, lagY = 0, lagVX = 0, lagVY = 0, lagPX = 0, lagPY = 0, lagInit = false;
   /** Stage 2: deform and draw. */
   function draw() {
     const p = P, b = p.body, h = p.head;
@@ -256,8 +258,8 @@ export async function createRenderer(container, options = {}) {
     const npx = Mb[0] * pivotX + Mb[2] * pivotY + Mb[4], npy = Mb[1] * pivotX + Mb[3] * pivotY + Mb[5];
     const yaw = clamp(h.yaw + b.yaw * 0.5, -0.7, 0.7), pitch = clamp(h.pitch + b.lean * 0.3, -0.6, 0.6);
     const hs = bs * (1 + b.lean * 0.03);
-    setAffine(Mh, pivotX, pivotY, h.roll + bRoll, hs * (1 - 0.22 * (1 - Math.cos(yaw))), hs * (1 - 0.1 * (1 - Math.cos(pitch * 1.5))),
-      npx + Math.sin(yaw) * faceD * 0.52, npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
+    setAffine(Mh, pivotX, pivotY, h.roll + bRoll, hs * (1 - (DEPTH ? 0.08 : 0.22) * (1 - Math.cos(yaw))), hs * (1 - 0.1 * (1 - Math.cos(pitch * 1.5))),
+      npx + Math.sin(yaw) * faceD * (DEPTH ? 0.26 : 0.52), npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
 
     // body block
     useM(Mb);
@@ -275,6 +277,21 @@ export async function createRenderer(container, options = {}) {
     }
     // head block
     useM(Mh);
+    if (DEPTH) {
+      // Pseudo depth: the head is drawn in narrow columns. Columns near the middle of the head slide further sideways than
+      // the ones at its edges (as the front of a ball does when it turns), and the outermost columns (side hair, buns) follow a spring.
+      const hc = headRect.x + headRect.w / 2, hw = headRect.w / 2, amp = Math.sin(yaw) * faceD * 0.42;
+      // spring target: the sides stay behind when the head moves
+      const hx = Mh[4], hy = Mh[5];
+      if (lagInit) { lagVX += ((hx - lagPX) * -0.9 - lagX) * 0.16 - lagVX * 0.22; lagVY += ((hy - lagPY) * -0.9 - lagY) * 0.16 - lagVY * 0.22; lagX = clamp(lagX + lagVX, -9, 9); lagY = clamp(lagY + lagVY, -9, 9); }
+      lagPX = hx; lagPY = hy; lagInit = true;
+      const f = (x) => { const u = clamp((x - hc) / hw, -1, 1), e = smooth(0.62, 1, Math.abs(u)); return [x + amp * (1 - u * u) + lagX * e, lagY * e + Math.sin(pitch) * faceD * 0.1 * (1 - u * u)]; };
+      const COL = 6, h1 = bandTop + 1.5;
+      for (let x0 = 0; x0 < PW; x0 += COL) {
+        const x1 = Math.min(PW, x0 + COL), a = f(x0), b2 = f(x1);
+        ctx.drawImage(shown, x0, 0, x1 - x0, h1, a[0], (a[1] + b2[1]) / 2, b2[0] - a[0] + 0.6, h1);
+      }
+    } else
     ctx.drawImage(shown, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);
     if (p.blush > 0.01 || p.sweat > 0.01 || p.sparkle > 0.01) drawSymbols(ctx, LM, faceD, p);
     if (fadeBottom) {
