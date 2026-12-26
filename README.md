@@ -15,9 +15,9 @@ npm run example
 
 | 付けるもの | 中身 | ページの大きさ |
 |---|---|---|
-| なし | 2Dの姿、台本の返事 | 約1 MB |
-| `-- --with-voice` | 声。通信なしで話す | 約20 MB |
-| `-- --with-voice --with-3d` | 声と3Dの姿。先に `npm run setup:3d` | 約39 MB |
+| なし | 2Dの姿、台本の返事 | 約2 MB |
+| `-- --with-voice` | 声。通信なしで話す | 約26 MB |
+| `-- --with-voice --with-3d` | 声と3Dの姿。先に `npm run setup:3d` | 約45 MB |
 
 台本は決まったセリフから選ぶので、知らない話題には弱いです。ページの「設定」から、Claude(自分のAPIキー)か、パソコンの中のAI(Ollamaなど)につなぐと、AIが返事を考えます。
 
@@ -44,6 +44,14 @@ node bin/avatar-forge.mjs demo dist/名前 --out dist/名前.html
 - [Avatar Genomeの研究ロードマップ](GENOME_RESEARCH_ROADMAP.md)
 - [Avatar Forgeの開発計画・実装指示書](IMPLEMENTATION_PLAN.md)
 - [OSS・先行研究候補](OSS_RESEARCH.md)
-- [新規リポジトリ向けの指示書](planning/handoffs/)
+- [初期の引き継ぎ資料(保管用)](planning/handoffs/)
+
+### 関連リポジトリ
+
+- [avatar-genome](https://github.com/saketoshi/avatar-genome) — [研究・開発指示書](https://github.com/saketoshi/avatar-genome/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-runtime](https://github.com/saketoshi/avatar-runtime) — [研究・開発指示書](https://github.com/saketoshi/avatar-runtime/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-world](https://github.com/saketoshi/avatar-world) — [研究・開発指示書](https://github.com/saketoshi/avatar-world/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-protocol](https://github.com/saketoshi/avatar-protocol) — [研究・開発指示書](https://github.com/saketoshi/avatar-protocol/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-market](https://github.com/saketoshi/avatar-market) — [研究・開発指示書](https://github.com/saketoshi/avatar-market/blob/main/IMPLEMENTATION_PLAN.md)
 
 本人の同意がある自己理解か、架空の人物、許諾のある素材だけに使ってください。
