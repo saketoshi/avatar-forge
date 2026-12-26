@@ -1,0 +1,16 @@
+{
+  "name": "misaki",
+  "dir": "/mnt/project-files/avatar-real/",
+  "roles": {
+    "base": "美咲_基準.png",
+    "cutout": "美咲_基準_透過.png",
+    "eyes_closed": "美咲_目閉じ.png",
+    "mouth_aa": "美咲_口_あ.png",
+    "mouth_ih": "美咲_口_い.png",
+    "mouth_oh": "美咲_口_お.png",
+    "expr_happy": "美咲_喜び.png",
+    "expr_sad": "美咲_悲しみ.png",
+    "expr_surprised": "美咲_驚き.png"
+  },
+  "meta": { "model": "FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp; cutout: rembg u2net_human_seg (MIT / Apache-2.0)", "license": "AI-generated photorealistic images of a fictional adult; no real person was named or used as reference", "style": "photoreal" }
+}

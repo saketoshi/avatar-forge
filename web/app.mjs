@@ -12,12 +12,12 @@ const canSpeak = Boolean($("voice-worker").textContent);
 
 let pkg, talk, view, voice, model = null;
 let voiceOn = false, showTraits = false, turn = 0, abort = null;
-let viewMode = "mascot";
+let viewMode = null; // until the visitor picks a look, each avatar opens with its own
 
 // Every look other than the illustration is a second script kept as text in the page; it runs the first time it is asked for.
 const LOOKS = {
-  mascot: { label: "まるい絵", fits: () => true }, // the first one is what the page opens with
-  "2d": { label: "アニメ調の絵", fits: () => true },
+  mascot: { label: "まるい絵", fits: () => true }, // what an avatar opens with unless its own pictures name a look
+  "2d": { get label() { return pkg.illustration?.meta?.look ?? "アニメ調の絵"; }, fits: () => true },
   "3d": { label: "アニメ調の3D", script: "view-3d", kit: "avatarForge3d", fits: () => pkg.appearance.style.age !== "elder" }, // no base model looks old
   doll: { label: "立体の人形", script: "view-doll", kit: "avatarForgeDoll", fits: () => true },
 };
@@ -34,7 +34,8 @@ async function loadLook({ script, kit }) {
 
 async function makeView() {
   const options = { appearance: pkg.appearance, name: nameOf(pkg), persona: pkg.persona };
-  const look = looks().includes(viewMode) ? viewMode : "mascot";
+  const own = pkg.illustration?.meta?.look ? "2d" : "mascot";
+  let look = looks().includes(viewMode) ? viewMode : own;
   if (LOOKS[look].script) {
     try {
       const kit = await loadLook(LOOKS[look]);
@@ -43,12 +44,13 @@ async function makeView() {
       return made;
     } catch (error) {
       console.warn(`${look}:`, error);
-      viewMode = "mascot";
       notice(`${LOOKS[look].label}で表示できなかったので、絵に戻しました。`);
+      viewMode = null;
+      look = own;
     }
   }
-  const drawn = viewMode === "2d" ? { pack: pkg.illustration ?? undefined } : { look: "mascot" };
-  $("figure").dataset.view = viewMode === "2d" ? "2d" : "mascot";
+  const drawn = look === "2d" ? { pack: pkg.illustration ?? undefined } : { look: "mascot" };
+  $("figure").dataset.view = look;
   return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, ...drawn });
 }
 
@@ -56,6 +58,7 @@ function labelView() {
   $("view-mode").hidden = looks().length < 2;
   $("view-mode").replaceChildren(...looks().map((id) => el("option", { value: id, textContent: LOOKS[id].label })));
   $("view-mode").value = $("figure").dataset.view;
+  $("fictional").hidden = $("figure").dataset.view !== "2d" || pkg.illustration?.meta?.style !== "photoreal"; // could pass for a real person
 }
 
 function notice(text) { $("notice").textContent = text; $("notice").hidden = !text; }

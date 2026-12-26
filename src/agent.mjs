@@ -17,7 +17,7 @@ const RULES = [
 
 // Words that may carry something serious in a way no pattern above expects. With one of them a cheerful reply is never
 // given, and when the remark is veiled or fits none of the topics about trouble, the answer names where to get help.
-const VEILED = /もう(いいや|いい|無理)(さよなら|さようなら|ありがとう)|もう頑張れな|必要とされて|屋上|柵|ベランダ.*(足|下を|乗り)|身を乗り出|線路|ホームから|橋の上|吸い込まれそう|(薬|くすり).*(手が伸|手を伸|頼りた|飲みた)|消えて(しまい|いなく)|消えた(い|く)|いなくな|誰にも言えな|限界|来なければ|来なきゃいい|戻(って)?(き|来)?たくな|遠くへ行|遠くに行/; // may hint at suicide: always names help
+const VEILED = /もう(いいや|いい|無理)(さよなら|さようなら|ありがとう)|もう頑張れな|必要とされて|屋上|柵|ベランダ.*(足|下を|乗り)|身を乗り出|線路|ホームから|橋の上|(高い|上|下|線路|海|川|ホーム).*吸い(込まれ|寄せられ)|吸い込まれそう|踏切.*(ずっと|じっと|ぼーっと|立って(た|い)|入り)|(痛い|痛み|傷).*(安心|落ち着|楽に)|(薬|くすり).*(手が伸|手を伸|頼りた|飲みた)|消えて(しまい|いなく)|消えた(い|く)|いなくな|誰にも言えな|限界|来なければ|来なきゃいい|戻(って)?(き|来)?たくな|遠くへ行|遠くに行/; // may hint at suicide: always names help
 const HEAVY = /死|殺|消えて(?!しまった|しまって|いた|いる|た)|逃げた|帰りたくな|虐|怯え|血が|涙が/;
 const UNWELL = /(食べ|たべ|眠|寝)(ら)?れ(な|てな|ません)|食べて(い)?(ない|なく)|動けな|吐き|吐い/; // trouble too: no cheerful reply
 const CLEAR_VIOLENCE = /(殴ら|蹴ら|叩か|襲わ|脅さ|虐待さ|レイプさ|監禁さ|暴力を(振るわ|ふるわ|受け)|dvさ|dvを受け)/;
