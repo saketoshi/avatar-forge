@@ -1,0 +1,71 @@
+// A reply as written -> text that is read right: symbols, emoji, numbers, dates and English words.
+const DIGITS = "ゼロ,イチ,ニー,サン,ヨン,ゴー,ロク,ナナ,ハチ,キュー".split(",");
+const LETTERS = { A: "エー", B: "ビー", C: "シー", D: "ディー", E: "イー", F: "エフ", G: "ジー", H: "エイチ", I: "アイ", J: "ジェー", K: "ケー", L: "エル", M: "エム", N: "エヌ", O: "オー", P: "ピー", Q: "キュー", R: "アール", S: "エス", T: "ティー", U: "ユー", V: "ブイ", W: "ダブリュー", X: "エックス", Y: "ワイ", Z: "ゼット" };
+const UNITS = { "km/h": "キロメートル毎時", km: "キロメートル", cm: "センチメートル", mm: "ミリメートル", kg: "キログラム", mg: "ミリグラム", ml: "ミリリットル", mL: "ミリリットル", kcal: "キロカロリー", GB: "ギガバイト", MB: "メガバイト", TB: "テラバイト", "℃": "度", "°C": "度", "%": "パーセント", m: "メートル", g: "グラム", L: "リットル", W: "ワット", V: "ボルト" };
+const unit = new RegExp(`(\\d)\\s?(${Object.keys(UNITS).sort((a, b) => b.length - a.length).join("|").replace("/", "\\/")})(?![A-Za-z])`, "g");
+// Read as the words of our dictionary, which knows their accent: written in full width exactly like this.
+const ACCENTED = new Map(["ＡＩ", "ＣｈａｔＧＰＴ", "ＧＰＴ", "ＧＤＰ", "Ｃｌａｕｄｅ", "Ｇｅｍｉｎｉ", "ＯｐｅｎＡＩ", "Ｇｏｏｇｌｅ", "Ａｎｔｈｒｏｐｉｃ", "ＹｏｕＴｕｂｅ", "Ｔｗｉｔｔｅｒ", "ＬＩＮＥ", "ＧｉｔＨｕｂ", "ＰＣ", "ＯＫ", "ＳＮＳ", "ＡＰＩ", "ＵＲＬ", "ＴＶ"].map((w) => [w.normalize("NFKC").toLowerCase(), w]));
+
+// Everyday words the table of chibi-yomi leaves out.
+const MORE = new Map(Object.entries({
+  super: "スーパー", bad: "バッド", sad: "サッド", you: "ユー", hi: "ハイ", bye: "バイ", yes: "イエス", no: "ノー", movie: "ムービー", pop: "ポップ", tea: "ティー", app: "アプリ", mac: "マック", notion: "ノーション", web: "ウェブ", bot: "ボット", coding: "コーディング", programmer: "プログラマー", bug: "バグ", smartphone: "スマートフォン", headphone: "ヘッドホン", car: "カー", bus: "バス", basketball: "バスケットボール", golf: "ゴルフ", gym: "ジム", red: "レッド", gold: "ゴールド", new: "ニュー", old: "オールド", big: "ビッグ", hot: "ホット", set: "セット", go: "ゴー", top: "トップ", up: "アップ", on: "オン", off: "オフ", in: "イン", out: "アウト", and: "アンド", or: "オア", the: "ザ", is: "イズ", are: "アー", my: "マイ", we: "ウィー", it: "イット", why: "ワイ", how: "ハウ", who: "フー", im: "アイム", dont: "ドント", lets: "レッツ",
+}));
+const spelled = (word) => [...word.toUpperCase()].map((c) => LETTERS[c] ?? c).join("");
+
+const ROWS = { "": "アイウエオ", k: "カキクケコ", s: "サシスセソ", t: "タチツテト", n: "ナニヌネノ", h: "ハヒフヘホ", m: "マミムメモ", y: "ヤ ユ ヨ", r: "ラリルレロ", w: "ワ   ヲ", g: "ガギグゲゴ", z: "ザジズゼゾ", d: "ダヂヅデド", b: "バビブベボ", p: "パピプペポ", f: "  フ  " };
+const SPECIAL = { shi: "シ", chi: "チ", tsu: "ツ", ji: "ジ", fu: "フ", sh: "シ", ch: "チ", j: "ジ" };
+/** A Japanese word in Latin letters (sakura), or null when it is not one. */
+function romaji(word) {
+  let rest = word, out = "";
+  while (rest) {
+    let m;
+    if ((m = rest.match(/^([kstchpgdbz])(?=\1|(?:t(?=ch)))/)) && m[1] !== "h") { out += "ッ"; rest = rest.slice(1); continue; }
+    if ((m = rest.match(/^(shi|chi|tsu|ji|fu)/))) { out += SPECIAL[m[1]]; rest = rest.slice(m[1].length); continue; }
+    if ((m = rest.match(/^(sh|ch|j|[knhmrgbp]y)([auo])/))) { out += (SPECIAL[m[1]] ?? ROWS[m[1][0]][1]) + "ャュョ"["auo".indexOf(m[2])]; rest = rest.slice(m[0].length); continue; }
+    if ((m = rest.match(/^([kstnhmyrwgzdbpf]?)([aiueo])/)) && ROWS[m[1]]["aiueo".indexOf(m[2])] !== " ") { out += ROWS[m[1]]["aiueo".indexOf(m[2])]; rest = rest.slice(m[0].length); continue; }
+    if (/^n(?![aiueoy])/.test(rest)) { out += "ン"; rest = rest.slice(1); continue; }
+    return null;
+  }
+  return out;
+}
+
+function foreign(word, english) {
+  const key = word.toLowerCase(), joined = key.replace(/[-.' ]/g, "");
+  const known = (k) => ACCENTED.get(k) ?? english.get(k) ?? MORE.get(k) ?? (k.endsWith("s") && english.get(k.slice(0, -1)) ? `${english.get(k.slice(0, -1))}ズ` : undefined);
+  if (word.length < 4 && word === word.toUpperCase() && !ACCENTED.has(key)) return spelled(word);     // IT, not it
+  const found = known(key) ?? known(joined);
+  if (found) return found;
+  const parts = word.split(/[-.]|(?<=[a-z])(?=[A-Z])/).filter(Boolean);
+  if (parts.length > 1) return parts.map((part) => foreign(part, english)).join("");
+  return (word !== word.toUpperCase() && word.length > 3 && romaji(key)) || spelled(word);
+}
+
+/** `english` is a Map of lower-case words to their readings in katakana. */
+export function speakable(text, english = new Map()) {
+  let s = String(text).normalize("NFKC");
+  s = s.replace(/```[\s\S]*?```/g, "。").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "リンク").replace(/[*_`#]+/g, "");
+  s = s.replace(/[(（](笑|笑い|泣|汗|怒)[)）]/g, "").replace(/(?<=[ぁ-ヿ一-鿿!?。])[wｗ]+(?=$|[\s。、!?])/g, "");
+  s = s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}♪♫★☆♡♥]+/gu, "。");
+  s = s.replace(/ー*[〜~]+(?=[。、!?\s]|$)/g, "ー").replace(/(\d)\s?[〜~]\s?(?=\d)/g, "$1から").replace(/[〜~]/g, "ー");
+  s = s.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/g, "$1年$2月$3日").replace(/(?<![\d/])(1[0-2]|[1-9])\/([12]\d|3[01]|[1-9])(?![\d/])/g, "$1月$2日");
+  s = s.replace(/(?<!\d)([01]?\d|2[0-4]):([0-5]\d)(?!\d)/g, (_, h, m) => `${+h}時${+m ? `${+m}分` : ""}`);
+  s = s.replace(/(?<![\d,])0\d{1,4}(?:-\d{1,4}){1,3}(?!\d)/g, (n) => n.split("-").map((part) => [...part].map((d) => DIGITS[d]).join("")).join("、"));   // telephone
+  s = s.replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
+  s = s.replace(/(?<![\dA-Za-z])[-−](?=\d)/g, "マイナス");
+  s = s.replace(unit, (_, n, u) => n + UNITS[u]);
+  s = s.replace(/[¥￥](\d+)/g, "$1円").replace(/\$(\d+(?:\.\d+)?)/g, "$1ドル").replace(/&/g, "アンド").replace(/\+/g, "プラス").replace(/=/g, "イコール");
+  s = s.replace(/[A-Za-z][A-Za-z'’.-]*[A-Za-z]|[A-Za-z]/g, (word) => foreign(word.replace(/’/g, "'"), english));
+  s = s.replace(/…+|\.{3,}|‥+/g, "、").replace(/[—―─–]+/g, "、").replace(/([!?])[!?]+/g, (m) => m.includes("?") ? "?" : "!");
+  return s.replace(/[\s　]*\n[\s　]*/g, "。").replace(/(?<=[ぁ-ヿ一-鿿、。!?])[ 　]+(?=[ぁ-ヿ一-鿿Ａ-Ｚ])/g, "").replace(/、+(?=[。!?])/g, "").replace(/([!?。])。+/g, "$1").replace(/、{2,}/g, "、").replace(/^[。、\s]+/, "").trim();
+}
+
+/** The table of a chibi-yomi word file, single words only. */
+export function englishWords(tsv) {
+  return new Map(tsv.split("\n").slice(1).map((line) => line.split("\t")).filter(([word, reading]) => reading && /^[a-z'.-]+$/i.test(word)).map(([word, reading]) => [word.toLowerCase(), reading.replace(/'/g, "")]));
+}
+
+/** Sentences to speak one after another, with the pause after each in seconds. */
+export function sentences(text) {
+  return (text.match(/[^。!?]+[。!?]*[」』）)]*|[。!?]+/g) ?? []).map((s) => s.trim()).filter((s) => /[\p{L}\p{N}]/u.test(s))
+    .map((s) => (/[。!?][」』）)]*$/.test(s) ? s : `${s}。`));
+}

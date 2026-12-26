@@ -40,12 +40,13 @@ async function act(reply, mine) {
   if (reply.gesture !== "none") view.playGesture(reply.gesture);
   const durationMs = sound?.durationMs ?? Math.min(9000, 400 + reply.utterance.length * 95);
   view.speak({ text: reply.utterance, analyser: sound?.analyser, durationMs });
-  setTimeout(() => {
+  const over = sound ? sound.done : new Promise((resolve) => setTimeout(resolve, durationMs));
+  over.then(() => {
     if (mine !== turn) return;
     view.stopSpeaking(); view.setState("idle");
     // The face lingers after the last word, then settles to this character's resting face.
     setTimeout(() => { if (mine === turn) view.setExpression(restingFace(), 0.5); }, 2500);
-  }, durationMs);
+  });
 }
 
 const restingFace = () => {
@@ -175,7 +176,11 @@ async function meet(index) {
   view?.dispose();
   view = await createAvatarView($("figure"), { appearance: pkg.appearance, name: nameOf(pkg) });
   view.setExpression(restingFace(), 0.5);
-  if (canSpeak) voice = voice ? voice.as(pkg.voice) : createVoice(pkg.voice);
+  if (canSpeak && voice) voice.as(pkg.voice);
+  else if (canSpeak) {
+    voice = createVoice(pkg.voice);
+    voice.on("viseme", (mouth) => view.setViseme?.(mouth));
+  }
   labelVoice();
   await start();
 }
