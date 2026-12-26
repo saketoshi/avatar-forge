@@ -1,0 +1,15 @@
+{
+  "name": "katei",
+  "dir": "/mnt/project-files/tool-research/2d/",
+  "roles": {
+    "base": "家庭漫画風_基準.png",
+    "cutout": "家庭漫画風_基準_透過.png",
+    "eyes_closed": "家庭漫画風_目閉じ.png",
+    "mouth_aa": "家庭漫画風_口_あ.png",
+    "mouth_oh": "家庭漫画風_口_お.png",
+    "expr_happy": "家庭漫画風_喜び.png",
+    "expr_sad": "家庭漫画風_悲しみ.png",
+    "expr_surprised": "家庭漫画風_驚き.png"
+  },
+  "meta": { "model": "image supplied by the tool research thread (cropped from the style comparison sheet)", "license": "generated image; fictional character" }
+}
