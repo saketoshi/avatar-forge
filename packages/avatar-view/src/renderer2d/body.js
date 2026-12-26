@@ -46,7 +46,7 @@ const SLEEVE = {
 export function createBody(ctx, A, C) {
   const type = A.outfit.type;
   const base = type === 'apron' ? C.s : C.p;
-  return { A, C, type, base, sleeve: SLEEVE[type] };
+  return { A, C, type, base, sleeve: SLEEVE[type], masc: A.presentation === 'masculine' };
 }
 
 /** Sets per-frame body projection values. */
@@ -104,7 +104,11 @@ export function drawTorsoBase(ctx, Bd, S) {
     ctx.fillStyle = C.bottom.base; ctx.fill();
     ctx.lineWidth = LW; ctx.strokeStyle = C.bottom.line; ctx.stroke();
     ctx.beginPath();
-    for (const x of [-70, -35, 0, 35, 70]) { ctx.moveTo(bx(x, 20), by(hem + 12)); ctx.lineTo(bx(x * 1.15, 20), 1000); }
+    if (Bd.masc) {
+      // trousers hint: belt line + fly instead of skirt pleats
+      ctx.moveTo(-140, by(hem + 18)); ctx.quadraticCurveTo(0, by(hem + 30), 140, by(hem + 18));
+      ctx.moveTo(bx(0, 20), by(hem + 27)); ctx.lineTo(bx(0, 20), 1000);
+    } else for (const x of [-70, -35, 0, 35, 70]) { ctx.moveTo(bx(x, 20), by(hem + 12)); ctx.lineTo(bx(x * 1.15, 20), 1000); }
     ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(C.bottom.line, 0.6); ctx.stroke();
   }
   // form shading: sides + under chest
@@ -116,7 +120,7 @@ export function drawTorsoBase(ctx, Bd, S) {
   }
   ctx.beginPath();
   spline(ctx, B3([-70, 250, 10, -40, 268, 22, 0, 264, 26, 40, 268, 22, 70, 250, 10, 44, 259, 22, 0, 256, 26, -44, 259, 22]), true);
-  ctx.fillStyle = rgba(base.shade, 0.55); ctx.fill();
+  ctx.fillStyle = rgba(base.shade, 0.55); if (!Bd.masc) ctx.fill();
 
   // neckline skin
   let neck;
@@ -147,6 +151,24 @@ export function drawTorsoDetail(ctx, Bd, S) {
   ctx.beginPath(); spline(ctx, Bd.neckline);
   ctx.lineWidth = LW; ctx.strokeStyle = type === 'hoodie' ? C.s.line : type === 'apron' ? C.s.line : C.p.line;
   if (type !== 'kimono') ctx.stroke();
+  // shoulder highlight + armpit folds (covered by lapels / bibs where those sit on top)
+  {
+    const b0 = Bd.base;
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); spline(ctx, B2([s * 50, 137, s * 80, 145, s * 101, 160, s * 84, 153, s * 56, 145]), true); ctx.fill();
+    }
+    ctx.fillStyle = rgba(b0.shade, 0.6);
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); spline(ctx, B2([s * 116, 200, s * 98, 214, s * 80, 246, s * 92, 236, s * 104, 232, s * 118, 236]), true); ctx.fill();
+    }
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      ctx.moveTo(bx(s * 104, 4), by(204)); ctx.quadraticCurveTo(bx(s * 90, 8), by(214), bx(s * 76, 10), by(240));
+      ctx.moveTo(bx(s * 106, 4), by(226)); ctx.quadraticCurveTo(bx(s * 96, 8), by(238), bx(s * 88, 10), by(266));
+    }
+    ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(b0.line, 0.6); ctx.stroke();
+  }
 
   if (type === 'tshirt') {
     // rib collar
@@ -271,13 +293,14 @@ export function drawTorsoDetail(ctx, Bd, S) {
       ctx.lineWidth = 1.8; ctx.strokeStyle = rgba(C.s.line, 0.7); ctx.stroke();
       ctx.fillStyle = C.s.light;
       for (const y of [172, 208, 244]) { ctx.beginPath(); ctx.arc(tx + 5, by(y), 2.6, 0, TAU); ctx.fill(); }
-      for (const s of [-1, 1]) {
+      for (let pass = 0; pass < 2; pass++) for (const s of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(bx(s * 26, 2), by(104)); ctx.lineTo(bx(s * 4, 26), by(140)); ctx.lineTo(bx(s * 26, 20), by(162)); ctx.lineTo(bx(s * 39, 6), by(124)); ctx.closePath();
-        fillStroke(ctx, C.s.light, C.s.line);
+        if (pass) fillStroke(ctx, C.s.light, C.s.line);
+        else { ctx.translate(0, 8); ctx.fillStyle = C.s.shade; ctx.fill(); ctx.translate(0, -8); }
       }
       // coat lapels
-      for (const s of [-1, 1]) {
+      for (let pass = 0; pass < 2; pass++) for (const s of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(bx(s * 40, 2), by(98));
         ctx.lineTo(bx(s * 70, 12), by(190));
@@ -286,7 +309,8 @@ export function drawTorsoDetail(ctx, Bd, S) {
         ctx.lineTo(vx, vy);
         ctx.lineTo(bx(s * 33, 12), by(150));
         ctx.closePath();
-        fillStroke(ctx, C.p.light, C.p.line);
+        if (pass) fillStroke(ctx, C.p.light, C.p.line);
+        else { ctx.translate(s * 5, 9); ctx.fillStyle = rgba(C.p.shade, 0.9); ctx.fill(); ctx.translate(-s * 5, -9); }
       }
       ctx.beginPath();
       ctx.moveTo(vx, vy); ctx.quadraticCurveTo(vx + 3, by(400), vx - 4, 1000);
@@ -297,17 +321,18 @@ export function drawTorsoDetail(ctx, Bd, S) {
       ctx.beginPath(); capsule(ctx, qx + 6, by(226), 2.6, qx + 6, by(250), 2.6); fillStroke(ctx, C.a.base, C.a.line, 1.6);
       ctx.beginPath(); ctx.moveTo(qx - 15, by(240)); ctx.lineTo(qx + 17, by(238)); ctx.lineTo(qx + 16, by(276)); ctx.lineTo(qx - 14, by(278)); ctx.closePath();
       fillStroke(ctx, C.p.base, C.p.line, 2);
-      foldLines(ctx, C.p.line, [[-72, 300, -62, 330, -68, 366], [74, 296, 64, 332, 70, 368], [-40, 400, -34, 440, -42, 500]]);
+      foldLines(ctx, C.p.line, [[-72, 300, -62, 330, -68, 366], [74, 296, 64, 332, 70, 368], [-40, 400, -34, 440, -42, 500], [-84, 318, -66, 326, -50, 322], [86, 322, 70, 330, 56, 326], [34, 410, 40, 450, 34, 500]]);
     } else {
       // knit front bands along the opening
-      for (const s of [-1, 1]) {
+      for (let pass = 0; pass < 2; pass++) for (const s of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(bx(s * 36, 2), by(98)); ctx.lineTo(bx(s * 52, 2), by(98));
         ctx.quadraticCurveTo(bx(s * (ow + 16), 22), by(200), vx + s * 9, vy + 6);
         ctx.lineTo(vx, vy - 14);
         ctx.quadraticCurveTo(bx(s * (ow + 1), 22), by(196), bx(s * 36, 2), by(98));
         ctx.closePath();
-        fillStroke(ctx, C.p.light, C.p.line);
+        if (pass) fillStroke(ctx, C.p.light, C.p.line);
+        else { ctx.translate(-s * 6, 5); ctx.fillStyle = C.s.shade; ctx.fill(); ctx.translate(s * 6, -5); }
       }
       // front placket + buttons
       ctx.beginPath();
@@ -323,14 +348,15 @@ export function drawTorsoDetail(ctx, Bd, S) {
       ctx.beginPath();
       for (const s of [-1, 1]) for (const x of [58, 72, 86]) { ctx.moveTo(bx(s * x, 12), by(250)); ctx.lineTo(bx(s * (x - 4), 12), by(410)); }
       ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(C.p.line, 0.22); ctx.stroke();
-      foldLines(ctx, C.p.line, [[-68, 290, -56, 318, -64, 344], [70, 286, 58, 320, 66, 348]]);
+      foldLines(ctx, C.p.line, [[-68, 290, -56, 318, -64, 344], [70, 286, 58, 320, 66, 348], [-86, 312, -70, 322, -54, 318], [88, 316, 72, 326, 58, 322], [-34, 350, -26, 380, -32, 414], [36, 346, 28, 378, 34, 410]]);
     }
   } else if (type === 'apron') {
     // round collar
-    for (const s of [-1, 1]) {
+    for (let pass = 0; pass < 2; pass++) for (const s of [-1, 1]) {
       ctx.beginPath();
       spline(ctx, B3([s * 22, 104, 2, s * 2, 136, 22, s * 16, 156, 20, s * 36, 152, 12, s * 43, 126, 4]), true);
-      fillStroke(ctx, C.s.light, C.s.line);
+      if (pass) fillStroke(ctx, C.s.light, C.s.line);
+      else { ctx.translate(0, 7); ctx.fillStyle = C.s.shade; ctx.fill(); ctx.translate(0, -7); }
     }
     ctx.beginPath(); ctx.arc(bx(0, 24), by(146), 5, 0, TAU);
     fillStroke(ctx, C.a.base, C.a.line, 1.8);
@@ -349,6 +375,15 @@ export function drawTorsoDetail(ctx, Bd, S) {
     ctx.closePath();
     fillStroke(ctx, C.p.base, C.p.line);
     ctx.save(); ctx.clip();
+    ctx.fillStyle = rgba(C.p.shade, 0.8);
+    // bib: shadow under the chest, soft side shade, a light strip and two folds
+    ctx.beginPath(); spline(ctx, B3([-56, 252, 22, -30, 266, 26, 0, 262, 28, 30, 266, 26, 56, 252, 22, 30, 258, 26, 0, 255, 28, -30, 258, 26]), true); ctx.fill();
+    ctx.beginPath(); spline(ctx, B3([34, 198, 24, 56, 198, 22, 68, 306, 22, 50, 306, 24, 52, 250, 24]), true); ctx.fill();
+    ctx.beginPath(); spline(ctx, B3([-48, 204, 24, -40, 204, 24, -46, 296, 24, -56, 296, 24]), true); ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(bx(-30, 26), by(206)); ctx.quadraticCurveTo(bx(-36, 26), by(226), bx(-32, 26), by(246));
+    ctx.moveTo(bx(36, 26), by(208)); ctx.quadraticCurveTo(bx(44, 26), by(240), bx(40, 26), by(262));
+    ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(C.p.line, 0.6); ctx.stroke();
     ctx.fillStyle = rgba(C.p.shade, 0.8);
     ctx.beginPath(); ctx.moveTo(bx(-70, 22), by(322)); ctx.quadraticCurveTo(0, by(336), bx(70, 22), by(322)); ctx.lineTo(bx(120, 0), by(322)); ctx.lineTo(bx(120, 0), by(346)); ctx.quadraticCurveTo(0, by(352), bx(-120, 0), by(346)); ctx.lineTo(bx(-120, 0), by(322)); ctx.closePath(); ctx.fill();
     ctx.restore();
@@ -406,7 +441,7 @@ function splineBack(ctx, pts) {
 function foldLines(ctx, line, list) {
   ctx.beginPath();
   for (const f of list) { ctx.moveTo(bx(f[0], 14), by(f[1])); ctx.quadraticCurveTo(bx(f[2], 14), by(f[3]), bx(f[4], 14), by(f[5])); }
-  ctx.lineWidth = 1.7; ctx.strokeStyle = rgba(line, 0.5); ctx.stroke();
+  ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(line, 0.62); ctx.stroke();
 }
 
 function blossom(ctx, x, y, r, C) {
@@ -549,6 +584,20 @@ export function drawArm(ctx, Bd, side, k) {
   if (foT > 0) capsule(ctx, k.ex + ox, k.ey + oy, rE + pad, fxx + ox, fyy + oy, rFoEnd);
   ctx.fillStyle = rgba(tone.shade, 0.7); ctx.fill('nonzero');
   ctx.restore();
+  // sleeve folds: short creases from the inner edge near the armpit and from the outer edge near the elbow
+  {
+    let ax = k.ex - k.sx, ay = k.ey - k.sy; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+    const nx = -ay * side, ny = ax * side; // towards the body side of the arm
+    ctx.beginPath();
+    const fold = (t, dir, len) => {
+      const r = (lerp(rS, rE, t) + pad) * 0.98, cx = lerp(k.sx, k.ex, t), cy2 = lerp(k.sy, k.ey, t);
+      ctx.moveTo(cx + nx * r * dir, cy2 + ny * r * dir);
+      ctx.quadraticCurveTo(cx + nx * r * dir * 0.5 + ax * 4, cy2 + ny * r * dir * 0.5 + ay * 4, cx + nx * r * dir * (1 - len) + ax * 16, cy2 + ny * r * dir * (1 - len) + ay * 16);
+    };
+    if (upT > 0.5) fold(0.36, 1, 0.8);
+    if (upT >= 1) fold(0.84, -1, 0.7);
+    ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(tone.line, 0.55); ctx.stroke();
+  }
   // elbow: crease on the inside of the joint and a small fold on the outside
   if (k.bend > 0.12) {
     let ax = k.sx - k.ex, ay = k.sy - k.ey, bx2 = k.wx - k.ex, by2 = k.wy - k.ey;
@@ -607,7 +656,7 @@ function drawHand(ctx, Bd, side, k) {
   nx *= sgn; ny *= sgn;
   const spread = Math.max(smooth(0.3, 0.7, k.raise), smooth(0.5, 0.85, k.bend) * (1 - k.f) * 0.8) * (1 - 0.8 * k.f * k.bend);
   const curl = Math.max(smooth(0.45, 0.95, k.f * k.bend + (1 - spread) * 0.25), 0.32 * (1 - spread));
-  const HK = 1.78;
+  const HK = 1.66;
   ctx.save();
   ctx.translate(k.wx, k.wy); ctx.scale(HK, HK); ctx.translate(-k.wx, -k.wy);
   const pcx = k.wx + dx * 9, pcy = k.wy + dy * 9;

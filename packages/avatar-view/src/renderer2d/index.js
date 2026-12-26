@@ -13,8 +13,10 @@ const VISEMES = ['aa', 'ih', 'ou', 'ee', 'oh'];
 // Design-space box that must always be visible (head centre = origin).
 // Default framing is a bust-up: head + shoulders + upper chest. When an arm is raised the view eases out
 // just enough to keep the hand in frame (camera only; no pose values are changed).
-const CLOSE_HALF_W = 186, CLOSE_TOP = -218, CLOSE_BOTTOM = 286, HAND_PAD_X = 62, HAND_PAD_Y = 80;
+const CLOSE_HALF_W = 178, CLOSE_TOP = -184, CLOSE_BOTTOM = 286, HAND_PAD_X = 62, HAND_PAD_Y = 80;
 const NECK_PIVOT = 86, BODY_PIVOT = 440;
+// the head is drawn a little smaller than its design size and lifted, for a more natural bust proportion (longer neck)
+const HEAD_SCALE = 0.9, HEAD_LIFT = 13;
 
 const num = (v, d = 0) => (typeof v === 'number' && v === v ? v : d);
 const c01 = (v) => clamp(num(v), 0, 1);
@@ -96,6 +98,11 @@ export async function createRenderer(container, options = {}) {
 
   const pose = blankPose();
   const hairSpring = makeSpring(52, 6.2, 26), lightSpring = makeSpring(120, 7.5, 30);
+  const sturdy = A.build === 'sturdy', slim = A.build === 'slim', masc = A.presentation === 'masculine';
+  // body width factor, head scale factor and neck width factor per build / presentation (all 1 for the default look)
+  const BW = (sturdy ? 1.17 : slim ? 0.94 : 1) * (masc ? 1.05 : 1);
+  const HK = sturdy ? 0.93 : slim ? 1.02 : 1;
+  const NK = (sturdy ? 1.3 : slim ? 0.94 : 1) * (masc ? 1.14 : 1);
   const S = { pose, lagHair: hairSpring.lag, lagLight: lightSpring.lag, headRoll: 0 };
   let W = 0, Hh = 0, dpr = 1, base = [1, 0, 0, 1, 0, 0];
   let disposed = false, drawn = false;
@@ -119,7 +126,7 @@ export async function createRenderer(container, options = {}) {
       // outward swing extreme, so the view does not pump while waving
       probe.raise = a.raise; probe.front = a.front; probe.bend = a.bend; probe.swing = side;
       const k = solveArm(side, probe);
-      const kx = Math.max(k.wx * side + HAND_PAD_X, k.ex * side + 30), ky = Math.min(k.wy - HAND_PAD_Y, k.ey - 30) - Math.abs(pose.body.bounce) * 11;
+      const kx = Math.max(k.wx * BW * side + HAND_PAD_X, k.ex * BW * side + 30), ky = Math.min(k.wy - HAND_PAD_Y, k.ey - 30) - Math.abs(pose.body.bounce) * 11;
       const need = CLOSE_HALF_W + Math.max(0, kx - CLOSE_HALF_W) * act;
       if (side > 0) r = need; else l = need;
       top = Math.min(top, CLOSE_TOP + Math.min(0, ky - CLOSE_TOP) * act);
@@ -164,15 +171,15 @@ export async function createRenderer(container, options = {}) {
 
     // ---- rig
     const lean = p.body.lean;
-    const Bm = matMul(matMul(matMul(matT(0, -p.body.bounce * 11 + BODY_PIVOT), matR(p.body.roll)), matS(1, 1 - 0.13 * lean)), matT(0, -BODY_PIVOT));
+    const Bm = matMul(matMul(matMul(matT(0, -p.body.bounce * 11 + BODY_PIVOT), matR(p.body.roll)), matS(BW, 1 - 0.13 * lean)), matT(0, -BODY_PIVOT));
     const yaw = clamp(p.head.yaw + p.body.yaw * 0.6, -0.62, 0.62);
     const pitch = clamp(p.head.pitch + lean * 0.35, -0.55, 0.55);
     const roll = p.head.roll + p.body.roll;
     setHeadProjection(yaw, pitch);
     setBodyProjection(p.body.yaw, p.breath);
     const sy = Math.sin(yaw), sbY = Math.sin(p.body.yaw);
-    const hp = matApply(Bm, sbY * 10, NECK_PIVOT - p.breath * 1.6);
-    const hs = 1 + 0.12 * lean;
+    const hp = matApply(Bm, sbY * 10 / BW, NECK_PIVOT - HEAD_LIFT - p.breath * 1.6);
+    const hs = (1 + 0.12 * lean) * HEAD_SCALE * HK;
     const Hm = matMul(matMul(matMul(matT(hp[0], hp[1]), matR(roll)), matS(hs, hs)), matT(0, -NECK_PIVOT));
     S.headRoll = roll;
 
@@ -181,8 +188,9 @@ export async function createRenderer(container, options = {}) {
     use(Bm); drawBodyBack(ctx, Bd);
     drawTorsoBase(ctx, Bd, S);
     use([1, 0, 0, 1, 0, 0]);
-    const nb0 = matApply(Bm, -27 + sbY * 12, 138), nb1 = matApply(Bm, 27 + sbY * 12, 138);
-    const nh0 = matApply(Hm, -23 - sy * 5, 82), nh1 = matApply(Hm, 23 - sy * 5, 82);
+    const nw = NK / BW;
+    const nb0 = matApply(Bm, -27 * nw + sbY * 12 / BW, 138), nb1 = matApply(Bm, 27 * nw + sbY * 12 / BW, 138);
+    const nh0 = matApply(Hm, -23 * NK - sy * 5, 82), nh1 = matApply(Hm, 23 * NK - sy * 5, 82);
     const chin = matApply(Hm, sy * 40, 100);
     drawNeck(ctx, Bd, [nb0[0], nb0[1], nb1[0], nb1[1]], [nh0[0], nh0[1], nh1[0], nh1[1]], chin);
     use(Bm); drawTorsoDetail(ctx, Bd, S);
