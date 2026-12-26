@@ -9,7 +9,7 @@ import { lighthouseRun } from "./lib/lighthouse.mjs";
 import { compare } from "./lib/metrics.mjs";
 import { pictures, writeReport } from "./lib/report.mjs";
 import { staticChecks } from "./lib/static.mjs";
-import { resolveTarget, voiceCache } from "./lib/targets.mjs";
+import { pairOf, resolveTarget, voiceCache } from "./lib/targets.mjs";
 
 const USAGE = `使い方:
   node run.mjs [--new <対象>] [--old <対象>] [--out <フォルダ>] [--only <キャラ>] [--quick] [--views <見た目>]
@@ -53,8 +53,7 @@ async function main() {
   try {
     const now = resolveTarget(opt.new, join(work, "new"), { views }); targets.push(now);
     const before = opt.old ? resolveTarget(opt.old, join(work, "old"), { views }) : null; if (before) targets.push(before);
-    // A single file against a single file is compared whatever the two are called.
-    const pair = (page) => before?.pages.find((p) => (now.single && before.single ? p.index === page.index && p.view === page.view : p.name === page.name)) ?? null;
+    const pair = (page) => pairOf(page, now, before);
     const wanted = now.pages.filter((p) => !opt.only || p.name === opt.only || views.some((v) => p.name === `${opt.only}-${v}`));
     if (!wanted.length) throw new Error("調べるキャラがありません");
 

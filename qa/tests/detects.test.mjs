@@ -12,7 +12,7 @@ import { distance, sounds } from "../lib/hear.mjs";
 import { compare, judge, METRICS } from "../lib/metrics.mjs";
 import { diff } from "../lib/pixels.mjs";
 import { staticChecks } from "../lib/static.mjs";
-import { resolveTarget } from "../lib/targets.mjs";
+import { pairOf, resolveTarget } from "../lib/targets.mjs";
 
 const root = new URL("../../", import.meta.url).pathname;
 const work = mkdtempSync(join(tmpdir(), "avatar-qa-test-"));
@@ -140,4 +140,14 @@ test("a page is checked once more for each look asked for", () => {
   writeFileSync(file, '<script id="data" type="application/json">[{"persona":{"character_name":"甲"}},{"persona":{"character_name":"乙"}}]</script>');
   const { pages } = resolveTarget(file, work, { views: ["2d"] });
   assert.deepEqual(pages.map((p) => [p.name, p.index, p.view]), [["甲", 0, undefined], ["甲-2d", 0, "2d"], ["乙", 1, undefined], ["乙-2d", 1, "2d"]]);
+});
+
+test("characters are compared by name when a file has several, and by file when it has one", () => {
+  const file = (name, ...names) => {
+    writeFileSync(join(work, name), `<script id="data" type="application/json">${JSON.stringify(names.map((n) => ({ persona: { character_name: n } })))}</script>`);
+    return resolveTarget(join(work, name), work, { views: ["2d"] });
+  };
+  const names = (now, old) => now.pages.map((p) => pairOf(p, now, old)?.name);
+  assert.deepEqual(names(file("new.html", "乙", "甲"), file("old.html", "甲", "乙")), ["乙", "乙-2d", "甲", "甲-2d"]);
+  assert.deepEqual(names(file("after.html", "甲"), file("before.html", "甲")), ["before", "before-2d"]);
 });
