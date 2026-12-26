@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { delivery, EMOTION_NAMES } from "../voice/delivery.mjs";
+import { mouthAt } from "../voice/player.mjs";
+import { buildVoice } from "../voice/profile.mjs";
+import { sentences, speakable } from "../voice/text.mjs";
+import { nodeEngine, whole } from "../voice/tools/node-engine.mjs";
+
+const engine = await nodeEngine();
+const profile = (name) => JSON.parse(readFileSync(new URL(`../examples/${name}/personality.json`, import.meta.url), "utf8"));
+const read = (text, dialect = "standard") => {
+  engine.speaker.reader.dialect = dialect;
+  return sentences(speakable(text, engine.english)).map((s) => engine.speaker.reader.read(s).map((p) => p.kana).join("")).join("。");
+};
+
+test("numbers, dates, units and English are read as a person would", () => {
+  for (const [text, kana] of [
+    ["東京都の人口は約1400万人、GDPは世界何位？", "トーキョートノジンコーワヤクセンヨンヒャクマンニンジーディーピーワセカイナンイ"],
+    ["15:30に1,500円", "ジューゴジサンジップンニセンゴヒャクエン"],
+    ["JavaScriptとWi-Fi", "ジャバスクリプトトワイファイ"],
+    ["気温は-3℃", "キオンワマイナスサンド"],
+    ["ChatGPTやClaudeのAI", "チャットジーピーティーヤクロードノエーアイ"],
+    ["やったー🎉(笑)", "ヤッター"],
+  ]) assert.equal(read(text).replace(/ジュッ/g, "ジッ").replace(/ヲ/g, "オ"), kana, text);
+});
+
+test("what is written for the eye is not read aloud", () => {
+  assert.equal(speakable("**大事**なのは[これ](https://example.com/a)です♪"), "大事なのはこれです。");
+  assert.deepEqual(sentences(speakable("え…!? そうなの！\n本当？")), ["え!", "そうなの!", "本当?"].map((s, i) => (i ? s : "え?")));
+});
+
+test("Kansai speech has its own accent", () => {
+  const pattern = (text, dialect) => { engine.speaker.reader.dialect = dialect; return engine.speaker.reader.read(text)[0].pattern; };
+  assert.notEqual(pattern("ありがとう。", "standard"), pattern("ありがとう。", "kansai"));
+  assert.match(pattern("おおきに。", "kansai"), /^[HL]+!?$/);
+});
+
+test("the personality moves the delivery, and says which facets did", () => {
+  const [lively, quiet] = [buildVoice(profile("kansai-clerk")), buildVoice(profile("quiet-researcher"))];
+  assert.equal(lively.dialect, "kansai");
+  assert.equal(quiet.dialect, "standard");
+  assert.ok(lively.speed > quiet.speed && lively.delivery.range > quiet.delivery.range && lively.delivery.pause < quiet.delivery.pause);
+  assert.notEqual(lively.voice_id, quiet.voice_id);
+  assert.ok(lively.basis_facet_ids.includes("E4"));
+  const unknown = buildVoice({ facets: [] }, { voice_id: "mio" });
+  assert.deepEqual([unknown.speed, unknown.delivery.range, unknown.basis_facet_ids], [1, 1, []]);
+});
+
+test("every emotion is spoken, and sounds different from the others", () => {
+  const voice = buildVoice(profile("worrying-helper"), { voice_id: "mio" });
+  const lengths = EMOTION_NAMES.map((emotion) => whole(engine, "今日はここまでにしておきますね。", voice, { emotion, intensity: 1 }).audio.length);
+  assert.ok(lengths[EMOTION_NAMES.indexOf("sad")] > lengths[0] && lengths[EMOTION_NAMES.indexOf("angry")] < lengths[0]);
+  assert.deepEqual(delivery(voice, "happy", 0), delivery(voice, "neutral"));
+});
+
+test("the mouth follows the words and closes at the end and for m, b and p", () => {
+  const { parts, how } = engine.plan("ママ。", { voice_id: "mio" });
+  const { mouth, audio, sampleRate } = engine.sentence(parts[0], { voice_id: "mio" }, how);
+  const opening = Array.from({ length: 200 }, (_, i) => mouthAt(mouth, (i / 200) * audio.length / sampleRate).aa);
+  const turns = opening.filter((v, i) => i && v > 0.5 !== opening[i - 1] > 0.5).length;
+  assert.equal(turns, 4);
+  assert.equal(opening[0], 0);
+  assert.ok(opening.at(-1) < 0.1);
+});
