@@ -9,6 +9,40 @@ import { star4, TAU } from './geom.js';
  * @param {number} w pixel width @param {number} h pixel height
  * @param {{cx:number, cy:number, s:number}} frame head centre in pixels and design->pixel scale
  */
+/** Soft, low-contrast shop interior hint: awning stripes, shelves with goods, all blurred. */
+function paintShop(c, bg, w, h, s) {
+  const acc = bg.accent, wood = mix(mix(bg.bottom, '#8a6a4a', 0.35), '#ffffff', 0.25), dark = mix(bg.bottom, '#3a4a5a', 0.3);
+  c.save();
+  try { c.filter = 'blur(' + Math.max(2, 5 * s) + 'px)'; } catch (e) { /* no filter support: just unblurred */ }
+  // back wall panel
+  c.fillStyle = rgba(mix(bg.bottom, '#ffffff', 0.35), 0.6); c.fillRect(0, h * 0.2, w, h * 0.8);
+  // shelves with goods
+  const sh = 150 * s, bw = 46 * s;
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const cols = [acc, mix(acc, '#ffffff', 0.5), mix(bg.bottom, '#f4d35e', 0.6), mix(bg.bottom, '#ffffff', 0.6), dark];
+  for (let y = h * 0.2 + sh; y < h + sh; y += sh) {
+    for (let x = -bw * 0.5; x < w; ) {
+      const ww = bw * (0.6 + rnd() * 0.7), hh = sh * (0.35 + rnd() * 0.4);
+      c.fillStyle = rgba(cols[(rnd() * cols.length) | 0], 0.3);
+      if (rnd() < 0.5) c.fillRect(x, y - hh, ww, hh);
+      else { c.beginPath(); c.ellipse(x + ww / 2, y - hh / 2, ww / 2, hh / 2, 0, 0, TAU); c.fill(); c.fillRect(x + ww * 0.1, y - hh * 0.5, ww * 0.8, hh * 0.5); }
+      x += ww + bw * (0.15 + rnd() * 0.3);
+    }
+    c.fillStyle = rgba(wood, 0.75); c.fillRect(0, y, w, 12 * s);
+    c.fillStyle = rgba(dark, 0.12); c.fillRect(0, y + 12 * s, w, 10 * s);
+  }
+  // striped awning along the top
+  const ah = h * 0.15, sw = 70 * s;
+  for (let x = 0, i = 0; x < w; x += sw, i++) {
+    c.fillStyle = i % 2 ? rgba('#ffffff', 0.75) : rgba(acc, 0.5);
+    c.beginPath(); c.rect(x, 0, sw, ah); c.arc(x + sw / 2, ah, sw / 2, 0, Math.PI); c.fill();
+  }
+  c.restore();
+  // veil to keep the contrast low behind the character
+  c.fillStyle = rgba(mix(bg.top, '#ffffff', 0.4), 0.34); c.fillRect(0, 0, w, h);
+}
+
 export function paintBackground(cv, bg, w, h, frame) {
   const c = cv.getContext('2d');
   const g = c.createLinearGradient(0, 0, 0, h);
@@ -18,6 +52,18 @@ export function paintBackground(cv, bg, w, h, frame) {
   c.fillRect(0, 0, w, h);
   const s = frame.s, cx = frame.cx, cy = frame.cy;
   const acc = bg.accent, accLight = mix(acc, '#ffffff', 0.55), accDeep = tone(acc, -6, 0.05, -0.08);
+  if (bg.kind === 'plain' || bg.kind === 'shop') {
+    if (bg.kind === 'shop') paintShop(c, bg, w, h, s);
+    const halo = c.createRadialGradient(cx, cy + 20 * s, 40 * s, cx, cy + 20 * s, 360 * s);
+    halo.addColorStop(0, 'rgba(255,255,255,' + (bg.kind === 'shop' ? 0.5 : 0.6) + ')');
+    halo.addColorStop(0.6, 'rgba(255,255,255,0.18)');
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = halo; c.fillRect(0, 0, w, h);
+    const fg = c.createLinearGradient(0, h * 0.7, 0, h);
+    fg.addColorStop(0, rgba(accDeep, 0)); fg.addColorStop(1, rgba(accDeep, bg.kind === 'shop' ? 0.12 : 0.16));
+    c.fillStyle = fg; c.fillRect(0, h * 0.7, w, h * 0.3);
+    return;
+  }
 
   // diagonal soft bands
   c.save();

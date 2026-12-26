@@ -7,6 +7,7 @@ const SECRETS = [
   [/\bAKIA[0-9A-Z]{16}\b/, "AWSキーらしい文字列"], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "秘密鍵"],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/, "メールアドレス"], [/(?<![\w-])0\d{1,4}-\d{1,4}-\d{4}(?![\w-])/, "電話番号らしい文字列"],
 ];
+export const ILLUSTRATION = "assets/illustration.json";
 const PRIVATE_FILES = /(^|\/)(evidence|memory|state|events)\.jsonl?$|\.(wav|mp3|m4a|ogg|flac|webm)$/;
 
 /**
@@ -49,6 +50,14 @@ export function validatePackage(files, { visibility = "private" } = {}) {
   }
   for (const [path] of files) {
     for (const [pattern, what] of SECRETS) if (pattern.test(textOf(path))) errors.push(`${path}: ${what}が含まれています`);
+  }
+
+  if (files.has(ILLUSTRATION)) {
+    // Pictures must be carried inside the pack: an address would make the page fetch it.
+    const outside = (v) => (typeof v === "string" ? /^\s*(data:(?!image\/(webp|png|jpeg);base64,)|[a-z][a-z0-9+.-]*:(?!image)|\/\/)/i.test(v) : v && typeof v === "object" ? Object.values(v).some(outside) : false);
+    let pack = null;
+    try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} がJSONとして読めません`); }
+    if (pack && outside(pack)) errors.push(`${ILLUSTRATION}: 外部の画像や、画像でないデータを指しています`);
   }
 
   if (persona.consent.status === "pending") {

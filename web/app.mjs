@@ -28,7 +28,7 @@ async function load3d() {
 
 async function makeView() {
   const options = { appearance: pkg.appearance, name: nameOf(pkg), persona: pkg.persona };
-  if (viewMode === "3d") {
+  if (viewMode === "3d" && can3d()) {
     try {
       const kit = await load3d();
       const made = await kit.createAvatarView($("figure"), { ...options, models: kit.models });
@@ -41,12 +41,14 @@ async function makeView() {
     }
   }
   $("figure").dataset.view = "2d";
-  return createAvatarView($("figure"), options);
+  return createAvatarView($("figure"), { ...options, personality: pkg.persona.personality.domains, pack: pkg.illustration ?? undefined });
 }
 
+const can3d = () => has3d && pkg.appearance.style.age !== "elder"; // no base model looks old
+
 function labelView() {
-  $("view-mode").hidden = !has3d;
-  $("view-mode").textContent = viewMode === "3d" ? "2Dにする" : "3Dにする";
+  $("view-mode").hidden = !can3d();
+  $("view-mode").textContent = viewMode === "3d" ? "2D" : "3D";
   $("view-mode").setAttribute("aria-label", viewMode === "3d" ? "イラストで表示する" : "3Dで表示する");
 }
 
@@ -117,6 +119,8 @@ const OPENERS = [
   ["tired", "今日は疲れた"], ["music", "どんな音楽が好き?"], ["worry", "明日のことが不安で"], ["sleep", "最近、眠れなくて"],
   ["pets", "犬と猫、どっち派?"], ["pet", "犬と猫、どっち派?"], ["recommend", "何かおすすめある?"], ["angry", "ちょっとむかつくことがあった"],
 ];
+function labelScript() { $("scripted").hidden = Boolean(model); }
+
 function chips() {
   const known = new Set(pkg.dialogue.topics.map((t) => t.id));
   const picked = OPENERS.filter(([id]) => known.has(id)).map(([, text]) => [Math.random(), text]).sort().slice(0, 4);
@@ -147,7 +151,7 @@ function modelSettings() {
   const box = el("div", { className: "models" });
   const status = el("p", { className: "hint" });
   const describe = () => { status.textContent = model ? `いまは${model.name}が返事を考えています。` : "いまは用意したセリフから選んで返しています。鍵も通信も要りません。"; };
-  const use = (next) => { model = next; talk.setModel(model); describe(); };
+  const use = (next) => { model = next; talk.setModel(model); describe(); labelScript(); };
   const attempt = (make) => { try { use(make()); $("sheet").close(); notice(`${model.name}につなぎました。`); } catch (error) { status.textContent = error.message; } };
   const key = el("input", { type: "password", id: "claude-key", autocomplete: "off", placeholder: "sk-ant-..." });
   const url = el("input", { id: "local-url", value: "http://localhost:11434", inputMode: "url" });
@@ -184,6 +188,8 @@ function sheet() {
     el("div", { className: "sheet-head" }, el("h2", { id: "sheet-title", tabIndex: -1, autofocus: true, textContent: `${nameOf(pkg)}の設定` }), el("button", { type: "button", textContent: "閉じる", onclick: () => $("sheet").close() })),
     el("h3", { textContent: "返事のしかた" }), modelSettings(),
     ...(pending.length ? [el("h3", { textContent: "まだ確認していただいていない項目" }), el("ul", {}, ...pending.map((p) => el("li", { textContent: p })))] : []),
+    el("h3", { textContent: "つらいときの相談先" }),
+    el("p", { className: "hint", textContent: "アバターは、つらい気持ちに気づけないことがあります。命の危険があるときは119か110へ。気持ちがつらいときは、よりそいホットライン 0120-279-338(24時間)。恋人や家族からの暴力は #8008、子どものことは189です。" }),
     el("h3", { textContent: "性格" }), el("p", { textContent: persona.summary }),
     el("label", { className: "check", htmlFor: "show-traits" }, traits, "用意したセリフの下に、元になった性格を表示する"),
     el("table", {}, el("tbody", {}, ...rows)), el("div", { className: "actions" }, copy));
@@ -223,6 +229,7 @@ async function meet(index) {
     voice.on("viseme", (mouth) => view.setViseme?.(mouth));
   }
   labelVoice();
+  labelScript();
   await start();
 }
 
@@ -231,7 +238,10 @@ hostedModel().then((m) => {
   if (!m) return;
   hosted = model = m;
   talk?.setModel(m);
+  labelScript();
 }).catch(() => {});
+
+$("connect").onclick = () => sheet();
 
 $("view-mode").onclick = async () => {
   $("view-mode").disabled = true;

@@ -76,12 +76,24 @@
                     "bob",
                     "short",
                     "long",
-                    "ponytail"
+                    "ponytail",
+                    "buzz",
+                    "balding"
                   ]
                 },
                 "color": {
                   "type": "string",
                   "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "bangs": {
+                  "enum": [
+                    "straight",
+                    "side",
+                    "parted"
+                  ]
+                },
+                "receding": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -96,6 +108,22 @@
                 "color": {
                   "type": "string",
                   "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "shape": {
+                  "enum": [
+                    "round",
+                    "tsurime",
+                    "tareme",
+                    "narrow"
+                  ]
+                },
+                "brows": {
+                  "enum": [
+                    "soft",
+                    "straight",
+                    "arched",
+                    "thick"
+                  ]
                 }
               },
               "required": [
@@ -129,6 +157,16 @@
                 "accent": {
                   "type": "string",
                   "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "type": {
+                  "enum": [
+                    "apron",
+                    "hoodie",
+                    "blazer",
+                    "tshirt",
+                    "labcoat",
+                    "cardigan"
+                  ]
                 }
               },
               "required": [
@@ -185,6 +223,53 @@
                 "accent"
               ],
               "additionalProperties": false
+            },
+            "face": {
+              "enum": [
+                "round",
+                "oval",
+                "sharp"
+              ]
+            },
+            "impression": {
+              "enum": [
+                "bright",
+                "cool",
+                "gentle"
+              ]
+            },
+            "age": {
+              "enum": [
+                "young",
+                "adult",
+                "elder"
+              ]
+            },
+            "build": {
+              "enum": [
+                "standard",
+                "slim",
+                "sturdy"
+              ]
+            },
+            "presentation": {
+              "enum": [
+                "feminine",
+                "masculine",
+                "neutral"
+              ]
+            },
+            "facialHair": {
+              "enum": [
+                "none",
+                "mustache",
+                "beard",
+                "stubble"
+              ]
+            },
+            "facialHairColor": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
             }
           },
           "required": [
@@ -880,6 +965,94 @@
                 "additionalProperties": false
               },
               "minItems": 1
+            },
+            "danger": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "care": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "expression": {
+                    "enum": [
+                      "neutral",
+                      "happy",
+                      "angry",
+                      "sad",
+                      "surprised",
+                      "relaxed"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gesture": {
+                    "enum": [
+                      "none",
+                      "nod",
+                      "shake",
+                      "wave",
+                      "bow",
+                      "think"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "expression"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
             }
           },
           "required": [
@@ -888,7 +1061,9 @@
             "cannot_act",
             "recall",
             "recall_none",
-            "unknown_fact"
+            "unknown_fact",
+            "danger",
+            "care"
           ],
           "additionalProperties": false
         },
@@ -1335,6 +1510,32 @@
         "topics",
         "replies",
         "moves"
+      ],
+      "additionalProperties": false
+    },
+    "speech": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 6,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "origin",
+        "notes"
       ],
       "additionalProperties": false
     }

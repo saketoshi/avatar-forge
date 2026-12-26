@@ -6,17 +6,18 @@ import { parseArgs } from "node:util";
 import { readPackage, writeZip } from "../src/archive.mjs";
 import { buildPackage } from "../src/build.mjs";
 import { createConversation } from "../src/conversation.mjs";
-import { leakedEvidence, validatePackage } from "../src/validate.mjs";
+import { ILLUSTRATION, leakedEvidence, validatePackage } from "../src/validate.mjs";
 
 const USAGE = `使い方:
-  avatar-forge build <性格.json> <design.json> --out <フォルダ> [--approved]
+  avatar-forge build <性格.json> <design.json> --out <フォルダ> [--illustration <パック.json>] [--approved]
   avatar-forge validate <フォルダまたはzip> [--public]
   avatar-forge chat <フォルダまたはzip> [--say <文>] [--claude | --local <URL> [--model <名前>]]
   avatar-forge demo <フォルダまたはzip>... --out <ファイル.html> [--with-voice] [--with-3d] [--hosted]
   avatar-forge export <フォルダまたはzip> --out <ファイル.zip> [--public]
 
   --approved  AIが補った名前・外見・性格などを、利用者が確認して了承したときだけ付ける
-  --with-voice 声のデータ(約10MB)をHTMLに入れ、通信なしで話せるようにする
+  --illustration  2Dの姿に使う絵(packages/avatar-view/tools/build_illust_pack.py で作る)
+  --with-voice 声のデータ(約13MB)をHTMLに入れ、通信なしで話せるようにする
   --with-3d   3Dの姿(1体 約4.5MB)もHTMLに入れ、ページ上でイラストと切り替えられるようにする
   --hosted    claude.aiで公開するページ用に作る
   --claude    Claudeが返事を考える(ANTHROPIC_API_KEYなどの認証情報を使う)
@@ -25,7 +26,7 @@ const USAGE = `使い方:
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { out: { type: "string" }, say: { type: "string", multiple: true }, approved: { type: "boolean" }, public: { type: "boolean" }, "with-voice": { type: "boolean" }, "with-3d": { type: "boolean" }, hosted: { type: "boolean" }, claude: { type: "boolean" }, local: { type: "string" }, model: { type: "string" }, help: { type: "boolean", short: "h" } },
+  options: { out: { type: "string" }, say: { type: "string", multiple: true }, approved: { type: "boolean" }, illustration: { type: "string" }, public: { type: "boolean" }, "with-voice": { type: "boolean" }, "with-3d": { type: "boolean" }, hosted: { type: "boolean" }, claude: { type: "boolean" }, local: { type: "string" }, model: { type: "string" }, help: { type: "boolean", short: "h" } },
 });
 const [command, ...args] = positionals;
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -38,7 +39,7 @@ function load(path) {
   for (const w of warnings) console.error(`注意: ${w}`);
   if (errors.length) throw new Error(`検査で問題が見つかりました\n- ${errors.join("\n- ")}`);
   const doc = (name) => JSON.parse(new TextDecoder().decode(files.get(`${name}.json`)));
-  return { files, prompt: new TextDecoder().decode(files.get("generated/system-prompt.md")), docs: Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)])) };
+  return { files, prompt: new TextDecoder().decode(files.get("generated/system-prompt.md")), docs: Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)])), illustration: files.has(ILLUSTRATION) ? JSON.parse(new TextDecoder().decode(files.get(ILLUSTRATION))) : null };
 }
 
 const commands = {
@@ -51,7 +52,7 @@ const commands = {
     if (!old && existsSync(out)) throw new Error(`${out} はすでにあり、アバターのパッケージではありません`);
     const profile = readJson(need(profilePath, "性格のJSON"));
     const { files, evidence } = buildPackage(profile, readJson(need(designPath, "design.json")), {
-      approved: opt.approved, ...(old ? { avatarId: old.avatar_id, revision: old.revision + 1 } : {}),
+      approved: opt.approved, illustration: opt.illustration ? readJson(opt.illustration) : null, ...(old ? { avatarId: old.avatar_id, revision: old.revision + 1 } : {}),
     });
     const { errors, warnings } = validatePackage(files);
     if (profile.subject.kind === "self") {
@@ -87,7 +88,7 @@ const commands = {
   async demo() {
     const { demoPage } = await import("../src/demo.mjs");
     need(args[0], "パッケージ");
-    const cast = args.map(load).map(({ docs, prompt }) => ({ docs, systemPrompt: prompt }));
+    const cast = args.map(load).map(({ docs, prompt, illustration }) => ({ docs, illustration, systemPrompt: prompt }));
     const { html, files } = await demoPage(cast, { withVoice: opt["with-voice"], with3d: opt["with-3d"], hosted: opt.hosted });
     write(need(opt.out, "--out"), html);
     for (const [name, bytes] of files) write(join(dirname(opt.out), name), bytes);

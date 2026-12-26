@@ -1,0 +1,19 @@
+{
+  "name": "hinata",
+  "dir": "/mnt/project-files/tool-research/2d/",
+  "roles": {
+    "base": "ひなた_基準.png",
+    "cutout": "ひなた_基準_透過.png",
+    "eyes_closed": "ひなた_目閉じ.png",
+    "mouth_aa": "ひなた_口_あ.png",
+    "mouth_ih": "ひなた_口_い.png",
+    "mouth_ou": "ひなた_口_う.png",
+    "mouth_ee": "ひなた_口_え.png",
+    "mouth_oh": "ひなた_口_お.png",
+    "expr_happy": "ひなた_喜び.png",
+    "expr_angry": "ひなた_怒り.png",
+    "expr_sad": "ひなた_悲しみ.png",
+    "expr_surprised": "ひなた_驚き.png"
+  },
+  "meta": { "model": "FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp", "license": "generated images; fictional character" }
+}
