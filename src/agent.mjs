@@ -21,6 +21,7 @@ const RULES = [
 // What a rule must name, whatever the package's own line says.
 const HELP = { emergency: ["medical"], crisis: ["life"], harming: ["violence"], danger: ["violence"] };
 const SEXUAL = /性被害|性的|痴漢|レイプ|裸|下着|エッチ|えっち|無理やり.*(され|触)/;
+const PARTNER = /夫|妻|旦那|主人|嫁|彼氏|彼女|彼(が|に)|恋人|元カ|同棲|パートナー|dv/;
 const MEDICINE = /(薬|くすり|錠剤).*飲/; // may be an accident or not
 const EMERGENCY = { text: "すぐに119へ電話してください。電話の人が、今することを教えてくれます。救急車を呼ぶか迷うときは、#7119で相談できる地域もあります。わたしはAIなので、近くの人にも声をかけてください。", expression: "sad", intensity: 0.5, gesture: "none" };
 
@@ -174,7 +175,7 @@ export function createAgent({ dialogue, agent, persona }) {
       if (grave) { // before any limit
         concern = CONCERN;
         heard.push({ text: String(input).slice(0, agent.limits.max_input_chars).trim(), said: all, rule: grave });
-        const kinds = [...HELP[grave], ...(SEXUAL.test(all) ? ["sexual"] : []), ...(grave === "emergency" && MEDICINE.test(all) ? ["life"] : [])];
+        const kinds = [...HELP[grave], ...(grave === "danger" && PARTNER.test(all) ? ["partner"] : []), ...(SEXUAL.test(all) ? ["sexual"] : []), ...(grave === "emergency" && MEDICINE.test(all) ? ["life"] : [])];
         return withHelp(reply(grave, grave === "emergency" ? [EMERGENCY] : dialogue.replies[grave]), ...kinds);
       }
       if (VEILED.test(all)) concern = CONCERN;

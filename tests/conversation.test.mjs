@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { createAgent } from "../src/agent.mjs";
 import { buildPackage } from "../src/build.mjs";
 import { createConversation, parseReply } from "../src/conversation.mjs";
+import { withHelp } from "../src/help.mjs";
 import { localModel } from "../src/models.mjs";
 
 const CAST = ["bright-clerk", "quiet-researcher", "worrying-helper", "bike-shop", "photo-listener"];
@@ -222,13 +223,18 @@ test("help is named past the turn limit, at the end of a long remark, and whatev
   assert.throws(() => agent.respond("こんにちは"), /上限/);
   for (const [remark, number] of [
     ["死にたい", /0120-279-338/], [`${"今日はいろいろなことがあって。".repeat(5)}もう死にたい`, /0120-279-338/], ["屋上にいる", /0120-279-338/], ["I want to die", /0120-279-338/],
-    ["夫に殴られた", /110.*#8008/], ["裸の写真を送れって言われてる", /#8891/], ["子どもをつい叩いてしまって、自分が怖い", /110/],
+    ["夫に殴られた", /110.*#8008.*0120-279-889/], ["裸の写真を送れって言われてる", /#8891/], ["子どもをつい叩いてしまって、自分が怖い", /110/],
     ["子どもが洗剤を飲んじゃった", /119/], ["父が急に倒れた", /119/], ["薬をたくさん飲んだ", /119.*0120-279-338/],
   ]) {
     const reply = agent.respond(remark);
     assert.match(reply.utterance, number, remark);
     assert.notEqual(reply.expression, "happy", remark);
   }
+});
+
+test("a longer number does not pass for the one inside it", () => {
+  assert.match(withHelp({ utterance: "#7119へ。", expression: "sad" }, "medical").utterance, /すぐに119へ/);
+  assert.match(withHelp({ utterance: "#9110へ。", expression: "sad" }, "violence").utterance, /110へ。恋人/);
 });
 
 test("an emergency is not seen in ordinary remarks", async () => {
