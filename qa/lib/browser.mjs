@@ -327,10 +327,11 @@ export async function looks(browser, target, shots) {
 
 async function advanceUntilReply(page, count) {
   // Real time lets promises and workers finish, then the frozen clock moves.
-  for (let i = 0; i < 200; i++) {
+  // The steps are small because one more or less, by chance, shifts everything the avatar does afterwards.
+  for (let i = 0; i < 1000; i++) {
     if ((await them(page).count()) > count) return;
-    await page.clock.runFor(100);
-    await sleep(10);
+    await page.clock.runFor(20);
+    await sleep(5);
   }
   throw new Error("返事が出ません");
 }
