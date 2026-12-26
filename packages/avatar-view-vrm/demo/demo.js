@@ -1,0 +1,51 @@
+import { createVrmAvatarView } from "../src/index.js";
+import { MODELS, CHARACTERS } from "virtual:models";
+
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const manual = params.has("manual");
+let view, current;
+
+async function show(id) {
+  const character = CHARACTERS[id] ?? CHARACTERS[Object.keys(CHARACTERS)[0]];
+  current = character;
+  $("#afv3-status").textContent = "読み込み中…";
+  view?.dispose();
+  const started = performance.now();
+  try {
+    view = await createVrmAvatarView($("#afv3-stage"), {
+      appearance: character.appearance, name: character.name, vrmData: MODELS[params.get("model") ?? character.model],
+      framing: params.get("framing") ?? "upper", manualClock: manual, tint: params.get("tint") !== "0",
+    });
+  } catch (error) {
+    $("#afv3-status").textContent = `3D表示を開始できませんでした: ${error.message}`;
+    throw error;
+  }
+  const license = view.license;
+  $("#afv3-status").textContent = `${character.name}（${Math.round(performance.now() - started)} msで表示）`;
+  $("#afv3-credit").textContent = `モデル: ${license.title} / ライセンス: ${license.license} / 色替え: ${view.tinted.length}素材`;
+  window.avatarView = view;
+  window.avatarReady = true;
+}
+
+const select = $("#afv3-character");
+for (const [id, c] of Object.entries(CHARACTERS)) select.add(new Option(c.name, id));
+select.value = params.get("character") ?? Object.keys(CHARACTERS)[0];
+select.onchange = () => show(select.value);
+for (const button of document.querySelectorAll("[data-expression]")) button.onclick = () => view.setExpression(button.dataset.expression, 1);
+for (const button of document.querySelectorAll("[data-gesture]")) button.onclick = () => view.playGesture(button.dataset.gesture);
+for (const button of document.querySelectorAll("[data-state]")) button.onclick = () => view.setState(button.dataset.state);
+$("#afv3-speak").onclick = () => {
+  const text = $("#afv3-text").value || current.line;
+  view.setState("speaking");
+  view.speak({ text });
+  setTimeout(() => view.setState("idle"), Math.max(600, text.length * 110));
+};
+let fpsFrames = 0, fpsAt = performance.now();
+(function meter(now) {
+  requestAnimationFrame(meter);
+  if (!view) return;
+  const snap = view.debug.snapshot();
+  if (now - fpsAt > 1000) { $("#afv3-fps").textContent = `${Math.round(((snap.frames - fpsFrames) * 1000) / (now - fpsAt))} fps / ${Math.round(snap.triangles / 1000)}k 三角形`; fpsFrames = snap.frames; fpsAt = now; }
+})(performance.now());
+show(select.value);

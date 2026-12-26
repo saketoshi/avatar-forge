@@ -1,0 +1,86 @@
+{
+  "kansai-clerk": {
+    "name": "ひなた（関西弁の店員）",
+    "model": "Vivi",
+    "line": "いらっしゃい!今日は何探してはるん?",
+    "appearance": {
+      "style": {
+        "hair": {
+          "shape": "bob",
+          "color": "#5a3424"
+        },
+        "eyes": {
+          "color": "#c8742a"
+        },
+        "skin": "#fbdcc4",
+        "outfit": {
+          "kind": "apron",
+          "color": "#1f5f8b",
+          "inner": "#f4d35e",
+          "accent": "#ee6352"
+        },
+        "scene": {
+          "kind": "shop",
+          "color": "#bfe3e0",
+          "accent": "#ee6352"
+        }
+      }
+    }
+  },
+  "quiet-researcher": {
+    "name": "寡黙な研究者",
+    "model": "Sakurada_Fumiriya",
+    "line": "……結論から言うと、再現性はまだ確認できていません。",
+    "appearance": {
+      "style": {
+        "hair": {
+          "shape": "short",
+          "color": "#2b2f3a"
+        },
+        "eyes": {
+          "color": "#4a6a8a"
+        },
+        "skin": "#f3d9c6",
+        "outfit": {
+          "kind": "jacket",
+          "color": "#3d4654",
+          "inner": "#e8e8e8",
+          "accent": "#6c8fb3"
+        },
+        "scene": {
+          "kind": "plain",
+          "color": "#d5dbe3",
+          "accent": "#6c8fb3"
+        }
+      }
+    }
+  },
+  "caring-worrier": {
+    "name": "心配性の世話焼き",
+    "model": "Sendagaya_Shino",
+    "line": "ちゃんとご飯食べた?無理してへん…じゃなくて、無理してない?",
+    "appearance": {
+      "style": {
+        "hair": {
+          "shape": "long",
+          "color": "#8a5a44"
+        },
+        "eyes": {
+          "color": "#5b8a5a"
+        },
+        "skin": "#fde3d0",
+        "outfit": {
+          "kind": "shirt",
+          "color": "#e9a6a0",
+          "inner": "#fff6ee",
+          "accent": "#c96f6a"
+        },
+        "scene": {
+          "kind": "plain",
+          "color": "#f7e3d4",
+          "accent": "#e9a6a0"
+        }
+      }
+    }
+  }
+}

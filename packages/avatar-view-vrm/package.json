@@ -1,0 +1,20 @@
+{
+  "name": "@avatar-forge/avatar-view-vrm",
+  "version": "0.1.0",
+  "description": "3D (VRM) avatar view with the same interface as the 2D avatar view",
+  "type": "module",
+  "private": true,
+  "exports": "./src/index.js",
+  "scripts": {
+    "build": "node tools/build-demo.mjs",
+    "check": "node tools/check-demo.mjs"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.7.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sharp": "0.35.6"
+  }
+}
