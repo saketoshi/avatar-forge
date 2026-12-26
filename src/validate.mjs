@@ -44,7 +44,7 @@ export function validatePackage(files, { visibility = "private" } = {}) {
   for (const f of persona.personality.facets) {
     if ((f.tendency === "unknown") !== (f.provenance === "unknown")) errors.push(`persona: ${f.id} の「不明」と由来が一致しません`);
   }
-  for (const [where, ids] of [...persona.behaviors.map((b) => [`persona「${b.situation}」`, b.facet_ids]), ...dialogue.topics.map((t) => [`dialogue「${t.id}」`, t.facet_ids])]) {
+  for (const [where, ids] of [...persona.core.map((c) => [`persona「${c.trait}」`, c.facet_ids]), ...persona.behaviors.map((b) => [`persona「${b.situation}」`, b.facet_ids]), ...dialogue.topics.map((t) => [`dialogue「${t.id}」`, t.facet_ids])]) {
     for (const id of ids) if (unknown.has(id)) errors.push(`${where}: 不明の特性 ${id} を使っています`);
   }
   for (const [path] of files) {

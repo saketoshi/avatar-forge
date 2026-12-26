@@ -1,5 +1,6 @@
 // Builds the demo: one HTML file with the avatar, the conversation and the voice runtime, which opens from disk.
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -35,15 +36,47 @@ const script = (s) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\
 const data = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export async function demoPage(docs, systemPrompt) {
-  const worker = docs.voice.provider === "chibi-tts" ? await bundle("voice.worker.mjs") : "";
-  const app = await bundle("app.mjs");
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://huggingface.co https://*.hf.co https://api.anthropic.com http://localhost:* http://127.0.0.1:*">`;
+
+/** chibi-tts's files from Hugging Face, kept in `cacheDir` and checked against the hashes chibi-runtime pins. */
+async function voiceModels(cacheDir) {
+  const { fetchModel, resolve: find } = await import(new URL("../node_modules/chibi-runtime/js/fetch.mjs", import.meta.url));
+  const out = {};
+  for (const [key, name] of [["tts", "chibi-tts"], ["yomi", "chibi-yomi"], ["words", "chibi-yomi:words"]]) {
+    const { file } = find(name);
+    const path = resolve(cacheDir, file.sha256);
+    let data = existsSync(path) ? readFileSync(path) : null;
+    if (!data || createHash("sha256").update(data).digest("hex") !== file.sha256) {
+      data = Buffer.from(await fetchModel(name));
+      mkdirSync(cacheDir, { recursive: true });
+      writeFileSync(path, data);
+    }
+    out[key] = data;
+  }
+  return out;
+}
+
+/**
+ * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
+ * `cast` is [{docs, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 10 MB) in
+ * the page, so that it speaks without a network. `hosted` leaves out what claude.ai provides itself.
+ */
+export async function demoPage(cast, { withVoice = false, hosted = false, cacheDir = resolve(root, ".cache") } = {}) {
+  const speaks = cast.some(({ docs }) => docs.voice.provider === "chibi-tts");
+  const names = cast.map(({ docs }) => docs.persona.character_name ?? "名前未定");
+  const models = speaks && withVoice ? await voiceModels(cacheDir) : null;
+  const files = new Map(hosted && models ? Object.entries(models).map(([key, bytes]) => [`voice-${key}.bin`, bytes]) : []);
+  const carried = models && Object.fromEntries(Object.entries(models).map(([key, bytes]) => [key, hosted ? `./voice-${key}.bin` : bytes.toString("base64")]));
   const fill = {
-    TITLE: esc(docs.persona.character_name ?? "アバター"),
+    CSP: hosted ? "" : CSP,
+    TITLE: esc(names.join("・")),
+    ABOUT: esc(`性格の違うアバター(${names.join("、")})と日本語で会話するページ。イラストのアバターが、表情と口の動きを付けて返事をする。`),
     CSS: readFileSync(resolve(web, "style.css"), "utf8"),
-    DATA: data({ ...docs, systemPrompt }),
-    WORKER: script(worker),
-    APP: script(app),
+    DATA: data(cast.map(({ docs, systemPrompt }) => ({ ...docs, systemPrompt, hosted }))),
+    MODELS: carried ? data(carried) : "",
+    WORKER: speaks ? script(await bundle("voice.worker.mjs")) : "",
+    APP: script(await bundle("app.mjs")),
   };
-  return readFileSync(resolve(web, "index.html"), "utf8").replace(/\{\{([A-Z]+)\}\}/g, (_, key) => fill[key]);
+  const html = readFileSync(resolve(web, "index.html"), "utf8").replace(/\{\{([A-Z]+)\}\}/g, (_, key) => fill[key]);
+  return { html, files };
 }

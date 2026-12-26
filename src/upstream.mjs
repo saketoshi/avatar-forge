@@ -1,13 +1,13 @@
-// The input contract with personality-insight: accepts only the versions tested here, and rejects a profile whose
+// The input contract with personality-insight: accepts only the version lines tested here, and rejects a profile whose
 // evidence links or unknowns do not hold together, before anything is built from it.
 import { DOMAINS, FACETS } from "./facets.mjs";
 import { schemaErrors } from "./schemas.mjs";
 
-export const SUPPORTED_UPSTREAM = ["0.3.0"];
+export const SUPPORTED_UPSTREAM = ["0.3", "0.4"];
 
 export function checkUpstream(profile) {
-  if (!SUPPORTED_UPSTREAM.includes(profile?.schema_version)) {
-    return [`personality-insightの版 ${profile?.schema_version ?? "(なし)"} には未対応です。対応版: ${SUPPORTED_UPSTREAM.join(", ")}`];
+  if (!SUPPORTED_UPSTREAM.some((v) => new RegExp(`^${v.replace(".", "\\.")}\\.\\d+$`).test(profile?.schema_version))) {
+    return [`personality-insightの版 ${profile?.schema_version ?? "(なし)"} には未対応です。対応版: ${SUPPORTED_UPSTREAM.map((v) => `${v}.x`).join(", ")}`];
   }
   const errors = schemaErrors("upstream-personality-insight", profile);
   if (errors.length) return errors;
@@ -28,9 +28,11 @@ export function checkUpstream(profile) {
   if (profile.facets.find((f) => f.id === "O6")?.tendency !== "unknown") errors.push("O6: 政治的内容を含むため常に不明でなければなりません");
 
   const unknown = new Set(profile.facets.filter((f) => f.tendency === "unknown").map((f) => f.id));
-  for (const [i, b] of (profile.avatar?.behaviors ?? []).entries()) {
-    known(b.evidence_ids, `behaviors[${i}]`);
-    for (const id of b.facet_ids) if (unknown.has(id)) errors.push(`behaviors[${i}]: 不明の特性 ${id} を使っています`);
+  for (const part of ["core", "tensions", "behaviors"]) {
+    for (const [i, b] of (profile.avatar?.[part] ?? []).entries()) {
+      known(b.evidence_ids, `${part}[${i}]`);
+      for (const id of b.facet_ids ?? []) if (unknown.has(id)) errors.push(`${part}[${i}]: 不明の特性 ${id} を使っています`);
+    }
   }
   if (!profile.avatar) errors.push("avatar: アバター用の出力がありません。personality-insightをアバター用に実行してください");
   if (profile.subject.kind === "self") {

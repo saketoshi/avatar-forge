@@ -11,7 +11,7 @@ npm ci
 npm run example
 ```
 
-`dist/kansai-clerk.html` をブラウザで開くと、見本の「関西弁の店員」と会話できます。端末だけで試すなら次のとおりです。
+`dist/avatars.html` をブラウザで開くと、見本の3人(関西弁の店員、寡黙な研究者、心配性の世話焼き)と会話できます。`npm run example -- --with-voice` にすると、声のデータ(約10MB)も入り、通信なしで話せます。端末だけで試すなら次のとおりです。
 
 ```sh
 node bin/avatar-forge.mjs chat dist/kansai-clerk

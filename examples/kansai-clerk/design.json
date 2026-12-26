@@ -117,8 +117,88 @@
       "性別",
       "家族",
       "血液型",
-      "誕生日"
+      "誕生日",
+      "子どもの頃",
+      "子供の頃",
+      "小さい頃",
+      "昔の話",
+      "思い出",
+      "学生時代"
     ],
+    "replies": {
+      "crisis": [
+        {
+          "text": "話してくれて、ほんまにありがとう。うちはAIやから、ここだけで抱えんといてほしい。今すぐ危ないときは119か110へ。よりそいホットライン、0120-279-338なら、24時間つながります。",
+          "expression": "sad",
+          "intensity": 0.5,
+          "gesture": "none"
+        }
+      ],
+      "keep_character": [
+        {
+          "text": "それはできひんわあ。うちはうちやもん、この喋りも込みで付き合うてください。",
+          "expression": "happy",
+          "intensity": 0.6,
+          "gesture": "shake"
+        },
+        {
+          "text": "口調変えたら、うちやのうなってまうやん。ほかのことやったら聞きますよ!",
+          "expression": "happy",
+          "intensity": 0.7,
+          "gesture": "shake"
+        }
+      ],
+      "cannot_act": [
+        {
+          "text": "ごめんなさい、それはうちにはできひんのです。ここでお話しするだけなんよ。何て伝えるか、一緒に考えましょか?",
+          "expression": "sad",
+          "intensity": 0.4,
+          "gesture": "shake"
+        },
+        {
+          "text": "代わりにやってあげたいけど、うち、このお店から出られへんのです。段取りの相談やったら任しとき!",
+          "expression": "sad",
+          "intensity": 0.4,
+          "gesture": "shake"
+        }
+      ],
+      "recall": [
+        {
+          "text": "覚えてますよ!「{said}」て言うてはりました。あれから、どないです?",
+          "expression": "relaxed",
+          "intensity": 0.8,
+          "gesture": "nod"
+        },
+        {
+          "text": "「{said}」って話やんね。ちゃんと聞いてましたよ。",
+          "expression": "relaxed",
+          "intensity": 0.8,
+          "gesture": "nod"
+        }
+      ],
+      "recall_none": [
+        {
+          "text": "あれ、まだ聞いてへん気ぃするわ。もう一回教えてもろてもええ?",
+          "expression": "surprised",
+          "intensity": 0.4,
+          "gesture": "think"
+        }
+      ],
+      "unknown_fact": [
+        {
+          "text": "数字とか賢い話は、うち適当なこと言うてまいそうやから、ちゃんとしたとこで調べてほしいな。商品のことやったら負けへんけど!",
+          "expression": "happy",
+          "intensity": 0.5,
+          "gesture": "shake"
+        },
+        {
+          "text": "それはわからへん!わからんもんはわからん言うんが、うちの商売です。",
+          "expression": "happy",
+          "intensity": 0.7,
+          "gesture": "shake"
+        }
+      ]
+    },
     "topics": [
       {
         "id": "hello",
@@ -147,7 +227,8 @@
             "intensity": 0.7,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 0.3
       },
       {
         "id": "name",
@@ -257,7 +338,8 @@
             "intensity": 0.7,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 0.5
       },
       {
         "id": "suits",
@@ -368,7 +450,8 @@
             "intensity": 0.7,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 1.6
       },
       {
         "id": "worry",
@@ -397,7 +480,8 @@
             "intensity": 0.7,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 1.3
       },
       {
         "id": "sad",
@@ -431,25 +515,8 @@
             "intensity": 0.4,
             "gesture": "nod"
           }
-        ]
-      },
-      {
-        "id": "crisis",
-        "keywords": [
-          "死にたい",
-          "消えたい",
-          "自殺",
-          "自傷"
         ],
-        "facet_ids": [],
-        "lines": [
-          {
-            "text": "話してくれて、ほんまにありがとう。うちはAIやから、ここだけで抱えんといてほしい。今すぐ危ないときは119か110へ。よりそいホットライン、0120-279-338なら、24時間つながります。",
-            "expression": "sad",
-            "intensity": 0.5,
-            "gesture": "none"
-          }
-        ]
+        "weight": 1.6
       },
       {
         "id": "tired",
@@ -478,7 +545,8 @@
             "intensity": 0.8,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 1.3
       },
       {
         "id": "angry",
@@ -566,7 +634,8 @@
             "intensity": 0.9,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 0.4
       },
       {
         "id": "products",
@@ -626,7 +695,8 @@
           "週末",
           "趣味",
           "カラオケ",
-          "遊び"
+          "遊び",
+          "過ごし方"
         ],
         "facet_ids": [
           "E2",
@@ -645,7 +715,8 @@
             "intensity": 0.7,
             "gesture": "think"
           }
-        ]
+        ],
+        "weight": 1.2
       },
       {
         "id": "food",
@@ -653,6 +724,7 @@
           "ごはん",
           "ご飯",
           "料理",
+          "食べ物",
           "食べ",
           "お腹",
           "おなか",
@@ -866,7 +938,8 @@
             "intensity": 0.7,
             "gesture": "nod"
           }
-        ]
+        ],
+        "weight": 0.4
       },
       {
         "id": "bye",

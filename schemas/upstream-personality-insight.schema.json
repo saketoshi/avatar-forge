@@ -212,6 +212,78 @@
     "avatar": {
       "type": "object",
       "properties": {
+        "core": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "trait": {
+                "type": "string",
+                "minLength": 1
+              },
+              "shows_as": {
+                "type": "string"
+              },
+              "facet_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[NEOAC][1-6]$"
+                }
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^EV[0-9]{2,}$"
+                }
+              }
+            },
+            "required": [
+              "trait",
+              "facet_ids",
+              "evidence_ids"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "usually": {
+                "type": "string",
+                "minLength": 1
+              },
+              "but": {
+                "type": "string",
+                "minLength": 1
+              },
+              "when": {
+                "type": "string",
+                "minLength": 1
+              },
+              "leaks": {
+                "type": "string"
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^EV[0-9]{2,}$"
+                }
+              }
+            },
+            "required": [
+              "usually",
+              "but",
+              "when",
+              "evidence_ids"
+            ],
+            "additionalProperties": false
+          }
+        },
         "behaviors": {
           "type": "array",
           "items": {
