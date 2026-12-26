@@ -8,4 +8,5 @@ import modern from './modern.js';
 import anime from './anime.js';
 import makiAnime from './maki-anime.js';
 import koharuAnime from './koharu-anime.js';
-export const PACKS = { 'koharu-anime': koharuAnime, 'maki-anime': makiAnime, hinata, maki, koharu, misaki, ehon, katei, modern, anime, };
+import shigeAnime from './shige-anime.js';
+export const PACKS = { 'shige-anime': shigeAnime, 'koharu-anime': koharuAnime, 'maki-anime': makiAnime, hinata, maki, koharu, misaki, ehon, katei, modern, anime, };
