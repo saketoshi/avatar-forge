@@ -15,7 +15,7 @@ import argparse, base64, io, json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-THRESH = 24        # abs-diff threshold (max over RGB)
+THRESH = 40        # abs-diff threshold (max over RGB)
 DENSITY_R = 4      # box radius used to keep only dense diff areas (drops regeneration noise on outlines)
 DENSITY_MIN = 0.20
 DILATE = 9         # max-filter size applied to the dense mask
@@ -132,15 +132,17 @@ def main():
 
     # ---- reference zones: where are the eyes and the mouth?
     eye_zone = mouth_zone = None
+    second = None
     if 'eyes_closed' in masks:
         z = sorted(zones_of(masks['eyes_closed']), key=lambda t: -t[4])[:2]
-        z.sort()
-        if len(z) == 2: eye_zone, mouth_zone = z
-        elif z: eye_zone = z[0]
-    for k in ['mouth_closed'] + VISEMES + EXPRS:
+        if z: eye_zone = z[0]
+        if len(z) == 2 and z[1][0] > z[0][1]: second = z[1]   # a base with an open mouth: the blink image also closes it
+    # the clearest mouth evidence is an open-mouth variant; the blink image's second zone is only a fallback
+    for k in ['mouth_aa', 'mouth_oh', 'mouth_closed'] + VISEMES + EXPRS:
         if mouth_zone is None and k in masks:
             z = [t for t in zones_of(masks[k]) if eye_zone is None or t[0] > eye_zone[1]]
             if z: mouth_zone = max(z, key=lambda t: t[4])
+    if mouth_zone is None: mouth_zone = second
     if eye_zone is None and mouth_zone is None: raise SystemExit('could not find eye/mouth zones in any variant')
     if eye_zone is None:  # guess: eyes one mouth-width above
         mh = mouth_zone[3] - mouth_zone[2]
@@ -155,9 +157,13 @@ def main():
            min(W, eye_zone[3] + ew // 6), min(H, mouth_zone[1] + (mouth_zone[0] - eye_zone[1]) // 2))
 
     def zone_box(k, part):
-        zs = [t for t in zones_of(masks[k], roi) if (t[1] <= split_y if part == 'eyes' else t[0] > split_y)]
-        if not zs: return None
-        return (min(t[2] for t in zs), min(t[0] for t in zs), max(t[3] for t in zs), max(t[1] for t in zs))
+        # Clip to the upper (brows/eyes) or lower (mouth) half of the face first, so stray differences that
+        # bridge the two cannot merge them into one zone.
+        y0, y1 = (roi[1], split_y + 1) if part == 'eyes' else (split_y + 1, roi[3])
+        sub = masks[k][y0:y1, roi[0]:roi[2]]
+        if int(sub.sum()) < MIN_AREA: return None
+        rows = np.where(sub.sum(1) > 0)[0]; cols = np.where(sub.sum(0) > 0)[0]
+        return (roi[0] + int(cols[0]), y0 + int(rows[0]), roi[0] + int(cols[-1]), y0 + int(rows[-1]))
 
     def roi_mask(k):
         m = np.zeros_like(masks[k]); m[roi[1]:roi[3], roi[0]:roi[2]] = masks[k][roi[1]:roi[3], roi[0]:roi[2]]; return m

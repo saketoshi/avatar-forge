@@ -131,6 +131,8 @@ export async function createRenderer(container, options = {}) {
     else if (cut < l.w) cc.drawImage(l.img, cut, 0, l.w - cut, l.h, l.x + cut, l.y, l.w - cut, l.h);
   }
 
+  const mv = { aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 };
+  const baseMouth = null;
   /** Stage 1: base + patches. Returns immediately when nothing changed visibly. */
   function compose() {
     const e = P.expr, m = P.mouth;
@@ -164,11 +166,18 @@ export async function createRenderer(container, options = {}) {
     }
     // mouth: the base mouth is OPEN, so rest = the closed patch; speaking cross-fades closed -> shape
     if (hasVisemes && open > 0.004) {
+      // Pictures cannot be half-open, so a weakly opened "a" or "o" is shown with the next smaller drawing.
+      for (const v of VISEMES) mv[v] = m[v];
+      if (vis.ee && mv.aa > 0) { const keep = smooth(0.4, 0.62, mv.aa); mv.ee += mv.aa * (1 - keep); mv.aa *= keep; }
+      if (vis.ou && mv.oh > 0) { const keep = smooth(0.35, 0.55, mv.oh); mv.ou += mv.oh * (1 - keep); mv.oh *= keep; }
+      // pick the dominant drawing instead of ghosting several
+      let best = null, bw = 0;
+      for (const v of VISEMES) if (mv[v] > bw && (vis[v] || v === baseMouth)) { bw = mv[v]; best = v; }
       let acc = 0;
-      for (const v of VISEMES) {       // normalised blend of the shapes (a missing shape = the base mouth)
-        if (m[v] <= 0.004) continue;
-        acc += m[v];
-        if (vis[v]) put(vis[v], m[v] / acc);
+      for (const v of VISEMES) {
+        if (v !== best) continue;
+        acc += m[v] + 1;
+        if (vis[v]) put(vis[v], 1);
         else if (acc > m[v]) { cc.globalAlpha = m[v] / acc; const r = mouthClosed || vis[VISEMES.find((x) => vis[x])]; cc.drawImage(baseImg, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
       }
     }
@@ -190,7 +199,7 @@ export async function createRenderer(container, options = {}) {
     // bust-up framing: head top a little below the view top, illustration bottom below the view bottom
     const over = PH * OVERSCAN, top = headRect.y - PH * 0.035;
     view = H / (PH - over - top);
-    view = Math.min(view, (W * 0.94) / headRect.w);
+    view = Math.min(view, (W * 0.8) / headRect.w);
     ox = W / 2 - cx * view;
     oy = H + over * view - PH * view;
     if (bgCanvas) {

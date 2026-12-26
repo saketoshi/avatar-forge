@@ -1,11 +1,16 @@
 # avatar-view（2D）
 
-設定（appearance）から、アニメ調のキャラクターをコードだけで描き、まばたき、視線、呼吸、表情、口パク、ジェスチャーを付けて動かす表示部品です。画像素材や外部ライブラリは使っていません（Canvas 2D）。
+2Dのアバター表示部品です。まばたき、視線、呼吸、表情、口パク、ジェスチャーを付けて動かします。描き方は2つあります。
+
+- **コード描画方式**（既定）: 設定（appearance）からアニメ調のキャラクターをコードだけで描きます。画像素材や外部ライブラリは使いません（Canvas 2D）。髪型、服、小物、顔の型、年齢、体格を設定で変えられ、腕のジェスチャーもできます。
+- **生成イラスト方式**（`pack` を渡したとき）: 画像生成モデルで作った立ち絵1枚と、同じ絵の表情差分（目閉じ、口形、喜怒哀驚）を重ねて動かします。絵の質は高い一方、腕は動かず、顔の向きは絵の変形による近似です。
 
 ```js
 import { createAvatarView } from './src/index.js'; // または dist/avatar-view.js（1ファイル）
 
-const view = await createAvatarView(container, { appearance, name });
+const view = await createAvatarView(container, { appearance, name, personality, pack });
+// personality: personality-insight の domains。動きの大きさ、速さ、表情の強さが変わる（演出であり心理学的な主張ではない）
+// pack: イラストのパック（demo/packs/*.js）。省略するとコード描画
 view.setState('idle' | 'listening' | 'thinking' | 'speaking');
 view.setExpression('neutral' | 'happy' | 'angry' | 'sad' | 'surprised' | 'relaxed' | 'worried', 0..1);
 view.playGesture('nod' | 'shake' | 'tilt' | 'bow' | 'wave' | 'think' | 'shrug' | 'cheer');
@@ -30,15 +35,28 @@ npm run serve   # http://127.0.0.1:5173/demo/
 npm test
 ```
 
+## イラストのパックを作る
+
+```sh
+python3 tools/build_illust_pack.py demo/packs/hinata.manifest.json -o demo/packs/hinata.js
+```
+
+マニフェストに、基準の絵（base）、背景を抜いた絵（cutout）、差分（eyes_closed、mouth_aa/ih/ou/ee/oh、expr_happy/angry/sad/surprised、任意で mouth_closed、eyes_half）のファイル名を書きます。差分は基準の絵と位置がそろっている必要があります。無い差分は省かれ、その表情は変化しません。必要なのは Python の Pillow と numpy だけです。
+
+同梱のパック（ひなた、真木、小春、旧版の店員）は FLUX.2 klein 4B（モデルは Apache-2.0）を stable-diffusion.cpp で動かして生成した架空のキャラクターで、背景の切り抜きは anime-seg（Apache-2.0）です。実在の人物や既存のキャラクターを指定していません。
+
 ## 構成
 
 - `src/core/controller.js` 動きの計算（まばたき、視線、呼吸、揺れ、表情の補間、口パク、ジェスチャー）。DOMに触れないのでNodeでテストできます。
 - `src/core/lipsync.js` 文字からの口形と、AnalyserNodeからの口形。
-- `src/renderer2d/` Canvasでの描画。Poseを絵にするだけです。
+- `src/renderer2d/` コード描画方式の描画。Poseを絵にするだけです。
+- `src/renderer-illust/` 生成イラスト方式の描画。
+- `tools/build_illust_pack.py` 立ち絵と差分からパックを作ります。
 - 境界の仕様は [CONTRACT.md](CONTRACT.md)。同じ契約の別描画（VRMなど）は `createRenderer` オプションで差し替えられます。
 
 ## 限界
 
 - 口パクは近似です。文字からの場合、漢字の読みは分からないので拍数だけ合わせています。
 - 顔の向きは疑似的な立体表現で、±20度程度までです。
+- 生成イラスト方式は、口形や表情を絵の切り替えで見せるので中間の形がありません。腕のジェスチャーは頭と体の動きだけになります。
 - 実機（スマートフォン、Safari、Firefox）では未確認です。ヘッドレスChromiumでのみ確認しています。
