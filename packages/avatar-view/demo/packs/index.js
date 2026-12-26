@@ -1,2 +1,4 @@
 import hinata from './hinata.js';
-export const PACKS = { hinata, };
+import maki from './maki.js';
+import koharu from './koharu.js';
+export const PACKS = { hinata, maki, koharu, };

@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
-import { diff } from "./pixels.mjs";
+import { diff, hidden } from "./pixels.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -209,6 +209,21 @@ const LAYOUT = () => {
   return out;
 };
 
+/** Compares the avatar as people see it with the avatar alone, by hiding it and everything drawn around it in turn. */
+async function covered(page) {
+  const clip = await page.evaluate(() => { const r = document.querySelector("#figure").parentElement.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+  const shot = async (avatar, rest) => {
+    await page.evaluate(([a, b]) => {
+      const figure = document.querySelector("#figure");
+      figure.style.opacity = a ? "" : "0";
+      for (const el of figure.parentElement.children) if (el !== figure) el.style.opacity = b ? "" : "0";
+    }, [avatar, rest]);
+    return page.screenshot({ animations: "disabled", clip });
+  };
+  const alone = await shot(true, false), empty = await shot(false, false), shownEmpty = await shot(false, true), shown = await shot(true, true);
+  return hidden({ alone, empty, shown, shownEmpty });
+}
+
 /** Pictures that come out the same every time, so any difference between two versions is a real one. */
 export async function looks(browser, target, shots) {
   const layout = [];
@@ -218,6 +233,9 @@ export async function looks(browser, target, shots) {
       await page.clock.runFor(12500);
       shots[`画面_${name}`] = await page.screenshot({ animations: "disabled" });
       layout.push(...(await page.evaluate(LAYOUT)).map((m) => `${viewport.join("x")}: ${m}`));
+      const { share, cut } = await covered(page);
+      if (share > 0.03) layout.push(`${viewport.join("x")}: アバターの上半分の${Math.round(share * 100)}%がほかの飾りに隠れています`);
+      if (cut) layout.push(`${viewport.join("x")}: アバターの頭が上端で切れています`);
     } catch (e) { layout.push(`${viewport.join("x")}: 表示できません (${e.message.split("\n")[0]})`); } finally { await context.close(); }
   }
 

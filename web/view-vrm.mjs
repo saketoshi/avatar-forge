@@ -2,6 +2,7 @@
 import { createVrmAvatarView } from "../packages/avatar-view-vrm/src/index.js";
 import { pickModel } from "../packages/avatar-view-vrm/src/models.js";
 import { motionFromPersona } from "../packages/avatar-view-vrm/src/style.js";
+import { gunzipSync } from "fflate";
 import idle from "../packages/avatar-view-vrm/assets/motions/Idle_Loop.vrma";
 import talking from "../packages/avatar-view-vrm/assets/motions/Idle_Talking_Loop.vrma";
 
@@ -10,9 +11,11 @@ async function modelBytes(models, name) {
   if (!decoded.has(name)) {
     const carried = models[name];
     if (!carried) throw new Error(`3Dモデル ${name} がこのページに入っていません`);
-    decoded.set(name, carried.startsWith("./")
+    const bytes = carried.startsWith("./")
       ? new Uint8Array(await (await fetch(carried)).arrayBuffer())
-      : Uint8Array.from(atob(carried), (c) => c.charCodeAt(0)));
+      : Uint8Array.from(atob(carried), (c) => c.charCodeAt(0));
+    // a page that carries its models carries them gzipped (0x1f 0x8b), a quarter of the size
+    decoded.set(name, bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes);
   }
   return decoded.get(name);
 }

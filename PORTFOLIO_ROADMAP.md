@@ -4,16 +4,26 @@
 ## Repository boundaries
 | Repository | Ownership | Priority | Dependency |
 |---|---|---|---|
-| personality-insight (existing) | observation, evidence and optional self-report import | maintenance | none |
-| avatar-genome (proposed) | personality, cognitive mechanisms, motivation, memory semantics, evolution, scientific evaluation and canonical Genome schema | P0 | personality-insight optional |
-| avatar-forge (existing) | creative appearance, image, GLB/VRM, voice, portable avatar package, authoring Skill | P1 parallel | Genome contract or synthetic fixture |
-| avatar-runtime (proposed) | executable Agent, state/event persistence, scheduler, adapters, budget and stop enforcement | P1 | Genome |
-| avatar-world (proposed) | bounded environments, games, events, relationships/social experiments | P2 | Runtime, Genome |
-| avatar-protocol (proposed) | interoperable service/event/experience contracts, identity/authority integration | P2 | experimental World/Runtime interfaces |
-| avatar-market (proposed) | Agent-native service discovery, simulated commerce, demand experiments | P3 | World, Protocol, Runtime |
+| [personality-insight](https://github.com/saketoshi/personality-insight) | observation, evidence and optional self-report import | maintenance | none |
+| [avatar-genome](https://github.com/saketoshi/avatar-genome) | personality, cognitive mechanisms, motivation, memory semantics, evolution, scientific evaluation and canonical Genome schema | P0 | personality-insight optional |
+| [avatar-forge](https://github.com/saketoshi/avatar-forge) | creative appearance, image, GLB/VRM, voice, portable avatar package, authoring Skill | P1 parallel | Genome contract or synthetic fixture |
+| [avatar-runtime](https://github.com/saketoshi/avatar-runtime) | executable Agent, state/event persistence, scheduler, adapters, budget and stop enforcement | P1 | Genome |
+| [avatar-world](https://github.com/saketoshi/avatar-world) | bounded environments, games, events, relationships/social experiments | P2 | Runtime, Genome |
+| [avatar-protocol](https://github.com/saketoshi/avatar-protocol) | interoperable service/event/experience contracts, identity/authority integration | P2 | experimental World/Runtime interfaces |
+| [avatar-market](https://github.com/saketoshi/avatar-market) | Agent-native service discovery, simulated commerce, demand experiments | P3 | World, Protocol, Runtime |
 
 Evolution belongs in Genome initially; Life belongs in Runtime; Society belongs in World. Split only if stable contracts and separate maintenance justify it. Do not duplicate ACP, A2A, MCP, WebMCP or payment standards; use existing standards through adapters. Genome does not own authorization. No automatic inheritance of human authority.
-Each proposed repository's initial handoff is in [planning/handoffs](planning/handoffs). These are staging documents until corresponding repositories exist; move/copy only after verifying their names and access, then update links. Existing implementation plans remain intact, but this portfolio governs priority and responsibility boundaries.
+All five new public repositories have been created. Their initial plans have been copied and verified; the destination repositories are authoritative for subsequent project-specific revisions. [planning/handoffs](planning/handoffs) remains an archival snapshot of the original handoffs. Existing implementation plans remain intact, but this portfolio governs priority and responsibility boundaries.
+
+## Project plans
+
+- [avatar-genome: IMPLEMENTATION_PLAN.md](https://github.com/saketoshi/avatar-genome/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-runtime: IMPLEMENTATION_PLAN.md](https://github.com/saketoshi/avatar-runtime/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-world: IMPLEMENTATION_PLAN.md](https://github.com/saketoshi/avatar-world/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-protocol: IMPLEMENTATION_PLAN.md](https://github.com/saketoshi/avatar-protocol/blob/main/IMPLEMENTATION_PLAN.md)
+- [avatar-market: IMPLEMENTATION_PLAN.md](https://github.com/saketoshi/avatar-market/blob/main/IMPLEMENTATION_PLAN.md)
+- [personality-insight: portfolio integration](https://github.com/saketoshi/personality-insight/blob/main/docs/portfolio-integration.md)
+- [avatar-forge: implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Sequence and go/no-go
 G0 — research: define human-like behavior operationally; literature map; falsifiable hypotheses; experiment protocol; synthetic data; baseline costs. Genome first.

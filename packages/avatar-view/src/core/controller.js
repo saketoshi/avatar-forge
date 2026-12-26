@@ -45,12 +45,12 @@ const EXPRESSION_PRESETS = {
   neutral: {},
   happy: { happy: 0.46, blush: 0.35, pulse: { happy: 0.5, sparkle: 0.5, bounce: 0.6 }, headPitch: -0.03 },
   angry: { angry: 0.95, headPitch: 0.05, lean: 0.03, pulse: { angry: 0.05, lean: 0.03 } },
-  sad: { sad: 0.9, headPitch: 0.1, gazeY: -0.25, lean: 0.02, sway: 0.6 },
+  sad: { sad: 1, headPitch: 0.075, gazeY: -0.45, lean: 0.02, sway: 0.6, lid: 0.22 },
   surprised: { surprised: 0.62, headPitch: -0.05, lean: -0.035, pulse: { surprised: 0.38, bounce: 0.5, lean: -0.03 } },
   relaxed: { relaxed: 0.8, headRoll: 0.045, sway: 1.2 },
   worried: { sad: 0.45, surprised: 0.12, sweat: 0.85, headRoll: -0.04, headPitch: 0.04 },
 };
-const EXPR_KEYS = ['happy', 'angry', 'sad', 'surprised', 'relaxed', 'blush', 'sweat', 'sparkle', 'headPitch', 'headRoll', 'lean', 'gazeY'];
+const EXPR_KEYS = ['happy', 'angry', 'sad', 'surprised', 'relaxed', 'blush', 'sweat', 'sparkle', 'headPitch', 'headRoll', 'lean', 'gazeY', 'lid'];
 
 const GESTURES = {
   nod: { dur: 0.95, apply(p, g) { g.headPitch += 0.2 * (0.5 - 0.5 * Math.cos(p * Math.PI * 4)) * Math.sin(p * Math.PI) ** 0.6 * (1 - 0.35 * p); g.lean += 0.02 * plateau(p); } },
@@ -69,7 +69,7 @@ const GESTURES = {
  * gazeContact: share of time looking at the viewer / fidget: gaze shifts, blink rate, small restless motion
  * smile: resting smile 0..0.3 / nodding: how often it nods while listening
  */
-export const DEFAULT_MOTION = Object.freeze({ amplitude: 1, tempo: 1, expressiveness: 1, gazeContact: 1, fidget: 1, smile: 0, nodding: 1 });
+export const DEFAULT_MOTION = Object.freeze({ amplitude: 1, tempo: 1, expressiveness: 1, gazeContact: 1, fidget: 1, smile: 0, nodding: 1, mouth: 1 });
 
 const LEVEL = { low: -1, somewhat_low: -0.5, mixed: 0, somewhat_high: 0.5, high: 1 };
 
@@ -88,6 +88,7 @@ export function motionFromPersonality(domains) {
     fidget: 1 + 0.5 * lv.N - 0.3 * lv.C,
     smile: Math.max(0, 0.1 + 0.12 * lv.A + 0.08 * lv.E - 0.06 * lv.N),
     nodding: 1 + 0.5 * lv.A,
+    mouth: 1 + 0.8 * Math.min(0, lv.E) + 0.15 * Math.max(0, lv.E), // quiet people open the mouth less
   };
 }
 
@@ -255,7 +256,7 @@ export class AvatarController {
 
     {
       // quiet characters make smaller gestures and do not grin along with them
-      const ga = 0.35 + 0.65 * this.profile.amplitude;
+      const ga = (0.35 + 0.65 * this.profile.amplitude) * (this.reduced < 1 ? 0.5 : 1);
       g.headYaw *= ga; g.headPitch *= ga; g.headRoll *= ga; g.bodyRoll *= ga; g.bounce *= ga;
       g.happy *= clamp01((this.profile.expressiveness - 0.8) / 0.3);
       g.sparkle *= clamp01((this.profile.expressiveness - 0.8) / 0.3);
@@ -283,6 +284,8 @@ export class AvatarController {
     }
     const pulseBounce = pulseSet && pulseSet.bounce ? pulseSet.bounce * pulse * Math.sin(Math.min(1, (this.exprPulse ? this.exprPulse.t : 0) / 0.45) * Math.PI) : 0;
     p.expr.happy = clamp01(ex.happy + (g.happy + this.profile.smile) * (1 - ex.angry) * (1 - ex.sad) * (1 - ex.surprised));
+    // a reserved character smiles with the mouth only: keep the eyes from closing into arcs
+    if (this.profile.expressiveness < 0.95) p.expr.happy = Math.min(p.expr.happy, 0.44);
     p.expr.angry = clamp01(ex.angry);
     p.expr.sad = clamp01(ex.sad);
     p.expr.surprised = clamp01(ex.surprised);
@@ -312,7 +315,7 @@ export class AvatarController {
     for (const key of ['aa', 'ih', 'ou', 'ee', 'oh']) {
       const cur = p.mouth[key];
       const tau = fast ? 0.018 : mt[key] > cur ? 0.032 : 0.06;
-      p.mouth[key] = approach(cur, mt[key], dt, tau);
+      p.mouth[key] = approach(cur, Math.min(1, mt[key] * this.profile.mouth), dt, tau);
       if (p.mouth[key] < 0.003) p.mouth[key] = 0;
       energy = Math.max(energy, p.mouth[key]);
     }
@@ -332,7 +335,7 @@ export class AvatarController {
     this.breathPhase += dt * breathRate * Math.PI * 2;
     // inhale a little faster than exhale
     const bp = this.breathPhase + 0.35 * Math.sin(this.breathPhase);
-    p.breath = 0.5 - 0.5 * Math.cos(bp);
+    p.breath = 0.5 - 0.5 * Math.cos(bp) * this.reduced;
 
     // ---------- gaze ----------
     const gz = this.gaze;
@@ -366,8 +369,10 @@ export class AvatarController {
       if (Math.hypot(gt.x - gz.x, gt.y - gz.y) > 0.4 && this.blinkT < 0 && this.rand() < 0.45) this.nextBlink = Math.min(this.nextBlink, 0.02);
     }
     const hold = clamp01(g.gazeHold);
-    const tx = this.gazeTarget.x * (1 - hold) + g.gazeX;
-    const ty = this.gazeTarget.y * (1 - hold) + g.gazeY + ex.gazeY;
+    // with reduced motion the eyes stay near the viewer
+    const gr = this.reduced < 1 ? 0.35 : 1;
+    const tx = (this.gazeTarget.x * (1 - hold) + g.gazeX) * gr;
+    const ty = (this.gazeTarget.y * (1 - hold) + g.gazeY + ex.gazeY) * gr;
     gz.x = approach(gz.x, tx, dt, 0.038);
     gz.y = approach(gz.y, ty, dt, 0.038);
     // micro tremor keeps the eyes from looking frozen
@@ -401,7 +406,7 @@ export class AvatarController {
         blink = q < 0.35 ? smooth(q / 0.35) : 1 - smooth((q - 0.35) / 0.65);
       }
     }
-    blink = Math.max(blink, g.blink);
+    blink = Math.max(blink, g.blink, ex.lid); // lowered lids (downcast eyes when sad)
     let bl = blink, br = blink;
     if (this.winkReq) {
       const w = this.winkReq; w.t += dt;
@@ -440,7 +445,7 @@ export class AvatarController {
     p.body.yaw = clamp((n(ts * 0.11 + 130) * 0.035) * sw + this.headFollow.x * 0.035 + g.headYaw * 0.15, -0.4, 0.4);
     p.body.lean = clamp(ex.lean + g.lean + sb.listening * 0.035 + n(ts * 0.15 + 170) * 0.012 * sw + beat * 0.006, -0.3, 0.5);
     p.body.roll = clamp(n(ts * 0.09 + 210) * 0.022 * sw + g.bodyRoll + p.head.roll * 0.12, -0.3, 0.3);
-    p.body.bounce = clamp(g.bounce + pulseBounce * m, -1, 1);
+    p.body.bounce = clamp(g.bounce + pulseBounce * m, -1, 1) * (this.reduced < 1 ? 0.4 : 1);
 
     // ---------- arms ----------
     const aL = p.armL, aR = p.armR;
@@ -451,8 +456,8 @@ export class AvatarController {
     aR.front = clamp01(g.armR.front);
     aL.bend = clamp01(0.06 + (n(t * 0.23 + 310) + 1) * 0.012 * m + g.armL.bend);
     aR.bend = clamp01(0.06 + (n(t * 0.23 + 330) + 1) * 0.012 * m + g.armR.bend);
-    aL.swing = clamp(g.armL.swing, -1, 1);
-    aR.swing = clamp(g.armR.swing, -1, 1);
+    aL.swing = clamp(g.armL.swing * (this.reduced < 1 ? 0.4 : 1), -1, 1);
+    aR.swing = clamp(g.armR.swing * (this.reduced < 1 ? 0.4 : 1), -1, 1);
     // An arm passing through mid height with a straight elbow looks like a T-pose; fold the elbow on the way up and down.
     for (const arm of [aL, aR]) {
       const tent = Math.max(0, 1 - Math.abs(arm.raise / 0.36 - 1)) * (1 - arm.front);

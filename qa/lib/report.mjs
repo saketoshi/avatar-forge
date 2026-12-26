@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { diff } from "./pixels.mjs";
@@ -28,7 +29,8 @@ function table(rows) {
   return `<table><thead><tr><th scope="col">項目</th><th scope="col">前の版</th><th scope="col">今の版</th><th scope="col">判定</th><th scope="col">道具</th></tr></thead>${areas.map((a) => `<tbody><tr class="area"><th colspan="5" scope="rowgroup">${esc(a)}</th></tr>${rows.filter((r) => r.metric.area === a).map(line).join("")}</tbody>`).join("")}</table>`;
 }
 
-const image = (path, alt) => `<figure><img loading="lazy" src="${encodeURI(path)}" alt="${esc(alt)}"><figcaption>${esc(alt)}</figcaption></figure>`;
+// Pictures and sound go inside the page, so that report.html can be passed on by itself.
+const image = (png, alt) => `<figure><img loading="lazy" src="data:image/png;base64,${png.toString("base64")}" alt="${esc(alt)}"><figcaption>${esc(alt)}</figcaption></figure>`;
 
 /** Writes report.html, summary.md, result.json, replies.md and the pictures into `out`. */
 export function writeReport(out, { labels, characters, startedAt, environment }) {
@@ -45,13 +47,14 @@ export function writeReport(out, { labels, characters, startedAt, environment })
     md.push("");
     const folder = join(out, "images", c.name);
     mkdirSync(folder, { recursive: true });
-    const save = (file, png) => { writeFileSync(join(folder, file), png); return `images/${c.name}/${file}`; };
+    const save = (file, png) => { writeFileSync(join(folder, file), png); return png; };
     const rows = c.pictures.map((p) => `<h4>${esc(p.name)}${p.ratio === undefined ? "" : ` <small>前の版との差 ${(p.ratio * 100).toFixed(2)}%</small>`}</h4><div class="row">${p.before ? image(save(`${p.name}_前.png`, p.before), "前の版") : ""}${image(save(`${p.name}.png`, p.now), "今の版")}${p.png && p.ratio > 0 ? image(save(`${p.name}_差分.png`, p.png), "変わった所") : ""}</div>`);
     for (const [name, png] of Object.entries(c.talkShots)) save(`${name}.png`, png);
     let heard = "";
     if (c.audio?.length) {
       if (c.recordings) cpSync(c.recordings, join(out, "audio", c.name), { recursive: true });
-      const player = (a) => (c.recordings ? `<audio controls preload="none" src="${encodeURI(`audio/${c.name}/${a.file}`)}"></audio>` : esc(a.file));
+      const mp3 = (file) => execFileSync("ffmpeg", ["-v", "error", "-i", join(c.recordings, file), "-b:a", "48k", "-f", "mp3", "-"], { maxBuffer: 1 << 26 }).toString("base64");
+      const player = (a) => (c.recordings ? `<audio controls preload="none" src="data:audio/mpeg;base64,${mp3(a.file)}"></audio>` : esc(a.file));
       heard = `<details><summary>録った声</summary><table><thead><tr><th scope="col">セリフ</th><th scope="col">聞き取り</th><th scope="col">長さ</th><th scope="col">音量</th><th scope="col">再生</th></tr></thead><tbody>${c.audio.map((a) => `<tr><td>${esc(a.text)}</td><td>${esc(a.heard ?? "未確認")}</td><td>${a.seconds.toFixed(1)}秒</td><td>${a.lufs} LUFS</td><td>${player(a)}</td></tr>`).join("")}</tbody></table></details>`;
     }
     parts.push(`<section><h2>${esc(c.name)}</h2>${table(c.rows)}${heard}<details open><summary>画面と表情</summary>${rows.join("")}</details></section>`);
