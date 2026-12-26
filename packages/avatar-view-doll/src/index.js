@@ -2,6 +2,7 @@
 // createDollAvatarView(container, opts) は avatar-view / avatar-view-vrm と同じ操作を返す。
 import * as THREE from 'three';
 import { outlineMaterial, addOutline } from './outline.js';
+import { createTextVisemes, textToMorae } from './kana.js';
 
 export const DOLL_VARIANTS = {
   // A: フェルトのぬいぐるみ人形。ワンピース、点の目、縫い目の口。
@@ -58,18 +59,8 @@ const EXPRESSIONS = {
 for (const k in EXPRESSIONS) EXPRESSIONS[k] = { ...EXPRESSIONS.neutral, tear: 0, droop: 0, puff: 0, ...EXPRESSIONS[k] };
 const EXPR_ALIAS = { joy: 'happy', fun: 'happy', smile: 'happy', sorrow: 'sad', surprise: 'surprised', think: 'thinking', calm: 'relaxed' };
 const VISEMES = { aa: [0.17, 0.2], ih: [0.2, 0.07], ou: [0.09, 0.11], ee: [0.18, 0.11], oh: [0.13, 0.18], sil: [0.1, 0] };
-const VOWELS = [
-  ['aa', 'あかさたなはまやらわがざだばぱぁゃアカサタナハマヤラワガザダバパァャ'],
-  ['ih', 'いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ'],
-  ['ou', 'うくすつぬふむゆるぐずづぶぷぅゅウクスツヌフムユルグズヅブプゥュ'],
-  ['ee', 'えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ'],
-  ['oh', 'おこそとのほもよろをごぞどぼぽぉょオコソトノホモヨロヲゴゾドボポォョ'],
-];
-function vowelOf(ch) {
-  for (const [v, s] of VOWELS) if (s.includes(ch)) return v;
-  if ('んンっッ、。！？ 　'.includes(ch)) return 'sil';
-  return ['aa', 'oh', 'ih', 'ee', 'ou'][ch.charCodeAt(0) % 5];
-}
+/** いちばん強い口形とその値 */
+const strongest = (mouth) => Object.entries(mouth).reduce((best, entry) => (entry[1] > best[1] ? entry : best), ['sil', 0]);
 
 function noiseTexture(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -380,19 +371,22 @@ export function createDollAvatarView(container, opts = {}) {
     setState(s) { S.state = ['idle', 'listening', 'thinking', 'speaking'].includes(s) ? s : 'idle'; if (S.state === 'thinking' && S.exprName === 'neutral') S.target = EXPRESSIONS.thinking; else if (S.exprName === 'neutral') S.target = EXPRESSIONS.neutral; },
     setExpression(name, intensity = 1) { intensity *= S.expressive; const n = EXPRESSIONS[name] ? name : EXPR_ALIAS[name] || 'neutral'; S.exprName = n; const a = EXPRESSIONS.neutral, b = EXPRESSIONS[n], o = {}; for (const key in a) o[key] = key === 'arc' ? (intensity > 0.5 ? b.arc : 0) : lerp(a[key], b[key], intensity); S.target = o; },
     playGesture(name) { if (!GEST[name]) return false; S.gesture = name; S.gT = 0; return true; },
-    setViseme(v, weight = 1) { const s = VISEMES[v] || VISEMES.sil; S.visT = [s[0], s[1] * weight * (0.55 + 0.45 * S.expressive)]; },
+    // 口形の名前でも、声の部品が出す { aa, ih, ou, ee, oh }（0〜1）でも受ける
+    setViseme(v, weight = 1) { if (v && typeof v === 'object') { const [name, value] = strongest(v); weight *= Math.min(1, value * 1.25); v = value < 0.06 ? 'sil' : name; } const s = VISEMES[v] || VISEMES.sil; S.visT = [s[0], s[1] * weight * (0.55 + 0.45 * S.expressive)]; },
     // speak('文字') でも、本体と同じ speak({ text, analyser, durationMs }) でも呼べる
     speak(arg, o = {}) {
       stopSpeaking(); const q = typeof arg === 'object' && arg ? arg : { text: arg, durationMs: o.duration ? o.duration * 1000 : undefined };
-      const chars = [...String(q.text || '')].filter((c) => !/\s/.test(c)); const total = q.durationMs ?? chars.length * 115; const per = total / Math.max(chars.length, 1);
+      // 文字を拍に直して口形を出す（拗音、長音、促音、漢字まじりの文も kana.js が扱う）
+      const text = String(q.text || ''), count = Math.max(textToMorae(text).length, 1); const total = q.durationMs ?? count * 115; const shapes = createTextVisemes(text);
       const buf = q.analyser ? new Uint8Array(q.analyser.fftSize) : null; const t0 = performance.now();
       return new Promise((done) => {
         const timer = setInterval(() => {
-          const i = Math.floor((performance.now() - t0) / per);
-          if (i >= chars.length) { stopSpeaking(); return; }
+          const progress = (performance.now() - t0) / total;
+          if (progress >= 1) { stopSpeaking(); return; }
           let weight = 1;
           if (buf) { q.analyser.getByteTimeDomainData(buf); let sum = 0; for (const v of buf) sum += (v - 128) * (v - 128); weight = Math.min(1, Math.sqrt(sum / buf.length) / 18); }
-          api.setViseme(weight < 0.08 ? 'sil' : vowelOf(chars[i]), 0.35 + 0.65 * weight);
+          const [name, value] = strongest(shapes(progress));
+          api.setViseme(weight < 0.08 || value < 0.06 ? 'sil' : name, (0.35 + 0.65 * weight) * Math.min(1, value / 0.7));
         }, 33);
         S.speaking = { timer, done };
       });
