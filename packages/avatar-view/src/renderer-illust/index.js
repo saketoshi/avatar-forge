@@ -256,7 +256,11 @@ export async function createRenderer(container, options = {}) {
    */
   function drawArm(arm) {
     const q = armPose(arm);
-    const a1 = arm.side * (Math.max(0, q.raise - 0.06) * 2.6 * (1 - 0.8 * q.front) + q.swing * 0.3 + q.front * 0.12), a2 = arm.side * q.bend * 2.2;
+    // Without "front" the arm lifts sideways and the forearm bends upwards (waving happens at the elbow, away from the face).
+    // With "front" the elbow goes out a little and the forearm folds inwards across the chest towards the chin.
+    const f = q.front, rz = Math.max(0, q.raise - 0.06);
+    const a1 = arm.side * (rz * 2.6 * (1 - f) + f * (0.38 + rz * 1.0) * Math.min(1, q.bend * 2) + q.swing * 0.1);
+    const a2 = arm.side * (q.bend * (1.3 * (1 - f) - 3.1 * f) + q.swing * 0.45 * (1 - f));
     const [sx, sy] = arm.shoulder, [ex, ey] = arm.elbow;
     let dx = ex - sx, dy = ey - sy; const eLen = Math.hypot(dx, dy) || 1; dx /= eLen; dy /= eLen;
     const nx = -dy, ny = dx, R = 400;

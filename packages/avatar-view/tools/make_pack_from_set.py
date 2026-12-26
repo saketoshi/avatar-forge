@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds an illustration pack from a set of pictures that follow the naming used by the art threads.
 
-  python3 tools/make_pack_from_set.py <dir> <prefix> <pack-name>
+  python3 tools/make_pack_from_set.py <dir> <prefix> <pack-name> [look name shown in the app]
 
 <dir>/<prefix>_基準.png is the base, <prefix>_基準_透過.png the cutout, and the variants are
 <prefix>_目閉じ / _口_あ / _口_い / _口_う / _口_え / _口_お / _喜び / _悲しみ / _怒り / _驚き (.png).
@@ -16,9 +16,10 @@ ROLES = [('cutout', '基準_透過'), ('eyes_closed', '目閉じ'), ('mouth_aa',
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         raise SystemExit(__doc__)
-    d, prefix, name = sys.argv[1:]
+    d, prefix, name = sys.argv[1:4]
+    look = sys.argv[4] if len(sys.argv) == 5 else None
     here = os.path.dirname(os.path.abspath(__file__))
     packs = os.path.join(here, '..', 'demo', 'packs')
     roles = {'base': f'{prefix}_基準.png'}
@@ -31,7 +32,7 @@ def main():
     man = os.path.join(packs, f'{name}.manifest.json')
     with open(man, 'w', encoding='utf-8') as fh:
         json.dump({'name': name, 'dir': os.path.abspath(d) + '/', 'roles': roles,
-                   'meta': {'license': 'generated images; fictional character'}}, fh, ensure_ascii=False, indent=2)
+                   'meta': {'license': 'generated images; fictional character', **({'look': look} if look else {})}}, fh, ensure_ascii=False, indent=2)
     print('roles:', ', '.join(sorted(roles)))
     subprocess.run([sys.executable, os.path.join(here, 'build_illust_pack.py'), man, '-o', os.path.join(packs, f'{name}.js')], check=True)
 

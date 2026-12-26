@@ -151,6 +151,7 @@ export default {
  },
  "meta": {
   "license": "generated images; fictional character",
+  "look": "細い線のアニメ",
   "sources": {
    "base": "1_基準.png",
    "cutout": "1_基準_透過.png",
