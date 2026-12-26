@@ -26,7 +26,7 @@ export const inlineWasm = {
 
 export async function bundle(entry, extra = {}) {
   const result = await build({
-    entryPoints: [resolve(web, entry)], absWorkingDir: root, bundle: true, write: false, minify: true, format: "iife", target: "es2022",
+    entryPoints: [resolve(web, entry)], absWorkingDir: root, bundle: true, write: false, minify: true, format: "iife", nodePaths: [resolve(root, "packages/avatar-view-vrm/node_modules")], target: "es2022",
     loader: { ".wasm": "binary", ".vrma": "binary" }, logLevel: "error", logOverride: { "empty-import-meta": "silent" }, plugins: [inlineWasm], ...extra,
   });
   return result.outputFiles[0].text;
@@ -75,7 +75,7 @@ export const textsOf = (value) => new Set(typeof value === "string" ? [value] : 
 /**
  * Returns {html, files}; `files` are what the page loads from beside it, only when `hosted`.
  * `cast` is [{docs, illustration, systemPrompt}], one or more avatars to talk to. `withVoice` puts the voice files (about 10 MB) in
- * the page, so that it speaks without a network. `with3d` adds the 3D view and its base models (about 1.5 MB each, packed); the
+ * the page, so that it speaks without a network. `with3d` adds the 3D view, its base models (about 1.5 MB each, packed) and the doll; the
  * page still opens as an illustration and switches on request. `hosted` leaves out what claude.ai provides itself.
  */
 export async function demoPage(cast, { withVoice = false, with3d = false, hosted = false } = {}) {
@@ -90,6 +90,7 @@ export async function demoPage(cast, { withVoice = false, with3d = false, hosted
     CSP: hosted ? "" : csp(with3d),
     VRMMODELS: vrms ? data(Object.fromEntries(Object.entries(vrms).map(([name, bytes]) => [name, hosted ? `./view-3d-${name}.bin` : gzipSync(bytes, { level: 9 }).toString("base64")]))) : "",
     VRMVIEW: with3d ? script(await bundle("view-vrm.mjs")) : "",
+    DOLLVIEW: with3d ? script(await bundle("view-doll.mjs")) : "",
     TITLE: esc(names.join("・")),
     ABOUT: esc(`性格の違うアバター(${names.join("、")})と日本語で会話するページ。イラストのアバターが、表情と口の動きを付けて返事をする。`),
     CSS: readFileSync(resolve(web, "style.css"), "utf8"),

@@ -15,11 +15,12 @@
     <div class="figure" id="figure"></div>
     <div class="counter" aria-hidden="true"></div>
     <p class="plate" id="plate"></p>
+    <p class="fictional" id="fictional" hidden>AIで作った架空の人物です</p>
   </section>
   <section class="talk" aria-label="会話">
     <header>
       <div class="cast" id="cast" role="group" aria-label="話す相手" hidden></div>
-      <button id="view-mode" type="button" hidden></button>
+      <select id="view-mode" aria-label="見た目" hidden></select>
       <button id="voice" type="button" hidden></button>
       <button id="open-sheet" type="button">設定</button>
       <button id="reset" type="button">最初から</button>
@@ -39,6 +40,7 @@
 <script id="voice-worker" type="text/plain">{{WORKER}}</script>
 <script id="view-3d-models" type="application/json">{{VRMMODELS}}</script>
 <script id="view-3d" type="text/plain">{{VRMVIEW}}</script>
+<script id="view-doll" type="text/plain">{{DOLLVIEW}}</script>
 <script>{{APP}}</script>
 </body>
 </html>

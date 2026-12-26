@@ -3,6 +3,7 @@ import { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES, DEFAULT_MOTI
 import { adaptAppearance } from './core/adapt.js';
 import { createRenderer as create2d } from './renderer2d/index.js';
 import { createRenderer as createIllust } from './renderer-illust/index.js';
+import { createRenderer as createMascot } from './renderer-mascot/index.js';
 
 export { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES, DEFAULT_MOTION, motionFromPersonality, adaptAppearance };
 export { normalizeAppearance, APPEARANCE_OPTIONS, DEFAULT_APPEARANCE } from './core/appearance.js';
@@ -16,6 +17,7 @@ export { textToUnits } from './core/lipsync.js';
  * @param {string} [options.name]
  * @param {(container: HTMLElement, o: object) => Promise<object>} [options.createRenderer] another renderer with the same contract (e.g. VRM)
  * @param {object} [options.pack] illustration pack (tools/build_illust_pack.py); when given, the generated illustration is animated instead of the procedural drawing
+ * @param {'anime'|'mascot'} [options.look] drawing style of the procedural renderer; 'mascot' = small round doll-like character with dot eyes (also read from appearance.style.look)
  * @param {boolean} [options.transparent] no background
  * @param {boolean} [options.followPointer] eyes follow the pointer (default true)
  * @param {boolean} [options.autoStart] run the frame loop (default true); false = call view.step(dt) yourself
@@ -25,9 +27,10 @@ export { textToUnits } from './core/lipsync.js';
  */
 export async function createAvatarView(container, options = {}) {
   const appearance = adaptAppearance(options.appearance, options.name);
+  if (options.look === 'mascot' || options.look === 'anime') appearance.style = options.look;
   const reduced = options.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const controller = new AvatarController({ seed: options.seed, reducedMotion: reduced, thinkingPose: options.thinkingPose, motion: options.motion || (options.personality ? motionFromPersonality(options.personality) : undefined) });
-  const make = options.createRenderer || (options.pack ? createIllust : create2d);
+  const make = options.createRenderer || (options.pack ? createIllust : appearance.style === 'mascot' ? createMascot : create2d);
   const renderer = await make(container, { appearance, transparent: !!options.transparent, pixelRatio: options.pixelRatio, vrmUrl: options.vrmUrl, pack: options.pack });
 
   let raf = 0;

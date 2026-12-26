@@ -50,6 +50,7 @@ async function loadLayer(l) {
 export async function createRenderer(container, options = {}) {
   const pack = options.pack;
   if (!pack || !pack.base) throw new Error('renderer-illust: options.pack is required');
+  const photoreal = !!(pack.meta && pack.meta.style === 'photoreal');
   const A = options.appearance || {};
   const transparent = !!options.transparent;
   const PW = pack.width, PH = pack.height, LM = pack.landmarks, L = pack.layers || {};
@@ -204,7 +205,8 @@ export async function createRenderer(container, options = {}) {
     if (disposed) return;
     const cw = container.clientWidth || 320, ch = container.clientHeight || 400;
     let r = num(options.pixelRatio, 0) || Math.min((typeof devicePixelRatio === 'number' && devicePixelRatio) || 1, 3);
-    const maxPx = 3.2e6;
+    // the source drawing is small (about 0.3 MP), so more canvas pixels only cost time on weak GPUs
+    const maxPx = 1.0e6;
     if (cw * ch * r * r > maxPx) r = Math.sqrt(maxPx / (cw * ch));
     W = Math.max(1, Math.round(cw * r)); H = Math.max(1, Math.round(ch * r));
     canvas.width = W; canvas.height = H;
@@ -275,7 +277,8 @@ export async function createRenderer(container, options = {}) {
     // head block
     useM(Mh);
     ctx.drawImage(shown, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);
-    if (p.blush > 0.01 || p.sweat > 0.01 || p.sparkle > 0.01) drawSymbols(ctx, LM, faceD, p);
+    // Manga symbols (blush lines, sweat drop, sparkles) look wrong on a photo: packs with meta.style 'photoreal' skip them.
+    if (!photoreal && (p.blush > 0.01 || p.sweat > 0.01 || p.sparkle > 0.01)) drawSymbols(ctx, LM, faceD, p);
     if (fadeBottom) {
       const yb = oy + PH * (1 - OVERSCAN) * view, fh = Math.max(24, H * 0.13);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
