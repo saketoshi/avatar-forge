@@ -59,7 +59,8 @@ def main():
     # ---- vertices: landmarks, two rings around the face, a coarse grid over the rest of the picture
     ring1 = fc + (L0[OVAL, :2] - fc) * 1.16; ring2 = fc + (L0[OVAL, :2] - fc) * 1.42
     step = W / 16
-    gx, gy = np.meshgrid(np.arange(0, W + 1, step), np.arange(0, H + 1, step))
+    # linspace keeps the right and bottom edges in the grid for any picture size
+    gx, gy = np.meshgrid(np.linspace(0, W, int(round(W / step)) + 1), np.linspace(0, H, int(np.ceil(H / step)) + 1))
     grid = np.stack([gx.ravel(), gy.ravel()], 1)
     rr = np.linalg.norm((grid - fc) / np.array([0.5 * fw * 1.6, 0.68 * fw * 1.55]), axis=1)
     grid = grid[rr > 1]
