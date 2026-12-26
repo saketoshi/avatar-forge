@@ -1,0 +1,10 @@
+# Avatar Forge (planning)
+
+A proposed open-source pipeline for transforming an AI-derived personality profile into a portable, embodied avatar agent.
+
+人格分析を入口に、キャラクター設定・画像・声・3D・実行可能なAgentを生成する計画。現在は実装担当への引継ぎ資料のみ。上流: [personality-insight](https://github.com/saketoshi/personality-insight)。
+
+- [開発計画・実装指示書](IMPLEMENTATION_PLAN.md)
+- [OSS・先行研究候補](OSS_RESEARCH.md)
+
+No runtime has been implemented or validated. Use only consensual self-reflection and fictional or authorized assets.
