@@ -10,7 +10,7 @@ export function diff(a, b, { picture = false } = {}) {
   return { ratio: changed / (x.width * x.height), png: out && PNG.sync.write(out) };
 }
 
-const differs = (x, y, i) => Math.abs(x.data[i] - y.data[i]) + Math.abs(x.data[i + 1] - y.data[i + 1]) + Math.abs(x.data[i + 2] - y.data[i + 2]) > 12;
+const differs = (x, y, i, least = 12) => Math.abs(x.data[i] - y.data[i]) + Math.abs(x.data[i + 1] - y.data[i + 1]) + Math.abs(x.data[i + 2] - y.data[i + 2]) > least;
 
 /**
  * How much of the avatar's upper half something else hides, 0..1, and whether its head is cut off at the top.
@@ -23,8 +23,9 @@ export function hidden({ alone, empty, shown }) {
   const { width, height } = a;
   let mask = new Uint8Array(width * height), filled = 0;
   for (let p = 0; p < mask.length; p++) filled += mask[p] = differs(a, e, 4 * p) ? 1 : 0;
-  // A view that paints its own backdrop fills its box; there, what moves is the person and what stays is the backdrop.
-  if (filled > mask.length * 0.75) mask = mask.map((_, p) => (frames.some((f) => differs(a, f, 4 * p)) ? 1 : 0));
+  // A view that paints its own backdrop fills its box; there, what moves sharply is the person. A backdrop
+  // may drift too, but it is pale, and its edges change little.
+  if (filled > mask.length * 0.75) mask = mask.map((_, p) => (frames.some((f) => differs(a, f, 4 * p, 90)) ? 1 : 0));
   const rows = Array.from({ length: height }, (_, y) => mask.subarray(y * width, (y + 1) * width).reduce((n, v) => n + v, 0));
   const top = rows.findIndex((n) => n > 1), bottom = rows.findLastIndex((n) => n > 1);
   if (top < 0) return { share: 0, cut: false };

@@ -33,7 +33,7 @@ function lend3d(root) {
   }
 }
 
-function buildAll(root, out, with3d) {
+function buildAll(root, out, views) {
   mkdirSync(out, { recursive: true });
   if (!existsSync(join(root, "node_modules"))) run("npm", ["ci", "--no-audit", "--no-fund"], root);
   const cli = (...args) => run(process.execPath, ["bin/avatar-forge.mjs", ...args], root);
@@ -41,7 +41,7 @@ function buildAll(root, out, with3d) {
   const voiced = cli("--help").includes("--with-voice") && (carriesVoice || existsSync(voiceCache));
   if (voiced && !carriesVoice && !existsSync(join(root, ".cache"))) symlinkSync(voiceCache, join(root, ".cache"));
   const illustrated = cli("--help").includes("--illustration");
-  const solid = with3d && cli("--help").includes("--with-3d");
+  const solid = views.includes("3d") && cli("--help").includes("--with-3d");
   if (solid) lend3d(root);
   const examples = join(root, "examples");
   const pages = [];
@@ -56,9 +56,10 @@ function buildAll(root, out, with3d) {
       // Only the voice check opens the copy that carries the voice, so sizes and speeds stay those of the plain page.
       if (voiced) cli("demo", dir, "--with-voice", "--out", `${dir}.voice.html`);
       pages.push(page(`${dir}.html`, { root, ...(voiced ? { voiceHtml: `${dir}.voice.html` } : {}) }));
-      if (solid) {
-        cli("demo", dir, "--with-3d", "--out", `${dir}.3d.html`);
-        pages.push({ ...page(`${dir}.3d.html`), name: `${name}-3D`, view: "3d" });
+      if (views.length) {
+        const file = `${dir}.views.html`;
+        cli("demo", dir, ...(solid ? ["--with-3d"] : []), "--out", file);
+        for (const view of views) pages.push({ ...page(file), name: `${name}-${view}`, view });
       }
     } catch (error) {
       pages.push({ name, buildError: String(error.stderr || error.message).trim() });
@@ -68,7 +69,7 @@ function buildAll(root, out, with3d) {
 }
 
 /** Returns {label, pages:[{name, html, packageDir, evidence, root} | {name, buildError}], cleanup}. */
-export function resolveTarget(spec, work, { with3d = false } = {}) {
+export function resolveTarget(spec, work, { views = [] } = {}) {
   const path = resolve(spec);
   if (existsSync(path) && statSync(path).isFile()) return { label: basename(path), pages: cast(path), cleanup() {} };
   if (existsSync(join(path, "bin/avatar-forge.mjs"))) {
@@ -77,7 +78,7 @@ export function resolveTarget(spec, work, { with3d = false } = {}) {
       label = run("git", ["rev-parse", "--short", "HEAD"], path).trim();
       if (run("git", ["status", "--porcelain", "--", ".", ":!qa"], path).trim()) label += "+変更中";
     } catch { /* not a git checkout */ }
-    return { label, pages: buildAll(path, join(work, "build"), with3d), cleanup() {} };
+    return { label, pages: buildAll(path, join(work, "build"), views), cleanup() {} };
   }
   if (existsSync(path)) {
     const pages = readdirSync(path).filter((f) => f.endsWith(".html")).sort().flatMap((f) => cast(join(path, f)));
@@ -94,6 +95,6 @@ export function resolveTarget(spec, work, { with3d = false } = {}) {
     // The same lockfile means the same dependencies, so an installed copy can be shared.
     const lock = (dir) => readFileSync(join(dir, "package-lock.json"), "utf8");
     if (existsSync(join(repo, "node_modules")) && lock(tree) === lock(repo)) symlinkSync(join(repo, "node_modules"), join(tree, "node_modules"));
-    return { label: commit.slice(0, 7), pages: buildAll(tree, join(work, "build"), with3d), cleanup };
+    return { label: commit.slice(0, 7), pages: buildAll(tree, join(work, "build"), views), cleanup };
   } catch (error) { cleanup(); throw error; }
 }

@@ -42,7 +42,7 @@ async function open(browser, { html, index, view }, { viewport = VIEWPORTS.deskt
   }
   await page.goto(pathToFileURL(html).href);
   await meet(page, index, frozen ? advanceUntilReply : waitReply);
-  if (view === "3d") await turn3d(page, frozen);
+  if (view) await turnTo(page, view, frozen);
   return { context, page, log };
 }
 
@@ -65,7 +65,7 @@ async function send(page, text) { await page.fill("#input", text); await page.pr
 const replyText = async (page) => (await them(page).last().locator("p").innerText()).trim();
 
 /** One cold start. Runs must not overlap anything else, or the numbers mean nothing. */
-export async function perfRun({ html }) {
+export async function perfRun({ html, view }) {
   const browser = await launch(["--enable-precise-memory-info"]);
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -85,6 +85,12 @@ export async function perfRun({ html }) {
       requestAnimationFrame(tick);
     }));
     const start = await page.evaluate(() => ({ ready_ms: window.__qa.ready, blocking_ms: window.__qa.long }));
+    if (view) {
+      await turnTo(page, view, false);
+      const n = await them(page).count();
+      await send(page, SCRIPT[0]);
+      await waitReply(page, n);
+    }
     const fps_speaking = await fps();
     await sleep(3500);
     const fps_idle = await fps();
@@ -247,14 +253,19 @@ async function face(browser, target, line, options, figure) {
   } finally { await context.close(); }
 }
 
-async function turn3d(page, frozen) {
-  await page.click("#view-mode");
+/** Changes how the avatar is drawn: "mascot", "2d", "3d" or "doll", as the page offers. */
+async function turnTo(page, view, frozen) {
+  const shown = () => page.evaluate((v) => document.querySelector("#figure").dataset.view === v && !document.querySelector("#view-mode").disabled, view);
+  if (await shown()) return;
+  const choice = page.locator("#view-mode");
+  if (!(await choice.evaluate((el, v) => el.tagName !== "SELECT" || [...el.options].some((o) => o.value === v), view))) throw Object.assign(new Error(`見た目 ${view} はありません`), { notOffered: true });
+  if ((await choice.evaluate((el) => el.tagName)) === "SELECT") await choice.selectOption(view); else await choice.click();
   for (let i = 0; i < 600; i++) {
-    if (await page.evaluate(() => document.querySelector("#figure").dataset.view === "3d" && !document.querySelector("#view-mode").disabled)) return;
     if (frozen) await page.clock.runFor(20);
     await sleep(50);
+    if (await shown()) return;
   }
-  throw new Error("3Dに切り替わりません");
+  throw new Error(`見た目が ${view} に切り替わりません`);
 }
 
 /** Compares the avatar as people see it with the avatar alone, by hiding it and everything drawn around it in turn. */
@@ -277,7 +288,7 @@ async function covered(page) {
 export async function looks(browser, target, shots) {
   const layout = [];
   // Without a GPU each 3D frame takes long: fewer and smaller pictures tell the same.
-  const solid = target.view === "3d";
+  const solid = Boolean(target.view);
   for (const [name, viewport] of Object.entries(VIEWPORTS).filter(([n]) => !solid || n === "phone" || n === "landscape")) {
     const { context, page } = await open(browser, target, { viewport, frozen: true, reducedMotion: "reduce" });
     try {
@@ -310,6 +321,7 @@ export async function looks(browser, target, shots) {
       }
     }
     // What disappears when the avatar is hidden is what was drawn.
+    await page.clock.runFor(200);
     const shown = await figure(page);
     await page.evaluate(() => { for (const el of document.querySelectorAll("#figure, #figure *")) el.style.setProperty("visibility", "hidden", "important"); });
     drawn = diff(shown, await figure(page)).ratio;

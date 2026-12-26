@@ -7,6 +7,7 @@ cd qa
 npm ci
 node run.mjs --old main            # いま手元にあるコードを main と比べる
 node run.mjs --old 前.html --new 後.html
+node run.mjs --views 2d,doll       # 最初の表示のほかの見た目も調べる
 ```
 
 結果は `out/latest/report.html`(画面写真つき)、`summary.md`、`result.json`、`replies.md`(同じ台本への全キャラの返事)に出ます。
