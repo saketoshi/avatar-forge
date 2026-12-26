@@ -59,11 +59,11 @@ const SCRIPT = [
   { expr: 'happy', gesture: 'wave', line: (p) => p.line },
   { state: 'listening', wait: 3200 },
   { state: 'thinking', wait: 3000 },
-  { expr: 'surprised', line: () => 'えっ、ほんまに？それは知らんかったわ！' },
-  { expr: 'worried', gesture: 'tilt', line: () => 'うーん、それはちょっと心配やなあ。' },
-  { expr: 'relaxed', gesture: 'nod', line: () => 'まあ、なんとかなるやろ。大丈夫、大丈夫。' },
-  { expr: 'happy', gesture: 'cheer', line: () => 'やったー！おおきに！' },
-  { expr: 'neutral', gesture: 'bow', line: () => 'ほな、またね。' },
+  { expr: 'surprised', line: () => 'えっ、本当ですか？それは知りませんでした！' },
+  { expr: 'worried', gesture: 'tilt', line: () => 'うーん、それは少し心配ですね。' },
+  { expr: 'relaxed', gesture: 'nod', line: () => 'でも、きっと大丈夫ですよ。' },
+  { expr: 'happy', gesture: 'cheer', line: () => 'よかった！ありがとうございます！' },
+  { expr: 'neutral', gesture: 'bow', line: () => 'それでは、また。' },
 ];
 function runAuto(i = 0) {
   clearTimeout(autoTimer);

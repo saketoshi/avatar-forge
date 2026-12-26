@@ -1,5 +1,9 @@
 // Sample characters for the demo. All fictional.
 export const PRESETS = [
+  // Photorealistic fictional adult (AI-generated photo + expression patches). Illustration pack only.
+  { id: 'misaki', label: '美咲（写真調・架空の人物）', line: 'こんにちは。今日はどんなご用件ですか？ゆっくりお話ししましょう。',
+    personality: [{ id: 'E', tendency: 'mixed' }, { id: 'A', tendency: 'somewhat_high' }, { id: 'N', tendency: 'somewhat_low' }],
+    appearance: { name: '美咲', style: { impression: 'gentle', age: 'adult', hair: { shape: 'bob', color: '#3a2622' }, eyes: { color: '#4a2f1f' }, skin: '#f0cdb6', outfit: { kind: 'jacket', color: '#f2ead8', inner: '#f2ead8', accent: '#c9b79a' }, scene: { kind: 'plain', color: '#e9e2d4', accent: '#c9b79a' } } } },
   // The three characters of the main app, in the app's own appearance schema ({ style: ... }); adaptAppearance() converts them.
   { id: 'hinata', label: 'ひなた（関西弁の店員）', line: 'いらっしゃい！今日はええ天気やなあ。ゆっくり見ていってや。',
     personality: [{ id: 'E', tendency: 'somewhat_high' }, { id: 'A', tendency: 'somewhat_high' }, { id: 'N', tendency: 'somewhat_low' }],
