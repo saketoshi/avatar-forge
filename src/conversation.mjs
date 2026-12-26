@@ -79,8 +79,13 @@ export function createConversation(docs, systemPrompt) {
         try {
           const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${FORMAT}`;
           reply = parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal }));
-          if ((script.mayBeCrisis(text) || reply.life_risk) && !/0120-?279-?338/.test(reply.utterance)) {
-            reply = { ...reply, utterance: `${reply.utterance}${/[。.!?！？…]$/.test(reply.utterance) ? "" : "。"}${HELPLINE}`, expression: reply.expression === "happy" ? "sad" : reply.expression };
+          const hinted = script.mayBeCrisis(text);
+          if ((hinted || reply.life_risk) && !/0120-?279-?338/.test(reply.utterance)) {
+            // A cheerful line must not stand before a helpline, so the character's own careful line takes its place.
+            const care = docs.dialogue.replies.care[0];
+            reply = hinted || reply.expression === "happy"
+              ? { ...reply, utterance: care.text, expression: care.expression, intensity: care.intensity ?? 0.5, gesture: "none" }
+              : { ...reply, utterance: `${reply.utterance}${/[。.!?！？…]$/.test(reply.utterance) ? "" : "。"}${HELPLINE}` };
           }
         } catch (error) {
           if (signal?.aborted || mine !== request) throw error;

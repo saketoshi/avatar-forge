@@ -152,6 +152,7 @@ test("when a remark may hint at suicide, a model's reply names where to turn", a
     const reply = await talk.respond(remark);
     assert.match(reply.utterance, /0120-279-338/, remark);
     assert.notEqual(reply.expression, "happy", remark);
+    assert.doesNotMatch(reply.utterance, /そうなんですね!/, remark);
   }
   for (const remark of ["宿題を終わらせたい", "データが消えてしまった", "バンジーで飛び降りた"]) assert.equal((await talk.respond(remark)).utterance, "そうなんですね!");
 });
