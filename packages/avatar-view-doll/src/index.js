@@ -155,7 +155,7 @@ export function createDollAvatarView(container, opts = {}) {
   const toon = V.surface === 'toon';
   const bump = V.surface === 'clay' || toon ? null : noiseTexture(V.surface);
   const grad = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-  const mOutline = outlineMaterial({ color: '#5a3a44', width: 0.012 });
+  const mOutline = outlineMaterial({ color: '#5a3a44', width: 0.022 });
   const mat = (color, o = {}) => {
     if (toon) return new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
     if (V.surface === 'clay') return new THREE.MeshPhysicalMaterial({ color, roughness: 0.6, clearcoat: 0.22, clearcoatRoughness: 0.5, ...o });
