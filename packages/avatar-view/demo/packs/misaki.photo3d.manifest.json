@@ -1,2 +1,21 @@
-{"name":"misaki","dir":"/tmp/m3d/hr2","base":"base.png","targets":{"aa":"aa.png","oh":"oh.png","ih":"ih.png","blink":"blink.png","happy":"happy.png","sad":"sad.png"},"landmarker":"/tmp/m3d/face_landmarker.task",
-"meta":{"model":"FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp","license":"Apache-2.0 (model); AI-generated picture of a fictional adult, no real person named or used as reference","style":"photoreal","look":"写真のような人物（立体）"}}
+{
+  "name": "misaki",
+  "dir": "/mnt/project-files/avatar-real/photo3d",
+  "base": "base.png",
+  "targets": {
+    "aa": "aa.png",
+    "oh": "oh.png",
+    "ih": "ih.png",
+    "blink": "blink.png",
+    "happy": "happy.png",
+    "sad": "sad.png"
+  },
+  "landmarker": "face_landmarker.task (https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task)",
+  "meta": {
+    "model": "FLUX.2 klein 4B (Apache-2.0), stable-diffusion.cpp",
+    "license": "Apache-2.0 (model); AI-generated picture of a fictional adult, no real person named or used as reference",
+    "style": "photoreal",
+    "look": "写真のような人物（立体）",
+    "upscale": "Real-ESRGAN x4plus (BSD-3-Clause), blended 70% and reduced to 2x"
+  }
+}
