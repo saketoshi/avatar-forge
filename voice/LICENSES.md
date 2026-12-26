@@ -7,9 +7,13 @@
 | `assets/dictionary.bin.gz` | mecab-naist-jdic as in Open JTalk 1.11, less rare words, plus `tools/words.csv` | BSD-3-Clause (NAIST, Nagoya Institute of Technology) |
 | `vendor/openjtalk.mjs`, `vendor/openjtalk.wasm` | [openjtalkjs](https://github.com/keanu-thakalath/openjtalkjs) 0.1.0: Open JTalk, hts_engine API and MeCab in WebAssembly | BSD-3-Clause |
 | `vendor/placeholder.htsvoice` | made here by `tools/build-placeholder-voice.py`; it holds zeros, no voice | same as this repository |
+| `assets/chibi-tts-cast-int4.gguf` | made here: chibi-tts fine-tuned (voices haru, shizu, nagomi) on speech that Irodori-TTS made | Apache-2.0 (chibi-tts), MIT ([Irodori-TTS v5](https://huggingface.co/Aratako)) |
+| `lines/*.json` | made here by Irodori-TTS v5 | MIT |
 | `chibi-runtime` (npm) | [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) 0.6.0 | Apache-2.0 |
 
-No voice is a copy of a real person's: none was made from a recording given to this project.
+No voice is a copy of a real person's: haru, shizu and nagomi were described in words, and none was made from a
+recording. Irodori-TTS asks that nobody's voice is imitated without their consent, and that speech made with it is not passed off
+as a real person's.
 
 ## Open JTalk, hts_engine API
 

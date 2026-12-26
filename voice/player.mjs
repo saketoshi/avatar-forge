@@ -1,7 +1,7 @@
 // The avatar's voice in a page.
 //   const voice = createVoice(voiceJson, {models, lines, createWorker});
 //   await voice.prepare()                                        from a click; rejects when there can be no voice
-//   await voice.speak(text, {expression, intensity, queue}) ->  once it is heard: {analyser, durationMs, done}, null if it was stopped before
+//   await voice.speak(text, {expression, intensity, queue, live}) ->  once it is heard: {analyser, durationMs, done}, null if it was stopped before
 //   voice.stop(); voice.as(otherVoiceJson); voice.close()
 //   voice.on("start" | "sentence" | "viseme" | "end" | "error", callback) -> a function that takes it off
 const SHAPES = ["aa", "ih", "ou", "ee", "oh"];
@@ -151,7 +151,7 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
       const voices = await ready;
       if (!voices.includes(voice.voice_id)) throw new Error(`声 ${voice.voice_id} がありません`);
     },
-    async speak(text, { expression = "neutral", intensity, queue = false } = {}) {
+    async speak(text, { expression = "neutral", intensity, queue = false, live = false } = {}) {
       if (!queue) stop();
       const item = { id: ++seq, text, parts: [], seconds: 0, complete: false, started: false, finished: false };
       item.end = new Promise((resolve) => { item.done = resolve; });
@@ -167,7 +167,7 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
         };
         this.prepare().then(() => before).then(() => !item.finished && ask()).catch(failed);
         const ask = async () => {
-          const line = lines[voice.voice_id]?.[text];
+          const line = live ? null : lines[voice.voice_id]?.[text];
           if (line) {
             try {
               const buffer = await context.decodeAudioData(bytes(line.audio));
