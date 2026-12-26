@@ -213,7 +213,7 @@ export function createDollAvatarView(container, opts = {}) {
     if (kind === 'labcoat') { const pen = mesh(new THREE.CapsuleGeometry(0.025, 0.14, 4, 6), mAccent); pen.position.set(0.3, H - 0.75, prof[17].x * 0.93); hips.add(pen); } }
   const shoulderR = V.body === 'dress' ? 0.46 : V.body === 'capsule' ? 0.6 : 0.8;
   const shoulderY = H - (V.body === 'bean' ? 0.75 : 0.42);
-  if (lookM) {
+  if (lookM && (!char || apron)) {
     const top = H - 0.5, bottom = -0.7, ah = top - bottom;
     const ap = mesh(new THREE.CylinderGeometry(0.84, 1.2, ah, 24, 1, true, -1.0, 2.0), mAccent); ap.position.y = bottom + ah / 2; hips.add(ap);
     const apLine = new THREE.Mesh(new THREE.CylinderGeometry(0.83, 1.19, ah + 0.07, 24, 1, true, -1.032, 2.064), new THREE.MeshBasicMaterial({ color: V.outline.color, side: THREE.DoubleSide })); apLine.position.y = ap.position.y; hips.add(apLine);
@@ -344,21 +344,25 @@ export function createDollAvatarView(container, opts = {}) {
   if (acc === 'glasses') { const mG = new THREE.MeshStandardMaterial({ color: pick(st, ['accessory.color'], '#4a4a55'), roughness: 0.4 });
     for (const s of [1, -1]) { const g = onFace(s * V.eye.yaw, V.eye.pitch, 0.06); g.add(mesh(new THREE.TorusGeometry(0.2, 0.022, 8, 28), mG, false)); }
     const br = onFace(0, V.eye.pitch, 0.07); const bar = mesh(new THREE.CapsuleGeometry(0.02, 0.1, 4, 6), mG, false); bar.rotation.z = Math.PI / 2; br.add(bar); }
-  if (acc === 'bandana') { const mB = mat(pick(st, ['accessory.color'], '#e0483c')); const b = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 1.22), mB); b.scale.set(hx * (toon ? 1.16 : 1.13), hy * (toon ? 1.16 : 1.13), hz * (toon ? 1.16 : 1.13)); b.rotation.x = -0.2; head.add(b);
+  if (acc === 'bandana' && !lookM) { const mB = mat(pick(st, ['accessory.color'], '#e0483c')); const b = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 1.22), mB); b.scale.set(hx * (toon ? 1.16 : 1.13), hy * (toon ? 1.16 : 1.13), hz * (toon ? 1.16 : 1.13)); b.rotation.x = -0.2; head.add(b);
     const mDot = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     for (let i = 0; i < 14; i++) { const a = i * 2.4, th = 0.35 + (i % 4) * 0.22; const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mDot); d.position.set(Math.sin(th) * Math.cos(a) * 1.005, Math.cos(th) * 1.005, Math.sin(th) * Math.sin(a) * 1.005); b.add(d); }
     { const k = mesh(new THREE.SphereGeometry(0.2, 12, 10), mB); k.position.set(hx * 1.02, hy * 0.5, 0.2); head.add(k); for (const r of [0.5, -0.9]) { const e = mesh(new THREE.ConeGeometry(0.16, 0.42, 10), mB); e.position.set(hx * 1.02 + 0.2, hy * 0.5 + (r > 0 ? 0.14 : -0.2), 0.2); e.rotation.z = r > 0 ? 1.0 : 2.3; head.add(e); } }
      }
   if (acc === 'hairclip') { const c = mesh(new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), mat(pick(st, ['accessory.color'], '#ffd15c'))); c.position.set(0.62, hy * 0.52, hz * 0.72); c.rotation.z = 0.9; head.add(c); }
+  // 帽子、お団子、横の髪は、キャラの髪型と持ち物で付けるかどうかを決める
+  const capM = lookM && (!char || ['cap', 'hat', 'bandana'].includes(acc));
+  const sidesM = lookM && ['bob', 'long', 'pony'].includes(V.hairStyle);
+  const bunsM = lookM && (!char || st.hair?.buns === true || (st.hair?.buns !== false && V.hairStyle === 'bob' && capM));
   if (lookM) {
-    for (const sg of [1, -1]) { const bun = mesh(new THREE.SphereGeometry(0.44, 24, 18), mHair); bun.position.set(sg * hx * 1.24, hy * 0.34, -0.2); head.add(bun);
-      const shn = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4 })); shn.scale.set(0.16, 0.08, 0.02); shn.position.set(sg * hx * 1.22 - 0.14, hy * 0.3 + 0.2, 0.26); shn.rotation.z = 0.5; head.add(shn);
+    for (const sg of [1, -1]) { const bun = mesh(new THREE.SphereGeometry(0.44, 24, 18), mHair); bun.visible = bunsM; bun.position.set(sg * hx * 1.24, hy * 0.34, -0.2); head.add(bun);
+      const shn = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4 })); shn.scale.set(0.16, 0.08, 0.02); shn.position.set(sg * hx * 1.22 - 0.14, hy * 0.3 + 0.2, 0.26); shn.rotation.z = 0.5; shn.visible = bunsM; head.add(shn);
       const sideGeo = new THREE.SphereGeometry(1, 20, 16); { const P = sideGeo.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < 0) { const k = 1 - 0.75 * Math.pow(-y, 2); P.setX(i, P.getX(i) * k - sg * 0.2 * y * y); P.setZ(i, P.getZ(i) * (1 - 0.45 * y * y)); } } }
-      const side = mesh(sideGeo, mHair); side.scale.set(0.27, 0.74, 0.56); side.position.set(sg * hx * 0.99, -0.22, 0.2); side.rotation.z = sg * 0.04; head.add(side);
+      const side = mesh(sideGeo, mHair); side.scale.set(0.27, 0.74, 0.56); side.position.set(sg * hx * 0.99, -0.22, 0.2); side.rotation.z = sg * 0.04; side.visible = sidesM; head.add(side);
     }
-    const mCap = mat('#5fb3e6'); const dome = mesh(new THREE.SphereGeometry(1, 40, 24), mCap); dome.scale.set(hx * 0.99, hy * 0.6, hz * 0.97); dome.position.set(0, hy * 0.8, -0.08); dome.rotation.x = -0.1; head.add(dome);
+    const mCap = mat(char ? pick(st, ['accessory.color'], '#5fb3e6') : '#5fb3e6'); const dome = mesh(new THREE.SphereGeometry(1, 40, 24), mCap); dome.visible = capM; dome.scale.set(hx * 0.99, hy * 0.6, hz * 0.97); dome.position.set(0, hy * 0.8, -0.08); dome.rotation.x = -0.1; head.add(dome);
     const brim = mesh(new THREE.SphereGeometry(1, 24, 12), mCap); brim.scale.set(0.62, 0.04, 0.44); brim.position.set(0, hy * 0.62, hz * 1.1); brim.rotation.x = 0.22;
-    for (const sg of [1, -1]) { const g = onFace(sg * 0.42, 0.42, 0.09); const nl = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.2, 3, 4), new THREE.MeshBasicMaterial({ color: '#b5551c' })); g.add(nl); } head.add(brim);
+    for (const sg of [1, -1]) { const g = onFace(sg * 0.42, 0.42, 0.09); const nl = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.2, 3, 4), new THREE.MeshBasicMaterial({ color: '#b5551c' })); g.add(nl); } brim.visible = capM; head.add(brim);
     const btn = mesh(new THREE.SphereGeometry(0.07, 10, 8), mCap); btn.position.set(0, hy * 1.3, -0.2); btn.visible = false; head.add(btn);
   }
   if (lookB) {
