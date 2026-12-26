@@ -454,6 +454,8 @@ export async function createVrmAvatarView(container, options = {}) {
         for (const [part, weight] of Object.entries(FACE_PARTS[name])) if (part in totals) totals[part] += weight * amount * (part.startsWith("MTH") ? giveWay : 1);
       }
       if ("MTH_Joy" in totals && "MTH_Fun" in totals) { const joy = totals.MTH_Joy; totals.MTH_Joy = joy * openSmile; totals.MTH_Fun += joy * (1 - openSmile); }
+      // eyes smiled shut for a whole sentence look asleep: while talking they open part of the way
+      if ("EYE_Joy" in totals) totals.EYE_Joy *= 1 - 0.45 * clamp(talking * 1.5);
       // brows may go past the sculpted shape; anger needs it to read at a glance
       for (const name of partNames) for (const [mesh, index] of faceParts.get(name)) mesh.morphTargetInfluences[index] = clamp(totals[name], 0, name.startsWith("BRW") ? 1.7 : 1.1);
       eyesClosed = clamp(totals.EYE_Joy ?? 0) * 0.95;
