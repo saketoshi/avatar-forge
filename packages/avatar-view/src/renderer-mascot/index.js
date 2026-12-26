@@ -381,7 +381,7 @@ export async function createRenderer(container, options = {}) {
     }
   }
 
-  const MSH = { aa: [10.5, 15, 0.15], ih: [13.5, 2.6, 0.5], ou: [4, 5, 1], ee: [11.5, 7.5, 0.35], oh: [7, 11.5, 1] };
+  const MSH = { aa: [13, 19, 0.15], ih: [15.5, 4, 0.5], ou: [5.5, 7, 1], ee: [13.5, 10, 0.35], oh: [9, 14.5, 1] };
   function drawMouth(x, y, p) {
     const e = p.expr, m = p.mouth;
     let w = 7 + e.happy * 3.5 - e.surprised * 3, o = e.happy * 5.5 * sstep(0.3, 0.8, e.happy) + e.surprised * 7, rnd = e.surprised;

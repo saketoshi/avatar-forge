@@ -38,7 +38,7 @@ async function load(preset) {
   view = await createAvatarView($('afv-figure'), {
     appearance: preset.appearance,
     personality: preset.personality,
-    pack: useIllust ? PACKS[preset.packId || preset.id] : undefined,
+    pack: useIllust || preset.illustOnly ? PACKS[preset.packId || preset.id] : undefined,
     look: useMascot ? 'mascot' : 'anime',
     seed: q.has('seed') ? Number(q.get('seed')) : undefined,
     autoStart: !q.has('manual'),
