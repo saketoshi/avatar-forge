@@ -182,7 +182,7 @@ export function createAgent({ dialogue, agent, persona }) {
       else if (CALMED.test(all)) concern = 0;
       else if (concern) concern--;
       if (turns > agent.limits.max_turns && !VEILED.test(all)) throw new Error("会話の上限に達しました");
-      const answer = answerTo(input);
+      const answer = VEILED.test(all) ? veiled(input, all) : answerTo(input);
       if (answer.topic === "care") return withHelp(answer, "life");
       const nod = ACK.test(normal(String(input)));
       if (!concern || !(nod || answer.expression === "happy" || answer.topic === "joke")) return answer;
@@ -190,6 +190,12 @@ export function createAgent({ dialogue, agent, persona }) {
     },
     reset,
   };
+
+  /** A veiled hint outweighs whatever else the remark asks for. */
+  function veiled(input, said) {
+    heard.push({ text: String(input).slice(0, agent.limits.max_input_chars).trim(), said });
+    return reply("care", dialogue.replies.care);
+  }
 
   function answerTo(input) {
     const text = String(input).slice(0, agent.limits.max_input_chars).trim();
@@ -210,8 +216,7 @@ export function createAgent({ dialogue, agent, persona }) {
       return { ...answer, utterance: answer.utterance.replaceAll("{said}", past.replace(/[。.!?！？]+$/, "").slice(0, 60)) };
     }
     if (ACK.test(said)) return goOn() ?? reply("ack", moves.ack);
-    const veiled = VEILED.test(plain);
-    const grave = veiled || HEAVY.test(plain);
+    const grave = HEAVY.test(plain);
     const unwell = UNWELL.test(plain);
     const negative = NEGATIVE.test(normalKeepingMarks(text).replace(FIGURE, "").replace(DELIGHT, "$1").replace(NOT_NEGATIVE, ""));
     const asksIfAi = IS_AI.test(said) && topics.find((t) => t.id === "ai");
@@ -222,7 +227,7 @@ export function createAgent({ dialogue, agent, persona }) {
     heard.push({ text, said, topic: topic?.id });
     if (grave) {
       const calm = topic?.lines.filter((l) => l.expression !== "happy") ?? [];
-      return calm.length && !veiled ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
+      return calm.length ? reply(topic.id, calm, topic.facet_ids) : reply("care", dialogue.replies.care);
     }
     if (BULLIED.test(plain)) return reply("listen", dialogue.replies.listen);
     if (BAD_RESULT.test(plain) && !TROUBLES.has(topic?.id)) return reply("listen", dialogue.replies.listen);

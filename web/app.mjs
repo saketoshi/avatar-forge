@@ -217,10 +217,14 @@ async function start() {
   await act(talk.start(), mine);
 }
 
+/** While a view is being made nothing else may start one: it would be left running with nobody to stop it. */
+const busy = (on) => { for (const b of [...$("cast").children, $("view-mode")]) b.disabled = on; };
+
 async function meet(index) {
   abort?.abort();
   hush();
   ++turn;
+  busy(true);
   pkg = cast[index];
   const { scene } = pkg.appearance.style;
   document.body.dataset.scene = scene.kind;
@@ -231,7 +235,7 @@ async function meet(index) {
   talk = createConversation(pkg, pkg.systemPrompt);
   talk.setModel(model);
   view?.dispose();
-  view = await makeView();
+  try { view = await makeView(); } finally { busy(false); }
   view.setExpression(restingFace(), 0.5);
   labelView();
   if (canSpeak && voice) voice.as(pkg.voice);
@@ -255,16 +259,15 @@ hostedModel().then((m) => {
 $("connect").onclick = () => sheet();
 
 $("view-mode").onchange = async () => {
-  $("view-mode").disabled = true;
+  busy(true);
   viewMode = $("view-mode").value;
   const wanted = viewMode;
   notice(!LOOKS[wanted].script ? "" : `${LOOKS[wanted].label}の姿を準備しています。`);
   hush();
   view?.dispose();
-  view = await makeView();
+  try { view = await makeView(); } finally { busy(false); }
   view.setExpression(restingFace(), 0.5);
   if (viewMode === wanted) notice("");
-  $("view-mode").disabled = false;
   labelView();
 };
 $("open-sheet").onclick = sheet;

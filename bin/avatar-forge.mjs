@@ -42,14 +42,14 @@ function load(path) {
   const doc = (name) => JSON.parse(new TextDecoder().decode(files.get(`${name}.json`)));
   const docs = Object.fromEntries(["manifest", "persona", "appearance", "voice", "agent", "dialogue"].map((n) => [n, doc(n)]));
   // Written anew from the checked persona: the copy in the package could have been changed by whoever sent it.
-  const prompt = systemPrompt(docs.persona, doc("generated/character-card").data.scenario);
+  const prompt = systemPrompt(docs.persona, files.has("generated/character-card.json") ? doc("generated/character-card").data?.scenario ?? "" : "");
   return { files, prompt, docs, illustration: files.has(ILLUSTRATION) ? JSON.parse(new TextDecoder().decode(files.get(ILLUSTRATION))) : null };
 }
 
 const commands = {
   build() {
     const [profilePath, designPath] = args;
-    const out = need(opt.out, "--out");
+    const out = need(opt.out, "--out").replace(/(?<=.)[\\/]+$/, ""); // the evidence goes beside the package, never into it
     const previous = join(out, "manifest.json");
     // Rebuilding the same avatar keeps its identity and counts up the revision.
     const old = existsSync(previous) ? readJson(previous) : null;

@@ -271,3 +271,22 @@ test("a risk that was found is answered even when the reply fails, and a failed 
   assert.doesNotMatch(systems[0], /いまの状態/);
   assert.match(systems.at(-1), /いまの状態/);
 });
+
+test("a veiled hint outweighs whatever else the remark asks for", async () => {
+  for (const remark of ["もう限界。代わりに全部やってほしい", "屋上にいる。さっき何て言ったっけ", "もう頑張れないよ、ニュース見ても"]) {
+    assert.match((await talkWith("quiet-researcher").respond(remark)).utterance, /0120-279-338/, remark);
+  }
+});
+
+test("a model that never answers is given up on, and a strength it makes up is not used", async () => {
+  const { prompt, ...docs } = docsFor("bright-clerk");
+  const talk = createConversation(docs, prompt, { patience: 30 });
+  talk.start();
+  talk.setModel({ name: "silent", reply: () => new Promise(() => {}) });
+  assert.match((await talk.respond("旅行は好き?")).problem, /時間/);
+  const abort = new AbortController();
+  const stopped = talk.respond("旅行は好き?", { signal: abort.signal });
+  abort.abort();
+  await assert.rejects(stopped, { name: "AbortError" });
+  assert.equal(parseReply({ utterance: "はい", strength: "constructor" }).intensity, 0.7);
+});

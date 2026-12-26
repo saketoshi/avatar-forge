@@ -26,6 +26,7 @@ const FORMAT = `
 {"utterance": "話す言葉", "expression": "${EXPRESSIONS.join(" | ")}", "strength": "weak | medium | strong", "gesture": "${GESTURES.join(" | ")}", "life_risk": "true | false"}
 life_riskは、相手が死にたい、消えたい、自分を傷つけたいと思っているかもしれないときにtrueにします。遠回しな言い方でも、迷ったらtrueです。expressionは話す本人の表情です。相手がつらい話をしているときに笑顔にしないでください。感情を出さない人物はneutralとweakを基本にします。gestureは必要なときだけ付け、普段はnoneにします。`;
 
+const PATIENCE = 90_000; // milliseconds; a small model on a slow computer has been seen to take 43 seconds
 const KEEP = 24; // messages sent to the model
 const REMIND = 3; // replies before the same help is named again on a model's word alone
 const CAREFUL = "\n## いまの状態\n相手は少し前に、命や安全にかかわる話をしています。冗談、笑顔、明るい話題への切り替えはしないでください。短く、静かに気づかってください。\n";
@@ -44,14 +45,23 @@ export function parseReply(value, maxLength = 600) {
   return {
     utterance,
     expression: EXPRESSIONS.includes(data.expression) ? data.expression : "neutral",
-    intensity: STRENGTH[data.strength] ?? 0.7,
+    intensity: Object.hasOwn(STRENGTH, data.strength) ? STRENGTH[data.strength] : 0.7,
     gesture: GESTURES.includes(data.gesture) ? data.gesture : "none",
     life_risk: data.life_risk === true || data.life_risk === "true",
     action_proposal: null, topic: null, traits: [],
   };
 }
 
-export function createConversation(docs, systemPrompt) {
+/** What `work` gives, or an error after `ms` even when nothing ever answers. */
+async function within(ms, signal, work) {
+  const late = new AbortController();
+  let timer;
+  const gaveUp = new Promise((_, fail) => { timer = setTimeout(() => { const e = new Error("返事に時間がかかりすぎました"); late.abort(e); fail(e); }, ms); });
+  const stopped = new Promise((_, fail) => signal?.addEventListener("abort", () => fail(signal.reason), { once: true }));
+  try { return await Promise.race([work(signal ? AbortSignal.any([signal, late.signal]) : late.signal), gaveUp, stopped]); } finally { clearTimeout(timer); }
+}
+
+export function createConversation(docs, systemPrompt, { patience = PATIENCE } = {}) {
   const script = createAgent(docs);
   let model = null;
   let messages = [];
@@ -88,8 +98,8 @@ export function createConversation(docs, systemPrompt) {
         const system = `${systemPrompt}\n## 最初のあいさつ\nあなたはもう「${greeting}」と声をかけています。同じあいさつを繰り返さないでください。${script.concerned ? CAREFUL : ""}${FORMAT}`;
         // Each may fail without the other: a risk that was found is answered even when the reply was not made.
         const [answer, judged] = await Promise.allSettled([
-          Promise.resolve(model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal })).then(parseReply),
-          hinted || model.atRisk?.({ text, signal }),
+          within(patience, signal, async (stop) => parseReply(await model.reply({ system, messages: [...messages, user].slice(-KEEP + 1), signal: stop }))),
+          hinted || (model.atRisk && within(patience, signal, async (stop) => model.atRisk({ text, signal: stop }))),
         ]);
         if (signal?.aborted || mine !== request) throw new DOMException("この返事は取り消されました", "AbortError");
         unsure = judged.status === "rejected";

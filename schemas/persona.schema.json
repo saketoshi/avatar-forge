@@ -10,7 +10,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]{1,40}$"
     },
     "name_origin": {
       "enum": [

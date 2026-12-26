@@ -22,7 +22,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "pattern": "^[a-z0-9_-]{1,40}$"
     },
     "speed": {
       "type": "number",
