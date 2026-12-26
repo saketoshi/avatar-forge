@@ -310,7 +310,9 @@ export function createDollAvatarView(container, opts = {}) {
 
   // ---- 動き ----
   const S = { state: 'idle', expr: { ...EXPRESSIONS.neutral }, target: EXPRESSIONS.neutral, exprName: 'neutral', vis: [0.1, 0], visT: [0.1, 0],
-    gesture: null, gT: 0, blink: 0, nextBlink: 1.5, t: 0, speaking: null, energy: ((opts.motion && opts.motion.energy) ?? 1) * 0.6, tempo: (opts.motion && opts.motion.tempo) ?? 1, expressive: (opts.motion && opts.motion.expressiveness) ?? 1 };
+    gesture: null, gT: 0, blink: 0, nextBlink: 1.5, t: 0, speaking: null, energy: ((opts.motion && opts.motion.energy) ?? 1) * 0.6, tempo: (opts.motion && opts.motion.tempo) ?? 1, expressive: (opts.motion && opts.motion.expressiveness) ?? 1,
+    // 性格の値: 手ぶりの大きさ、うつむきがちか、まばたきの多さ（どれも無ければ中くらい）
+    talk: (opts.motion && opts.motion.talk) ?? 0.6, gazeDown: (opts.motion && opts.motion.gazeDown) ?? 0, blinkRate: (opts.motion && opts.motion.blinkRate) ?? 1 };
   const GEST = { wave: 1.8, nod: 0.9, bow: 1.4, cheer: 1.3, shake: 1.0, tilt: 1.2 };
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = (x) => Math.sin(Math.min(Math.max(x, 0), 1) * Math.PI);
@@ -319,7 +321,7 @@ export function createDollAvatarView(container, opts = {}) {
     S.t += dt * S.tempo; const t = S.t, k = 1 - Math.exp(-dt * 10), E = S.energy;
     for (const key in S.expr) S.expr[key] = lerp(S.expr[key], S.target[key], k);
     S.vis[0] = lerp(S.vis[0], S.visT[0], 1 - Math.exp(-dt * 22)); S.vis[1] = lerp(S.vis[1], S.visT[1], 1 - Math.exp(-dt * 22));
-    S.nextBlink -= dt; if (S.nextBlink < 0) { S.blink = 0.14; S.nextBlink = 2.2 + Math.random() * 3; }
+    S.nextBlink -= dt; if (S.nextBlink < 0) { S.blink = 0.14; S.nextBlink = (2.2 + Math.random() * 3) / S.blinkRate; }
     S.blink = Math.max(0, S.blink - dt);
     const blinkK = S.blink > 0 ? 0.1 + 0.9 * Math.abs(S.blink - 0.07) / 0.07 : 1;
     const ex = S.expr, arcOn = ex.arc > 0.5 && !toon, eo = toon ? Math.max(ex.open, ex.arc) : ex.open;
@@ -336,14 +338,16 @@ export function createDollAvatarView(container, opts = {}) {
 
     // 待機: 呼吸とゆれ
     const br = Math.sin(t * 1.7);
-    let headX = Math.sin(t * 0.7) * 0.03, headY = Math.sin(t * 0.43) * 0.08 * E, headZ = Math.sin(t * 0.55) * 0.04 * E;
+    // うつむきがちな性格は、頭を少し下げ、ときどきさらに目線を落とす
+    let headX = Math.sin(t * 0.7) * 0.03 + S.gazeDown * (0.1 + 0.12 * Math.max(0, Math.sin(t * 0.31 + 1.3))), headY = Math.sin(t * 0.43) * 0.08 * E, headZ = Math.sin(t * 0.55) * 0.04 * E;
     let bodyY = br * 0.025, bodyRz = Math.sin(t * 0.85) * 0.025 * E + (toon ? 0.07 : 0), bodyRx = V.stoop || 0, sqY = 1 + br * 0.012;
     let aZ = [0.22 + br * 0.03 + (toon ? 0.35 : 0), -0.22 - br * 0.03 - (toon ? 0.1 : 0)], aX = [0, toon ? -0.3 : 0], jump = 0;
     if (toon) headZ -= 0.08;
     headX += ex.droop * 0.2 - (V.stoop || 0) * 0.6; aZ[0] -= ex.droop * 0.14; aZ[1] += ex.droop * 0.14; bodyRx += ex.droop * 0.05;
     if (S.state === 'listening') { headX += 0.06 + Math.max(0, Math.sin(t * 2.2)) * 0.07; headZ += 0.1; bodyRx = 0.04; }
     if (S.state === 'thinking') { headZ -= 0.2; headY += 0.18; headX -= 0.08; aX[1] = -2.25; aZ[1] = 0.5; }
-    if (S.state === 'speaking' || S.speaking) { bodyY += Math.abs(Math.sin(t * 5)) * 0.05 * (0.5 + E); headX += Math.sin(t * 5) * 0.05; headZ += Math.sin(t * 2.5) * 0.05; aX[0] = -0.35 + Math.sin(t * 2.6) * 0.25 * E; aX[1] = -0.35 + Math.sin(t * 2.6 + 1.6) * 0.25 * E; aZ[0] += 0.15; aZ[1] -= 0.15; }
+    const talkSize = 0.35 + S.talk / 0.6 * 0.65; // 中くらい（0.6）で今までと同じ大きさ
+    if (S.state === 'speaking' || S.speaking) { bodyY += Math.abs(Math.sin(t * 5)) * 0.05 * (0.5 + E); headX += Math.sin(t * 5) * 0.05; headZ += Math.sin(t * 2.5) * 0.05; aX[0] = -0.35 + Math.sin(t * 2.6) * 0.25 * E * talkSize; aX[1] = -0.35 + Math.sin(t * 2.6 + 1.6) * 0.25 * E * talkSize; aZ[0] += 0.15; aZ[1] -= 0.15; }
     if (S.gesture) {
       S.gT += dt; const p = S.gT / GEST[S.gesture], w = ease(p);
       if (S.gesture === 'wave') { aZ[0] = lerp(aZ[0], 2.55 + Math.sin(t * 11) * 0.28, Math.min(w * 3, 1)); headZ += 0.12 * w; }
