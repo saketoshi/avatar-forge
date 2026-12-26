@@ -9,7 +9,7 @@
   "scripts": {
     "serve": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"
