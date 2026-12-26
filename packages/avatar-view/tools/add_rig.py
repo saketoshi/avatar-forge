@@ -53,6 +53,17 @@ def main():
             part = base.copy(); al = part.getchannel('A'); part.putalpha(Image.composite(al, Image.new('L', size, 0), m))
         box = part.getbbox()
         rig[k] = {'src': uri(part.crop(box)), 'x': box[0], 'y': box[1], 'shoulder': s['shoulder'], 'elbow': s['elbow'], 'r': s.get('r', 30)}
+        if s.get('palm'):   # the same arm with an open palm, shown while the arm is raised (waving)
+            pm = Image.open(os.path.join(a.parts or os.path.dirname(a.spec), s['palm'])).convert('RGBA')
+            pb = pm.getbbox(); rig[k]['palm'] = {'src': uri(pm.crop(pb)), 'x': pb[0], 'y': pb[1]}
+    if spec.get('headTurn'):   # whole-head pictures turned about 45 degrees: {"scrL": {"base": f, "closed": f, "aa": f}, "scrR": {...}}
+        rig['headTurn'] = {}
+        for side, files in spec['headTurn'].items():
+            rig['headTurn'][side] = {}
+            for role, fn in files.items():
+                im = Image.open(os.path.join(a.parts or os.path.dirname(a.spec), fn)).convert('RGBA')
+                if im.size != size: raise SystemExit('turned head picture size differs from the base')
+                bb = im.getbbox(); rig['headTurn'][side][role] = {'src': uri(im.crop(bb)), 'x': bb[0], 'y': bb[1]}
     if a.body:
         body = Image.open(a.body).convert('RGBA')
         if body.size != size: raise SystemExit('body picture size differs from the base')

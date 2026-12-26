@@ -72,7 +72,11 @@ export async function createRenderer(container, options = {}) {
   const rigBody = RIG ? await loadImage(RIG.body) : null;
   const rigHeadMask = RIG ? await loadImage(RIG.headMask) : null;
   const rigArms = [];
-  if (RIG) for (const k of ['armScrL', 'armScrR']) { const r = RIG[k]; if (r) rigArms.push({ ...r, key: k, side: k === 'armScrL' ? 1 : -1, img: await loadImage(r.src) }); }
+  if (RIG) for (const k of ['armScrL', 'armScrR']) { const r = RIG[k]; if (r) rigArms.push({ ...r, key: k, side: k === 'armScrL' ? 1 : -1, img: await loadImage(r.src), palmImg: r.palm ? await loadImage(r.palm.src) : null }); }
+  // optional pictures of the head turned to either side; shown when the head turns far enough
+  const rigTurn = {};
+  if (RIG && RIG.headTurn) for (const sd of ['scrL', 'scrR']) { const t = RIG.headTurn[sd]; if (!t || !t.base) continue; rigTurn[sd] = {}; for (const role of ['base', 'closed', 'aa']) if (t[role]) rigTurn[sd][role] = { x: t[role].x, y: t[role].y, img: await loadImage(t[role].src) }; }
+  let turnMix = 0, turnSide = null;
   const available = EXPRESSIONS.filter((e) => expr[e] || (e === 'happy' && eyesClosed) || (e === 'relaxed' && eyesHalf));
 
   // ---- DOM (same layout as renderer2d: wrapper, static background canvas, character canvas)
@@ -101,6 +105,10 @@ export async function createRenderer(container, options = {}) {
   const headC = RIG ? document.createElement('canvas') : null;
   if (headC) { headC.width = PW; headC.height = PH; }
   const hc2 = headC ? headC.getContext('2d', { alpha: true }) : null;
+  const turnC = RIG && RIG.headTurn ? document.createElement('canvas') : null;
+  if (turnC) { turnC.width = PW; turnC.height = PH; }
+  const tc2 = turnC ? turnC.getContext('2d', { alpha: true }) : null;
+  let lastDt = 0;
 
   // ---- geometry (illustration px)
   const cx = (LM.eyeL.x + LM.eyeR.x) / 2;
@@ -259,6 +267,7 @@ export async function createRenderer(container, options = {}) {
     // Without "front" the arm lifts sideways and the forearm bends upwards (waving happens at the elbow, away from the face).
     // With "front" the elbow goes out a little and the forearm folds inwards across the chest towards the chin.
     const f = q.front, rz = Math.max(0, q.raise - 0.06);
+    const palm = arm.palmImg && rz > 0.42 && f < 0.3;
     const a1 = arm.side * (rz * 2.6 * (1 - f) + f * (0.38 + rz * 1.0) * Math.min(1, q.bend * 2) + q.swing * 0.1);
     const a2 = arm.side * (q.bend * (1.3 * (1 - f) - 3.1 * f) + q.swing * 0.45 * (1 - f));
     const [sx, sy] = arm.shoulder, [ex, ey] = arm.elbow;
@@ -282,7 +291,7 @@ export async function createRenderer(container, options = {}) {
     for (let s0 = -arm.back - 2; s0 < arm.len + 2; s0 += STEP) {
       const s1 = s0 + STEP, d = a2 * (w(s1) - w(s0));
       if (d !== 0) { const px = sx + dx * s0, py = sy + dy * s0; ctx.translate(px, py); ctx.rotate(d); ctx.translate(-px, -py); }
-      ctx.save(); slab(s0 - (Math.abs(d) * arm.r + 0.8), s1 + 0.8); ctx.drawImage(arm.img, arm.x, arm.y); ctx.restore();
+      ctx.save(); slab(s0 - (Math.abs(d) * arm.r + 0.8), s1 + 0.8); if (palm) ctx.drawImage(arm.palmImg, arm.palm.x, arm.palm.y); else ctx.drawImage(arm.img, arm.x, arm.y); ctx.restore();
     }
     ctx.restore();
   }
@@ -311,7 +320,7 @@ export async function createRenderer(container, options = {}) {
     setAffine(Mh, pivotX, pivotY, h.roll + bRoll, hs * (1 - (DEPTH ? 0.08 : 0.22) * (1 - Math.cos(yaw))), hs * (1 - 0.1 * (1 - Math.cos(pitch * 1.5))),
       npx + Math.sin(yaw) * faceD * (DEPTH ? 0.3 : 0.52), npy + Math.sin(pitch) * faceD * 0.3 - p.breath * faceD * 0.012);
 
-    const src = RIG ? headC : shown;
+    const srcMain = RIG ? headC : shown;
     if (RIG) {
       hc2.globalCompositeOperation = 'copy'; hc2.drawImage(shown, 0, 0);
       hc2.globalCompositeOperation = 'destination-in'; hc2.drawImage(rigHeadMask, 0, 0); hc2.globalCompositeOperation = 'source-over';
@@ -334,13 +343,14 @@ export async function createRenderer(container, options = {}) {
       }
     }
     // head block
+    const drawHead = (src, yawW) => {
     if (DEPTH) {
       // Pseudo depth: the head is drawn in narrow columns. Columns near the middle of the head slide further sideways than
       // the ones at its edges (as the front of a ball does when it turns), and the outermost columns (side hair, buns) follow a spring.
-      const hc = headRect.x + headRect.w / 2, hw = headRect.w / 2, amp = Math.sin(yaw) * faceD * (RIG ? 0.85 : 0.62);
+      const hc = headRect.x + headRect.w / 2, hw = headRect.w / 2, amp = Math.sin(yawW) * faceD * (RIG ? 0.85 : 0.62);
       const hx = Mh[4], hy = Mh[5];
-      if (lagInit) { lagVX += ((hx - lagPX) * -0.9 - lagX) * 0.16 - lagVX * 0.22; lagVY += ((hy - lagPY) * -0.9 - lagY) * 0.16 - lagVY * 0.22; lagX = clamp(lagX + lagVX, -9, 9); lagY = clamp(lagY + lagVY, -9, 9); }
-      lagPX = hx; lagPY = hy; lagInit = true;
+      if (lagInit && src === srcMain) { lagVX += ((hx - lagPX) * -0.9 - lagX) * 0.16 - lagVX * 0.22; lagVY += ((hy - lagPY) * -0.9 - lagY) * 0.16 - lagVY * 0.22; lagX = clamp(lagX + lagVX, -9, 9); lagY = clamp(lagY + lagVY, -9, 9); }
+      if (src === srcMain) { lagPX = hx; lagPY = hy; lagInit = true; }
       const f = (x, k) => { const u = clamp((x - hc) / hw, -1, 1), e = smooth(0.62, 1, Math.abs(u)); return [x + (amp * (1 - u * u) + lagX * e) * k, (lagY * e + Math.sin(pitch) * faceD * 0.1 * (1 - u * u)) * k]; };
       // each column is sheared so that its top and bottom edges continue into its neighbours (no steps on slanted outlines);
       // without a rig the shift fades out over the lowest part of the head block so that it meets the neck and shoulders
@@ -361,6 +371,19 @@ export async function createRenderer(container, options = {}) {
       useM(Mh);
       ctx.drawImage(src, 0, 0, PW, bandTop + 1.5, 0, 0, PW, bandTop + 1.5);
     }
+    };
+    // turned head pictures take over when the head turns far; a short fade hides the switch
+    const want = yaw > 0.36 && rigTurn.scrR ? 'scrR' : yaw < -0.36 && rigTurn.scrL ? 'scrL' : (turnSide && Math.abs(yaw) > 0.27 ? turnSide : null);
+    if (want) turnSide = want;
+    turnMix = clamp(turnMix + (want ? 1 : -1) * (lastDt / 0.09), 0, 1);
+    if (turnMix < 1) drawHead(srcMain, yaw);
+    if (turnMix > 0 && turnSide) {
+      const t = rigTurn[turnSide], open = Math.max(P.mouth.aa, P.mouth.ih, P.mouth.ou, P.mouth.ee, P.mouth.oh);
+      const pic = Math.max(P.blinkL, P.blinkR) > 0.5 && t.closed ? t.closed : open > 0.3 && t.aa ? t.aa : t.base;
+      tc2.clearRect(0, 0, PW, PH); tc2.drawImage(pic.img, pic.x, pic.y);
+      ctx.globalAlpha = turnMix; drawHead(turnC, yaw - (turnSide === 'scrR' ? 0.6 : -0.6)); ctx.globalAlpha = 1;
+    }
+    useM(Mh);
     if (RIG) { for (const arm of rigArms) if (armInFront(arm)) drawArm(arm); useM(Mh); }
     if (p.blush > 0.01 || p.sweat > 0.01 || p.sparkle > 0.01) drawSymbols(ctx, LM, faceD, p);
     if (fadeBottom) {
@@ -377,7 +400,7 @@ export async function createRenderer(container, options = {}) {
 
   function render(poseIn, dt) { // eslint-disable-line no-unused-vars
     if (disposed) return;
-    readPose(poseIn);
+    readPose(poseIn); lastDt = dt > 0 ? dt : 0;
     if (!W) resize();
     compose();
     if (!shownReady || !(dt > 0)) { sc.globalAlpha = 1; sc.clearRect(0, 0, PW, PH); sc.drawImage(comp, 0, 0); shownReady = true; fadeLeft = 0; }
