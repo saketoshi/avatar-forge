@@ -80,6 +80,7 @@ function verbGroup(words, tokyo) {
     const base = n - (/ら$|り$|ろ$/.test(last.string) ? 1 : 0);  // 買った HLL, 上がった HHLL, 食べた LHL, 見た HL
     return up ? high(n, Math.max(base - 2, 1)) : base <= 2 ? high(n, 1) : low(n, base <= 3 ? base - 1 : base - 2);
   }
+  if (last.pos === "助動詞" && /^(ます|ん)$/.test(last.string) && /ま(す|せん)$/.test(ending)) return up ? high(n, n - 1) : low(n, n - 1);   // 行きます HHHL, 食べます LLHL
   return up ? flat(n) : low(n);
 }
 
