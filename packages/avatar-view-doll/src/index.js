@@ -179,7 +179,7 @@ export function createDollAvatarView(container, opts = {}) {
     if (V.body === 'dress') r = (0.98 - 0.56 * Math.pow(t, 0.9)) * Math.min(1, Math.sin(Math.min(t * 14, Math.PI / 2)) ) * (t > 0.93 ? Math.cos((t - 0.93) / 0.07 * 1.2) : 1);
     else if (V.body === 'capsule') r = 0.66 * Math.pow(Math.sin(Math.PI * Math.min(Math.max(t * 0.9 + 0.05, 0), 1)), 0.38) * (1 - 0.12 * t);
     else r = 0.98 * Math.pow(Math.sin(Math.PI * Math.min(t * 0.94 + 0.03, 1)), 0.55) * (1 - 0.22 * t);
-    r *= V.slim || 1;
+    r *= V.slim || 1; if (toon && V.body === 'dress') r *= 1 - 0.2 * Math.exp(-Math.pow((t - 0.66) / 0.13, 2));
     prof.push(new THREE.Vector2(Math.max(r, 0.001), (V.body === 'dress' ? -0.35 : -0.15) + t * (H + (V.body === 'dress' ? 0.35 : 0.15))));
   }
   const apron = kind === 'apron', coat = ['labcoat', 'jacket', 'blazer', 'cardigan'].includes(kind);
@@ -187,6 +187,7 @@ export function createDollAvatarView(container, opts = {}) {
   const panel = (m, half, from, to, grow) => { const pts = prof.slice(Math.round(from * 24), Math.round(to * 24) + 1).map((q) => new THREE.Vector2(q.x * grow + 0.012, q.y)); const g = mesh(new THREE.LatheGeometry(pts, 20, -half, half * 2), m); hips.add(g); return g; };
   if (apron) { panel(mOutfit, 1.05, 0.02, 0.8, 1.035); const strap = mesh(new THREE.TorusGeometry(0.43, 0.07, 10, 28), mOutfit); strap.rotation.x = Math.PI / 2 - 0.35; strap.position.set(0, H - 0.22, 0.05); hips.add(strap);
     const pk = mesh(new THREE.SphereGeometry(0.2, 16, 10), mAccent); pk.scale.set(1.3, 0.8, 0.3); pk.position.set(0, H * 0.3, prof[Math.round(0.3 * 24)].x * 1.04); hips.add(pk); }
+  if (apron && toon) for (const sg of [1, -1]) { const st2 = mesh(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), mOutfit); st2.position.set(sg * 0.27, H - 0.3, prof[21].x * 0.9 + 0.05); st2.rotation.set(-0.35, 0, sg * -0.12); hips.add(st2); }
   if (coat) { panel(mInner, 0.2, 0.3, 0.97, 1.02); for (const s of [1, -1]) { const lap = mesh(new THREE.CapsuleGeometry(0.05, 0.42, 4, 8), mOutfit); lap.position.set(s * 0.15, H - 0.45, prof[20].x + 0.07); lap.rotation.z = s * 0.38; hips.add(lap); }
     if (kind === 'labcoat') { const pen = mesh(new THREE.CapsuleGeometry(0.025, 0.14, 4, 6), mAccent); pen.position.set(0.3, H - 0.75, prof[17].x * 0.93); hips.add(pen); } }
   const shoulderR = V.body === 'dress' ? 0.46 : V.body === 'capsule' ? 0.6 : 0.8;
@@ -246,7 +247,7 @@ export function createDollAvatarView(container, opts = {}) {
     const arc = mesh(new THREE.TorusGeometry(V.eye.w * 1.05, 0.026, 8, 20, Math.PI), mEye, false); arc.position.y = -V.eye.h * 0.25; arc.visible = false; e.add(arc);
     eyes.push(ball); arcs.push(arc);
     const b = onFace(s * V.eye.yaw * 1.02, V.eye.pitch + (toon ? 0.36 : 0.27));
-    const brow = mesh(new THREE.CapsuleGeometry(toon ? 0.032 : 0.022, toon ? 0.17 : 0.11, 4, 8), toon ? new THREE.MeshBasicMaterial({ color: '#3a2620' }) : mBrow, false); brow.rotation.z = Math.PI / 2; b.add(brow); b.userData.s = s; b.userData.y0 = b.position.y; brows.push(b);
+    const brow = mesh(new THREE.CapsuleGeometry(toon ? 0.032 : 0.022, toon ? 0.17 : 0.11, 4, 8), toon ? new THREE.MeshBasicMaterial({ color: '#3a2620', depthTest: false }) : mBrow, false); if (toon) brow.renderOrder = 5; brow.rotation.z = Math.PI / 2; b.add(brow); b.userData.s = s; b.userData.y0 = b.position.y; brows.push(b);
     const c = onFace(s * (V.eye.yaw + 0.3), V.eye.pitch - 0.2, 0.004);
     const ck = new THREE.Mesh(new THREE.CircleGeometry(toon ? 0.15 : 0.185, 24), new THREE.MeshBasicMaterial({ color: V.cheek, transparent: true, opacity: 0.55, depthWrite: false })); ck.scale.set(1.15, 0.8, 1); c.add(ck); cheeks.push(ck);
   }
@@ -271,8 +272,8 @@ export function createDollAvatarView(container, opts = {}) {
     if (V.hairStyle === 'pony') { const tail = mesh(new THREE.SphereGeometry(0.36, 18, 14), mHair); tail.scale.set(0.8, 1.7, 0.8); tail.position.set(0, 0.05, -hz * 1.12); tail.rotation.x = 0.35; head.add(tail); }
     // アニメ調の前髪は、先のとがった束を並べる
     if (toon) { const fy = hy * (acc === 'bandana' ? 0.36 : 0.5);
-      const slab = mesh(new THREE.SphereGeometry(1, 28, 18), mHair); slab.scale.set(hx * 0.93, 0.34, 0.5); slab.position.set(0, fy + 0.12, hz * 0.68); head.add(slab);
-      for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.ConeGeometry(0.24, 0.5, 4), mHair); f.scale.set(1, 1, 0.45); f.rotation.set(-0.35, Math.PI / 4, Math.PI + i * 0.09); f.position.set(i * 0.36, fy - 0.14 + (i % 2 ? 0.03 : 0), hz * (0.95 - Math.abs(i) * 0.1)); head.add(f); }
+      const slab = mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 0.66), mHair); slab.scale.set(hx * 1.075, hy * 1.075, hz * 1.075); slab.rotation.x = 0.6; head.add(slab); // 頭の丸みに沿った前髪
+      for (let i = -2; i <= 2; i++) { const f = mesh(new THREE.ConeGeometry(0.23, 0.36, 4), mHair); f.scale.set(1, 1, 0.4); f.rotation.set(-0.2, Math.PI / 4, Math.PI + i * 0.09); f.position.set(i * 0.37, fy - 0.02 + (i % 2 ? 0.04 : 0) - Math.abs(i) * 0.02, hz * (1.0 - Math.abs(i) * 0.075)); head.add(f); }
       for (const s2 of [1, -1]) { const l = mesh(new THREE.SphereGeometry(0.62, 20, 16), mHair); l.scale.set(0.62, 1.25, 1.0); l.position.set(s2 * hx * 1.0, -0.3, 0.05); head.add(l);
         const tip = mesh(new THREE.ConeGeometry(0.3, 0.6, 4), mHair); tip.rotation.set(0, Math.PI / 4, Math.PI + s2 * 0.5); tip.scale.set(1, 1, 0.8); tip.position.set(s2 * hx * 1.12, -0.95, 0.1); head.add(tip); }
       const gl2 = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 })); gl2.scale.set(0.3, 0.1, 0.05); gl2.position.set(-0.5, hy * 0.98, hz * 0.78); gl2.rotation.set(-0.9, 0, 0.35); head.add(gl2); }
