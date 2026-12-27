@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the page that measures avatars on a phone: node research/device-bench/build.mjs [--splats <folder>] [--out <folder>]
+// Builds the page that measures avatars on a phone: node research/device-bench/build.mjs [--splats <folder>] [--looks <names>] [--out <folder>]
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { build } from "esbuild";
 import { buildPackage } from "../../src/build.mjs";
 import { bundle, voiceModels } from "../../src/demo.mjs";
 
-const { values: opt } = parseArgs({ options: { out: { type: "string" }, splats: { type: "string" } } });
+const { values: opt } = parseArgs({ options: { out: { type: "string" }, splats: { type: "string" }, looks: { type: "string" } } });
 const here = fileURLToPath(new URL(".", import.meta.url)), root = resolve(here, "../..");
 const out = resolve(opt.out ?? join(root, "dist/device-bench"));
 if (existsSync(out)) {
@@ -42,7 +42,12 @@ if (opt.splats) {
   mkdirSync(join(out, "splats"));
   for (const file of ["renderer.js", "skin.json", "animation.json", "gaussians.json"]) cpSync(join(opt.splats, file), join(out, "splats", file));
   looks.splats = { folder: "splats", photoreal: true };
+  looks.splatsLight = { ...looks.splats, faceHere: true };
+  looks.splatsLight2 = { ...looks.splatsLight, pixelRatio: 2 };
+  looks.splatsLight1 = { ...looks.splatsLight, pixelRatio: 1 };
 }
+
+if (opt.looks) for (const name of Object.keys(looks)) if (name !== "voice" && !opt.looks.split(",").includes(name)) { if (looks[name].file) rmSync(join(out, looks[name].file)); delete looks[name]; }
 
 for (const [name, bytes] of Object.entries(voiceModels([]))) writeBytes(`voice-${name}.json`, bytes);
 writeFileSync(join(out, "voice-worker.js"), `${readFileSync(join(here, "src/worker-prelude.js"), "utf8")}\n${await bundle("../voice/worker.mjs")}`);

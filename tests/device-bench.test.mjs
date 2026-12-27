@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { morph } from "../research/device-bench/src/looks/splat-morphs.mjs";
 import { endedHow, FrameMeter, verdict, VoiceMeter } from "../research/device-bench/src/metrics.mjs";
 
 test("frame meter: rate, slow seconds, phases, and no slow frame for hidden time", () => {
@@ -46,10 +47,19 @@ test("verdict: targets, what was not measured, and a page the phone closed", () 
   const good = { outcome: "done", frames: { fps: 29.7 }, voice: { firstSoundWorstMs: 1000, stopWorstMs: 200 } };
   assert.deepEqual(verdict(good), { survived: true, fps: true, firstSound: true, stop: true });
   assert.deepEqual(verdict({ ...good, frames: { fps: 29.4 }, voice: { firstSoundWorstMs: 1001, stopWorstMs: null } }), { survived: true, fps: false, firstSound: false, stop: null });
+  assert.equal(verdict({ ...good, frames: { fps: 60, frames: 3600 }, drawn: 1200 }).fps, false); // the page ran on, the avatar did not
+  assert.equal(verdict({ ...good, frames: { fps: 60, frames: 3600 }, drawn: 3602 }).fps, true);
   assert.equal(verdict({ outcome: "died" }).survived, false);
   assert.equal(verdict({ outcome: "stopped" }).survived, null);
   assert.equal(endedHow("running"), "died");
   assert.equal(endedHow("hidden"), "closed-in-background");
   assert.equal(endedHow("closed"), "stopped");
   assert.equal(endedHow("finished"), null);
+});
+
+test("splat morphs: only the shapes in use move the splats, from rest each time", () => {
+  const rest = Float32Array.of(1, 2, 3), out = new Float32Array(3), shapes = [Float32Array.of(1, 0, 0), Float32Array.of(0, 4, 0)];
+  assert.deepEqual([...morph(out, rest, shapes, [0.5, 0])], [1.5, 2, 3]);
+  assert.deepEqual([...morph(out, rest, shapes, [0, 0.5])], [1, 4, 3]);
+  assert.deepEqual([...rest], [1, 2, 3]);
 });

@@ -39,7 +39,7 @@ The short run gives each look a minute. The long one keeps to a single look, so 
 - Low Power Mode [holds animation to about 30 frames a second](https://motion.dev/magazine/when-browsers-throttle-requestanimationframe). The
   page measures the empty screen first (`screenFps`) and says so when it is that slow.
 - The 3D anime model draws fewer pixels when it falls behind, so read its frame rate with `lowestResolutionScale`.
-- `drawn` counts the frames that the avatar drew. If it is well below `frames`, the page was smooth but the avatar was not.
+- `drawn` counts the frames that the avatar drew. If it is below `frames`, the report shows the avatar's own rate.
 - The page asks for the `playback` audio session, because by default
   [the ringer switch silences Web Audio](https://bugs.webkit.org/show_bug.cgi?id=237322) on an iPhone.
 - Inside another page's frame, as on claude.ai, the page may not keep the screen on (`screenOn: false`). Turn off Auto-Lock for the long run.
@@ -53,6 +53,15 @@ terms of the LAM-20K weights are stated differently on GitHub (CC BY-NC 4.0) and
 `--splats <folder>` adds one for evaluation: `renderer.js` (exports `GaussianSplatRenderer` from
 `@myned-ai/gsplat-flame-avatar-renderer` 1.4.0 and `JSZip`), and `skin.json`, `animation.json` and `gaussians.json`, each
 `{"files": {name: base64}}`.
+
+On an iPhone 17 Pro (Claude app, 2026-12-27) the library drew this head at a steady 15 frames a second at 1206 × 1761 pixels, while the
+other three looks held 60. Two costs stand out in the library. Its vertex shader reads all 52 face shapes for every corner of every
+splat, from a texture of 134 MB (4096 × 2048 texels of 16 bytes). And it draws at the full sharpness of the screen. `splatsLight` works
+the face out on the CPU instead (`src/looks/splat-morphs.mjs`) and gives the texture back; its picture differs from the library's by at
+most 1 of 255 in a pixel. `splatsLight2` and `splatsLight1` also draw at 2 and 1 pixels to a point, which tells the cost of the pixels from
+the rest. Whether either helps on the phone is not known yet.
+
+`--looks splatsLight,splatsLight2` builds a page with only those looks.
 
 ## Files
 

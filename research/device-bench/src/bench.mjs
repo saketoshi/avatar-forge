@@ -3,7 +3,7 @@ import { createVoice } from "../../../voice/player.mjs";
 import { journal, send, shared } from "./journal.mjs";
 import { LOOKS } from "./looks/index.mjs";
 import { loadBytes, loadJson, received } from "./looks/files.mjs";
-import { endedHow, FrameMeter, TARGETS, verdict, VoiceMeter } from "./metrics.mjs";
+import { endedHow, FrameMeter, shownFps, TARGETS, verdict, VoiceMeter } from "./metrics.mjs";
 import { language, t } from "./strings.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,7 @@ const el = (tag, props = {}, ...children) => { const n = Object.assign(document.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const query = new URLSearchParams(location.search);
 const SHORT = Number(query.get("seconds")) || 60, LONG = Number(query.get("seconds")) || TARGETS.longSeconds;
-const BEST_FIRST = ["splats", "photo", "model3d", "drawing"]; // the look offered for the long run: the most lifelike that met the targets
+const BEST_FIRST = ["splatsLight", "splatsLight2", "splats", "photo", "model3d", "drawing"]; // the look offered for the long run: the most lifelike that met the targets
 
 // Lines are always made on the spot, as answers of an AI would be. Every third is cut off.
 const LINES = [
@@ -97,8 +97,8 @@ async function talk(view, voice, seconds) {
       view.speak({ text, analyser: sound.analyser, durationMs: sound.durationMs });
       if (n % 3 === 1) {
         await Promise.race([wait(900), sound.done]);
-        const ms = await timeStop(voice, sound.analyser);
-        if (ms !== null) m.stops.push(ms);
+        const hidden = run.timesHidden, ms = await timeStop(voice, sound.analyser);
+        if (ms !== null && run.timesHidden === hidden) m.stops.push(ms); // out of sight, the phone holds the page up
       } else await sound.done;
       view.stopSpeaking(); view.setState("idle");
       phase = "idle";
@@ -156,6 +156,7 @@ async function measure(id, seconds, voice) {
     const memory = await voiceMemory();
     if (memory) stage.voiceMemoryBytes = memory;
     stage.outcome = stopping ? "stopped" : stage.contextLost ? "failed" : "done";
+    if (stage.outcome === "done" && !stage.drawn) throw new Error("nothing was drawn");
   } catch (error) {
     console.error(error);
     stage.outcome = "failed";
@@ -224,7 +225,7 @@ function card(stage) {
   const row = (key, value, ok, target = t.targets[key]) => el("div", { className: ok === true ? "ok" : ok === false ? "bad" : "" }, el("dt", { textContent: t.rows[key] }), el("dd", {}, el("b", { textContent: value ?? t.none }), ...(target ? [el("small", { textContent: target })] : [])));
   return el("section", {}, el("h2", { textContent: t.looks[stage.look] }), ...(stage.outcome === "failed" ? [el("p", { textContent: `${t.failed}: ${stage.error ?? "WebGL context lost"}` })] : []), el("dl", {},
     row("survived", v.survived === null ? null : `${v.survived ? t.yes : t.no}${f ? ` (${Math.round(f.seconds)} ${t.second})` : ""}`, v.survived),
-    row("fps", f?.fps ? String(Math.round(f.fps)) : null, v.fps, f?.slowSecondFps != null ? t.worst(t.targets.fps, f.slowSecondFps) : t.targets.fps),
+    row("fps", shownFps(stage) === null ? null : String(Math.round(shownFps(stage))), v.fps, f?.slowSecondFps != null ? t.worst(t.targets.fps, f.slowSecondFps) : t.targets.fps),
     row("firstSound", s?.firstSoundWorstMs != null ? `${seconds(s.firstSoundWorstMs)} ${t.second}` : null, v.firstSound),
     row("stop", s?.stopWorstMs != null ? `${(s.stopWorstMs / 1000).toFixed(2)} ${t.second}` : null, v.stop),
     row("load", stage.readyMs != null ? `${seconds(stage.readyMs)} ${t.second}` : null, null),

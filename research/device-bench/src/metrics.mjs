@@ -73,13 +73,16 @@ export class VoiceMeter {
   }
 }
 
+/** What the eye gets: the page's rate, or the avatar's own when it drew less often, as one that has stopped does. */
+export const shownFps = ({ frames, drawn }) => (frames?.fps ? (drawn === undefined ? frames.fps : round(Math.min(1, drawn / frames.frames) * frames.fps, 1)) : null);
+
 /** true, false, or null when it was not measured. */
 export function verdict(stage) {
-  const { frames, voice, outcome } = stage;
+  const { voice, outcome } = stage, fps = shownFps(stage);
   const within = (value, limit) => (value === null || value === undefined ? null : value <= limit);
   return {
     survived: outcome === "died" || outcome === "failed" ? false : outcome === "done" ? true : null,
-    fps: frames?.fps ? Math.round(frames.fps) >= TARGETS.fps : null,
+    fps: fps === null ? null : Math.round(fps) >= TARGETS.fps,
     firstSound: within(voice?.firstSoundWorstMs, TARGETS.firstSoundMs),
     stop: within(voice?.stopWorstMs, TARGETS.stopMs),
   };
