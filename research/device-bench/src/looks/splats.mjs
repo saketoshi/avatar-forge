@@ -1,5 +1,6 @@
 // A head of Gaussian splats (LAM) drawn by gsplat-flame-avatar-renderer. Its files are not in this repository: see README.md.
-import { load, loadJson } from "./files.mjs";
+import { loadJson } from "./files.mjs";
+import { morphHere } from "./splat-morphs.mjs";
 
 const both = (name, v) => ({ [`${name}Left`]: v, [`${name}Right`]: v });
 const SHAPES = {
@@ -17,7 +18,7 @@ const MOODS = {
 const KEYS = [...new Set([...Object.values(SHAPES), ...Object.values(MOODS)].flatMap(Object.keys))];
 const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
-export async function create(container, { folder }) {
+export async function create(container, { folder, faceHere, pixelRatio }) {
   const { GaussianSplatRenderer, JSZip } = await import(new URL(`${folder}/renderer.js`, document.baseURI).href);
   const zip = new JSZip();
   zip.folder("head");
@@ -51,10 +52,13 @@ export async function create(container, { folder }) {
   };
   const box = container.appendChild(document.createElement("div"));
   box.style.cssText = "position:absolute;inset:0";
+  // It takes the screen's own sharpness and has no option for less, so for that the page says that the screen is less sharp.
+  const ownRatio = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+  if (pixelRatio) Object.defineProperty(window, "devicePixelRatio", { value: Math.min(pixelRatio, devicePixelRatio), configurable: true });
   let r;
   try {
     r = await GaussianSplatRenderer.create(box, new URL("head.zip", document.baseURI).href, { backgroundColor: "0xbdb9a9", getChatState: () => "Idle", getExpressionData, getNeckPose });
-  } finally { window.fetch = ownFetch; URL.createObjectURL = ownCreate; blobs.clear(); }
+  } finally { window.fetch = ownFetch; URL.createObjectURL = ownCreate; blobs.clear(); if (pixelRatio) { delete window.devicePixelRatio; if (ownRatio) Object.defineProperty(window, "devicePixelRatio", ownRatio); } }
 
   const { viewer } = r, { splatMesh, camera } = viewer;
   // It fades in over a count of frames, which takes most of a minute on a slow device: show all of it at once.
@@ -65,7 +69,13 @@ export async function create(container, { folder }) {
   camera.lookAt(0, 1.64, 0);
   const draw = viewer.render.bind(viewer);
   viewer.render = () => { frames += 1; draw(); };
+  if (faceHere) {
+    // Not before it has drawn: until then it still fills the texture that is given back here.
+    for (let i = 0; frames < 3; i++) { if (i > 600) throw new Error("the head was not drawn"); await new Promise(requestAnimationFrame); }
+    morphHere(r);
+  }
   return {
+    renderer: r,
     setState(state) { talking = state === "speaking"; },
     setExpression(name) { mood = MOODS[name] ?? MOODS.neutral; },
     setViseme(v) { mouth = v; },
