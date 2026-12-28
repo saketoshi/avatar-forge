@@ -82,8 +82,8 @@ export async function demoPage(cast, { withVoice = false, with3d = false, hosted
   const speaks = cast.some(({ docs }) => docs.voice.provider === "chibi-tts");
   const names = cast.map(({ docs }) => docs.persona.character_name ?? "名前未定");
   const models = speaks && withVoice ? voiceModels(cast.map(({ docs }) => docs.voice)) : null;
-  const files = new Map(hosted && models ? Object.entries(models).map(([key, bytes]) => [`voice-${key}.bin`, bytes]) : []);
-  const carried = models && Object.fromEntries(Object.entries(models).map(([key, bytes]) => [key, hosted ? `./voice-${key}.bin` : bytes.toString("base64")]));
+  const files = new Map(hosted && models ? Object.entries(models).map(([key, bytes]) => [`voice-${key}.json`, JSON.stringify(bytes.toString("base64"))]) : []);
+  const carried = models && Object.fromEntries(Object.entries(models).map(([key, bytes]) => [key, hosted ? `./voice-${key}.json` : bytes.toString("base64")]));
   const vrms = with3d ? await baseModels(cast) : null;
   if (hosted && vrms) for (const [name, bytes] of Object.entries(vrms)) files.set(`view-3d-${name}.bin`, bytes);
   const fill = {

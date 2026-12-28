@@ -18,7 +18,7 @@ async function ownModels(onProgress) {
     if (!value.startsWith("./")) { out[key] = bytes(value); continue; }
     const response = await fetch(value);
     if (!response.ok) throw new Error(`${value}: ${response.status}`);
-    out[key] = new Uint8Array(await response.arrayBuffer());
+    out[key] = bytes(await response.json()); // claude.ai does not serve every kind of binary file
     onProgress?.((i + 1) / entries.length);
   }
   return out;
