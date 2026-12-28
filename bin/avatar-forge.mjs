@@ -7,10 +7,12 @@ import { readPackage, writeZip } from "../src/archive.mjs";
 import { buildPackage } from "../src/build.mjs";
 import { createConversation } from "../src/conversation.mjs";
 import { systemPrompt } from "../src/prompt.mjs";
+import { expandSeed } from "../src/seed.mjs";
 import { ILLUSTRATION, leakedEvidence, validatePackage } from "../src/validate.mjs";
 
 const USAGE = `Usage:
   avatar-forge build <personality.json> <design.json> --out <folder> [--illustration <pack.json>] [--approved]
+  avatar-forge seed <seed.json> --out <folder> [--illustration <pack.json>]
   avatar-forge validate <folder or zip> [--public]
   avatar-forge chat <folder or zip> [--say <text>] [--claude | --local <URL> [--model <name>]]
   avatar-forge demo <folder or zip>... --out <file.html> [--with-voice] [--with-3d] [--hosted]
@@ -46,31 +48,35 @@ function load(path) {
   return { files, prompt, docs, illustration: files.has(ILLUSTRATION) ? JSON.parse(new TextDecoder().decode(files.get(ILLUSTRATION))) : null };
 }
 
+function build(profile, design) {
+  const out = need(opt.out, "--out").replace(/(?<=.)[\\/]+$/, ""); // the evidence goes beside the package, never into it
+  const previous = join(out, "manifest.json");
+  // Rebuilding the same avatar keeps its identity and counts up the revision.
+  const old = existsSync(previous) ? readJson(previous) : null;
+  if (!old && existsSync(out)) throw new Error(`${out} already exists and is not an avatar package`);
+  const { files, evidence } = buildPackage(profile, design, {
+    approved: opt.approved, illustration: opt.illustration ? readJson(opt.illustration) : null, ...(old ? { avatarId: old.avatar_id, revision: old.revision + 1 } : {}),
+  });
+  const { errors, warnings } = validatePackage(files);
+  if (profile.subject.kind === "self") {
+    for (const id of leakedEvidence(files, profile.evidence)) errors.push(`the original text of evidence ${id} is still in the package`);
+  }
+  if (errors.length) throw new Error(`The check found problems\n- ${errors.join("\n- ")}`);
+  if (old) { // only files that are really in the old package go, whatever paths its manifest names
+    const present = readPackage(out);
+    for (const { path } of old.assets ?? []) if (present.has(path)) rmSync(join(out, path));
+  }
+  for (const [path, content] of files) write(join(out, path), content);
+  write(join(`${out}.private`, "evidence.json"), evidence);
+  for (const w of warnings) console.error(`Note: ${w}`);
+  console.log(`Created: ${out} (${files.size} files)\nThe evidence was saved separately: ${out}.private (do not give it to anyone)`);
+}
+
 const commands = {
-  build() {
-    const [profilePath, designPath] = args;
-    const out = need(opt.out, "--out").replace(/(?<=.)[\\/]+$/, ""); // the evidence goes beside the package, never into it
-    const previous = join(out, "manifest.json");
-    // Rebuilding the same avatar keeps its identity and counts up the revision.
-    const old = existsSync(previous) ? readJson(previous) : null;
-    if (!old && existsSync(out)) throw new Error(`${out} already exists and is not an avatar package`);
-    const profile = readJson(need(profilePath, "the personality JSON"));
-    const { files, evidence } = buildPackage(profile, readJson(need(designPath, "design.json")), {
-      approved: opt.approved, illustration: opt.illustration ? readJson(opt.illustration) : null, ...(old ? { avatarId: old.avatar_id, revision: old.revision + 1 } : {}),
-    });
-    const { errors, warnings } = validatePackage(files);
-    if (profile.subject.kind === "self") {
-      for (const id of leakedEvidence(files, profile.evidence)) errors.push(`the original text of evidence ${id} is still in the package`);
-    }
-    if (errors.length) throw new Error(`The check found problems\n- ${errors.join("\n- ")}`);
-    if (old) { // only files that are really in the old package go, whatever paths its manifest names
-      const present = readPackage(out);
-      for (const { path } of old.assets ?? []) if (present.has(path)) rmSync(join(out, path));
-    }
-    for (const [path, content] of files) write(join(out, path), content);
-    write(join(`${out}.private`, "evidence.json"), evidence);
-    for (const w of warnings) console.error(`Note: ${w}`);
-    console.log(`Created: ${out} (${files.size} files)\nThe evidence was saved separately: ${out}.private (do not give it to anyone)`);
+  build() { build(readJson(need(args[0], "the personality JSON")), readJson(need(args[1], "design.json"))); },
+  seed() {
+    const { profile, design } = expandSeed(readJson(need(args[0], "seed.json")));
+    build(profile, design);
   },
   validate() { load(args[0]); console.log("No problems"); },
   async chat() {

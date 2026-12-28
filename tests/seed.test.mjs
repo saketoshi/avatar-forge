@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { buildPackage } from "../src/build.mjs";
+import { FACETS } from "../src/facets.mjs";
+import { domainsOf, expandSeed } from "../src/seed.mjs";
+import { validatePackage } from "../src/validate.mjs";
+import { weightsOf } from "../packages/avatar-view/src/renderer-head3d/index.js";
+
+const seed = () => JSON.parse(readFileSync(new URL("../examples/cheerful-baker/seed.json", import.meta.url), "utf8"));
+const errors = (illustration) => { const { profile, design } = expandSeed(seed()); return validatePackage(buildPackage(profile, design, { illustration }).files).errors.join(); };
+
+test("a one-page seed becomes a whole avatar that passes the same checks", () => assert.equal(errors(null), ""));
+
+test("what the seed does not say stays unknown, and a guess of the AI's is never strong", () => {
+  const s = seed();
+  s.traits[2].facets = [{ id: "C4", tendency: "high" }, { id: "O6", tendency: "high" }];
+  const { profile } = expandSeed(s), facet = (id) => profile.facets.find((f) => f.id === id);
+  assert.deepEqual(profile.facets.map((f) => f.id), Object.keys(FACETS));
+  assert.equal(facet("N1").tendency, "unknown");
+  assert.equal(facet("O6").tendency, "unknown");
+  assert.deepEqual([facet("C4").tendency, facet("C4").evidence_level], ["somewhat_high", "low"]);
+  assert.deepEqual([facet("E6").tendency, facet("E6").evidence_level], ["high", "defined"]);
+});
+
+test("a domain needs four known facets and a clear side", () => {
+  const facets = (...t) => t.map((tendency, i) => ({ id: `E${i + 1}`, tendency, evidence_level: "low" }));
+  const e = (...t) => domainsOf(facets(...t)).find((d) => d.id === "E").tendency;
+  assert.equal(e("high", "high", "high"), "unknown");
+  assert.equal(e("high", "high", "high", "low"), "high");
+  assert.equal(e("somewhat_high", "somewhat_high", "high", "low"), "somewhat_high");
+  assert.equal(e("high", "high", "low", "low"), "mixed");
+});
+
+test("the seed cannot change the safety replies, and unknown fields are refused", () => {
+  const { design } = expandSeed(seed());
+  assert.match(design.dialogue.replies.crisis[0].text, /0120-279-338/);
+  const s = seed();
+  s.lines.crisis = s.lines.ack;
+  assert.throws(() => expandSeed(s), /seed/);
+});
+
+test("a head3d pack is accepted, and refused when its arrays do not add up", () => {
+  const b = (Type, ...v) => Buffer.from(new Type(v).buffer).toString("base64"), zeros = (n) => Array(n).fill(0);
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  const cut = { pos: b(Float32Array, ...zeros(9)), uv: b(Float32Array, ...zeros(6)), w: b(Float32Array, 0, 0, 0), tri: b(Uint32Array, 0, 1, 2), image: png };
+  const head = {
+    pos: b(Float32Array, ...zeros(9)), normal: b(Float32Array, ...zeros(9)), uv: b(Float32Array, ...zeros(6)), eyeuv: b(Float32Array, ...zeros(6)), skin: b(Float32Array, ...zeros(12)), seen: b(Float32Array, 0, 0, 0),
+    fill: b(Uint8Array, ...zeros(9)), part: b(Uint8Array, 0, 0, 0), tri: b(Uint16Array, 0, 1, 2), joints: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], lipz: 0, morphs: [{ name: "jaw_drop", s: 1, i: b(Uint16Array, 2), d: b(Int16Array, 1, 2, 3) }],
+  };
+  const pack = { kind: "head3d", name: "x", width: 8, height: 8, base: png, backdrop: png, eyes: [png, png], landmarks: { faceCenter: [4, 4] }, camera: { f: [8, 8], c: [4, 4] }, head, relief: cut, plate: null };
+  assert.equal(errors(pack), "");
+  for (const bad of [
+    { head: { ...head, tri: b(Uint16Array, 0, 1, 3) } }, { head: { ...head, uv: b(Float32Array, 0) } }, { head: { ...head, pos: b(Float32Array, NaN, ...zeros(8)) } }, { head: null },
+    { head: { ...head, morphs: [{ ...head.morphs[0], i: b(Uint16Array, 9) }] } }, { relief: { ...cut, image: "https://example.com/a.png" } }, { eyes: [png] },
+  ]) assert.match(errors({ ...pack, ...bad }), /form of an illustration pack/);
+  assert.match(errors({ ...pack, extra: "https://example.com/a.png" }), /external image/);
+});
+
+test("a long picture in the package does not slow the check down", () => {
+  const { profile, design } = expandSeed(seed());
+  const { files } = buildPackage(profile, design);
+  files.set("generated/long.json", JSON.stringify("A".repeat(1_000_000)));
+  const from = performance.now();
+  validatePackage(files);
+  assert.ok(performance.now() - from < 2000);
+});
+
+test("the head opens its mouth, blinks and keeps every weight between 0 and 1", () => {
+  assert.deepEqual(weightsOf({}), {});
+  assert.ok(weightsOf({ mouth: { aa: 1 } }).jaw_drop > weightsOf({ mouth: { ih: 1 } }).jaw_drop);
+  assert.equal(weightsOf({ blinkL: 1 }).eyes_closed_l, 1);
+  for (const v of Object.values(weightsOf({ mouth: { aa: 1, oh: 1, ee: 9 }, expr: { happy: 1, surprised: 1 }, blinkR: NaN }))) assert.ok(v >= 0 && v <= 1);
+});

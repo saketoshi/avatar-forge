@@ -1,0 +1,7 @@
+google-gnm[predict-all] @ https://github.com/google/GNM/archive/69a73d4e70c0daacdb2af9e71cc8e52260868781.tar.gz
+ai-edge-litert==2.5.0
+numpy==2.5.5
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+scipy==1.18.1
