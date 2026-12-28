@@ -1,6 +1,7 @@
 // A head of Gaussian splats (LAM) drawn by gsplat-flame-avatar-renderer. Its files are not in this repository: see README.md.
 import { loadJson } from "./files.mjs";
 import { morphHere } from "./splat-morphs.mjs";
+import { paintLighter } from "./splat-paint.mjs";
 
 const both = (name, v) => ({ [`${name}Left`]: v, [`${name}Right`]: v });
 const SHAPES = {
@@ -18,7 +19,7 @@ const MOODS = {
 const KEYS = [...new Set([...Object.values(SHAPES), ...Object.values(MOODS)].flatMap(Object.keys))];
 const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
-export async function create(container, { folder, faceHere, pixelRatio }) {
+export async function create(container, { folder, light, pixelRatio }) {
   const { GaussianSplatRenderer, JSZip } = await import(new URL(`${folder}/renderer.js`, document.baseURI).href);
   const zip = new JSZip();
   zip.folder("head");
@@ -69,10 +70,11 @@ export async function create(container, { folder, faceHere, pixelRatio }) {
   camera.lookAt(0, 1.64, 0);
   const draw = viewer.render.bind(viewer);
   viewer.render = () => { frames += 1; draw(); };
-  if (faceHere) {
+  if (light) {
     // Not before it has drawn: until then it still fills the texture that is given back here.
     for (let i = 0; frames < 3; i++) { if (i > 600) throw new Error("the head was not drawn"); await new Promise(requestAnimationFrame); }
     morphHere(r);
+    paintLighter(r);
   }
   return {
     renderer: r,

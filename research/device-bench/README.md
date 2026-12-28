@@ -37,7 +37,8 @@ The short run gives each look a minute. The long one keeps to a single look, so 
 ## Reading the results
 
 - Low Power Mode [holds animation to about 30 frames a second](https://motion.dev/magazine/when-browsers-throttle-requestanimationframe). The
-  page measures the empty screen first (`screenFps`) and says so when it is that slow.
+  page measures the empty screen first (`screenFps`). When it is that slow, the page waits before the first look until the mode is off or
+  the person chooses to measure anyway.
 - The 3D anime model draws fewer pixels when it falls behind, so read its frame rate with `lowestResolutionScale`.
 - `drawn` counts the frames that the avatar drew. If it is below `frames`, the report shows the avatar's own rate.
 - The page asks for the `playback` audio session, because by default
@@ -59,7 +60,16 @@ other three looks held 60. Two costs stand out in the library. Its vertex shader
 splat, from a texture of 134 MB (4096 × 2048 texels of 16 bytes). And it draws at the full sharpness of the screen. `splatsLight` works
 the face out on the CPU instead (`src/looks/splat-morphs.mjs`) and gives the texture back; its picture differs from the library's by at
 most 1 of 255 in a pixel. `splatsLight2` and `splatsLight1` also draw at 2 and 1 pixels to a point, which tells the cost of the pixels from
-the rest. Whether either helps on the phone is not known yet.
+the rest.
+
+With only that change (2026-12-28, most likely in Low Power Mode: the empty screen gave 30) the phone drew 11, 22 and 30 frames a second at
+3, 2 and 1 pixels to a point; the last is the cap of that mode. A straight line through the frame times of the first two gives about 10 ms
+a frame that do not depend on the pixels and 80 ms that do. So the pixels were the cost. The library asks about 200 questions in each pixel of each splat to
+find out whether it belongs to an iris, and paints faint splats as far out as strong ones. `src/looks/splat-paint.mjs` answers the first
+once for each splat and paints no farther than a splat can be seen. All the `splatsLight` looks now use it. In Chromium with a software GPU at 320 × 430
+a frame takes 65 to 88 ms instead of 374 to 474. Against the library's picture, the largest difference in a pixel is 2 of 255
+with open eyes and 24 with shut ones, there in 188 values of the 412,800 by more than 2; side by side the two look the same. How fast it is on
+the phone is not known yet.
 
 `--looks splatsLight,splatsLight2` builds a page with only those looks.
 

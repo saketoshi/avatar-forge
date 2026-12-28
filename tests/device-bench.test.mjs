@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { morph } from "../research/device-bench/src/looks/splat-morphs.mjs";
+import { irisSplats } from "../research/device-bench/src/looks/splat-paint.mjs";
 import { endedHow, FrameMeter, verdict, VoiceMeter } from "../research/device-bench/src/metrics.mjs";
 
 test("frame meter: rate, slow seconds, phases, and no slow frame for hidden time", () => {
@@ -62,4 +63,11 @@ test("splat morphs: only the shapes in use move the splats, from rest each time"
   assert.deepEqual([...morph(out, rest, shapes, [0.5, 0])], [1.5, 2, 3]);
   assert.deepEqual([...morph(out, rest, shapes, [0, 0.5])], [1, 4, 3]);
   assert.deepEqual([...rest], [1, 2, 3]);
+});
+
+test("splat paint: each iris splat once, a part before the whole", () => {
+  assert.deepEqual(irisSplats({ right_iris: [[4, 6]], right_iris_north: [[5, 5]], left_iris_south: [[9, 10]] }), [
+    [5, "Right", 0, 0.25], [4, "Right", 0.45, 0.65], [6, "Right", 0.45, 0.65], [9, "Left", 0.65, 0.9], [10, "Left", 0.65, 0.9],
+  ]);
+  assert.deepEqual(irisSplats(undefined), []);
 });
