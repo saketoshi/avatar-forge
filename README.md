@@ -34,6 +34,18 @@ node bin/avatar-forge.mjs build personality.json design.json --out dist/name
 node bin/avatar-forge.mjs demo dist/name --out dist/name.html
 ```
 
+### From one sentence, in minutes
+
+The AI writes only one page, a [seed](schemas/seed.schema.json) of about 7 KB ([cheerful-baker](examples/cheerful-baker/seed.json) came from the sentence "a cheerful, slightly scatterbrained bakery manager in her 40s"). The program expands it into the personality data and the design, adds the safety replies, and checks the result. One front-facing picture becomes the [3D head](packages/avatar-view/README.md#real-3d-head-from-one-picture-head3d).
+
+```sh
+python packages/avatar-view/tools/head3d/make_head.py examples/cheerful-baker/portrait.jpg -o out/head.json --name "小麦 ともえ" --license MIT
+node bin/avatar-forge.mjs seed examples/cheerful-baker/seed.json --out dist/baker --illustration out/head.json
+node bin/avatar-forge.mjs demo dist/baker --out dist/baker.html --with-voice
+```
+
+The seed route is a quick draft: traits are what the request says plus labelled guesses, not a judgement by personality-insight.
+
 ## Components
 
 - [Voice](voice/README.md) and [its terms of use](voice/LICENSES.md)

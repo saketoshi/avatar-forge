@@ -64,6 +64,23 @@ npm run build   # dist/avatar-view-photo3d.html (1 file)
 - The background of the photo is used as it is, so the background cannot be made transparent. Turning of the head is kept to about 10 degrees left and right. Beyond that it shows that the hair and ears are flat. There are no arm gestures.
 - The Misaki included is a fictional adult made with FLUX.2 klein 4B (Apache-2.0), and the 2x upscaling is Real-ESRGAN (BSD-3-Clause). Add a label on screen that makes clear it is "a fictional person made with AI".
 
+### Real 3D head from one picture (head3d)
+
+`tools/head3d/make_head.py` turns one front-facing picture into a real 3D head that opens its mouth, shows teeth, blinks, moves its eyes and smiles. It needs no other pictures, no GPU, no Blender and no training per person. `src/renderer-head3d/` draws it (WebGL 2, no external library).
+
+```sh
+cd tools/head3d
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 4 GB
+.venv/bin/python fetch_models.py                                     # about 2 GB, checked by SHA-256
+.venv/bin/python make_head.py portrait.png -o pack.json --name NAME --license LICENSE
+```
+
+- How it works: [Google GNM](https://github.com/google/GNM) (Apache-2.0) finds 729 points on the face and guesses the head; a small NumPy fit then matches the points; the picture is projected on the head; hair and clothes become a relief from the same picture.
+- Measured on 4 CPU cores with three pictures: about 17 seconds each, mean distance to the found points 0.7 to 1.1 pixels, pack size about 5 MB.
+- The picture: one fictional person (or the user themselves, with their agreement), facing the front, head level, mouth closed, both ears visible, even light, a plain background, 512 pixels or more. Never a real third party or an existing character.
+- Limits: one picture knows nothing of the sides and the back, so the renderer keeps the turn to about 7 degrees each way. At larger turns the neck, ears and loose hair show fragments. Long hair can keep small light specks. There is only the head and shoulders. The frame rate on phones has not been measured.
+- Label it on screen as "a fictional person made with AI".
+
 ## Structure
 
 - `src/core/controller.js` computes movement (blinking, gaze, breathing, sway, interpolation of expressions, lip sync, gestures). It does not touch the DOM, so it can be tested in Node.

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 
 export const PACKAGE_SCHEMAS = ["manifest", "persona", "appearance", "voice", "agent", "dialogue"];
-const NAMES = [...PACKAGE_SCHEMAS, "design", "upstream-personality-insight"];
+const NAMES = [...PACKAGE_SCHEMAS, "design", "seed", "upstream-personality-insight"];
 
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false });
 for (const name of NAMES) {

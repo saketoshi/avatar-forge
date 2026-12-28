@@ -5,7 +5,7 @@ import { PACKAGE_SCHEMAS, schemaErrors } from "./schemas.mjs";
 const SECRETS = [
   [/\bsk-[A-Za-z0-9_-]{16,}/, "what looks like an API key"], [/\bgh[pousr]_[A-Za-z0-9]{20,}/, "what looks like a GitHub token"],
   [/\bAKIA[0-9A-Z]{16}\b/, "what looks like an AWS key"], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
-  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/, "an email address"], [/(?<![\w-])0\d{1,4}-\d{1,4}-\d{4}(?![\w-])/, "what looks like a phone number"],
+  [/(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/, "an email address"], [/(?<![\w-])0\d{1,4}-\d{1,4}-\d{4}(?![\w-])/, "what looks like a phone number"],
 ];
 export const ILLUSTRATION = "assets/illustration.json";
 const PRIVATE_FILES = /(^|\/)(evidence|memory|state|events)\.jsonl?$|\.(wav|mp3|m4a|ogg|flac|webm)$/;
@@ -60,8 +60,8 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} is not readable as JSON`); }
     const size = (v) => Number.isInteger(v) && v > 0 && v <= 4096;
     const flat = pack?.layers && typeof pack.layers === "object";
-    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: not in the form of an illustration pack (needs width, height, base, landmarks, and layers or a photo3d mesh)`);
-    if (pack && outside({ ...pack, meta: null })) errors.push(`${ILLUSTRATION}: points to an external image or to data that is not an image`);
+    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "head3d" ? headMesh(pack, picture) : pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: not in the form of an illustration pack (needs width, height, base, landmarks, and layers, a photo3d mesh or a head3d head)`);
+    if (pack && outside({ ...pack, meta: null, ...(pack.kind === "head3d" && { head: null, relief: null, plate: null }) })) errors.push(`${ILLUSTRATION}: points to an external image or to data that is not an image`);
   }
 
   if (persona.consent.status === "pending") {
@@ -69,6 +69,26 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     (visibility === "public" ? errors : warnings).push(message);
   }
   return { errors, warnings };
+}
+
+/** A head3d pack: base64 arrays of matching lengths, and no index that names a point that is not there. */
+function headMesh({ head, relief, plate, camera, backdrop, eyes, landmarks }, picture) {
+  const decode = (text, Type) => {
+    if (typeof text !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(text)) return [];
+    const bytes = Uint8Array.from(Buffer.from(text, "base64"));
+    return bytes.length % Type.BYTES_PER_ELEMENT ? [] : new Type(bytes.buffer);
+  };
+  const floats = (text, length) => { const a = decode(text, Float32Array); return a.length === length && a.every(Number.isFinite); };
+  const below = (list, points) => list.length > 0 && list.every((i) => i < points);
+  const triangles = (text, Type, points) => { const t = decode(text, Type); return t.length % 3 === 0 && t.length <= 1_500_000 && below(t, points); };
+  const pair = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+  const cutout = (c) => { const n = decode(c?.pos, Float32Array).length / 3; return n > 0 && n <= 300_000 && floats(c.pos, n * 3) && floats(c.uv, n * 2) && floats(c.w, n) && triangles(c.tri, Uint32Array, n) && picture(c.image); };
+  const n = decode(head?.pos, Float32Array).length / 3;
+  return n > 0 && n <= 65_535 && floats(head.pos, n * 3) && floats(head.normal, n * 3) && floats(head.uv, n * 2) && floats(head.eyeuv, n * 2) && floats(head.skin, n * 4) && floats(head.seen, n)
+    && decode(head.fill, Uint8Array).length === n * 3 && decode(head.part, Uint8Array).length === n && triangles(head.tri, Uint16Array, n) && Number.isFinite(head.lipz)
+    && Array.isArray(head.joints) && head.joints.length === 4 && head.joints.every((j) => Array.isArray(j) && j.length === 3 && j.every(Number.isFinite))
+    && Array.isArray(head.morphs) && head.morphs.length <= 100 && head.morphs.every((m) => { const at = decode(m.i, Uint16Array); return /^[a-z_]+$/.test(m.name) && Number.isFinite(m.s) && below(at, n) && decode(m.d, Int16Array).length === at.length * 3; })
+    && cutout(relief) && (plate == null || cutout(plate)) && pair(camera?.f) && pair(camera?.c) && picture(backdrop) && Array.isArray(eyes) && eyes.length === 2 && eyes.every(picture) && pair(landmarks.faceCenter);
 }
 
 /** A photo3d pack: every list has one entry (or two) per point, and no triangle names a point that is not there. */

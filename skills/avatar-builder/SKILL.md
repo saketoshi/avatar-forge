@@ -23,6 +23,15 @@ personality-insight judges the personality, and you write the name, looks, voice
 6. **Make a page.** `demo dist/name --out dist/name.html`. `--with-voice` adds the voice and `--with-3d` adds 3D (for 3D, run `npm run setup:3d` first). Open it in a browser and check replies and expressions.
 7. **Have it confirmed.** Show the user the "items awaiting confirmation" that build printed, and what you made. When they agree, rebuild with `--approved`. Do not add it without their agreement. When giving it to others, use `export --public`.
 
+## Quick route: one sentence to an avatar in minutes
+
+Use this when the user wants a fictional character quickly. Use the full steps above when the personality comes from a real person's own text.
+
+1. Write one `seed.json` ([schema](../../schemas/seed.schema.json), model: [cheerful-baker](../../examples/cheerful-baker/seed.json)). `from_request: true` only for what the request says; everything you add is `false`. Write 1–2 lines per item: an AI is meant to write the real replies, and these are for when none is connected.
+2. Make one picture from `look.portrait_prompt` with whatever image generator is available. It must show a fictional person facing the front with the mouth closed, both ears visible and a plain background. Look at it, and make `look` agree with what it shows.
+3. `python packages/avatar-view/tools/head3d/make_head.py portrait.png -o head.json --name NAME --license LICENSE` (setup: [README](../../packages/avatar-view/README.md)). Without a picture, skip this and the drawn look is used.
+4. `node bin/avatar-forge.mjs seed seed.json --out dist/name --illustration head.json`, then steps 5–7 above. Open the page and look at the mouth, blink and smile before you say it is done.
+
 ## Rules to keep
 
 - Do not use traits that are `unknown` in the personality data as grounds for conversation or looks. Do not invent age, family or a past.
