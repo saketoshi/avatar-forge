@@ -266,441 +266,39 @@
       "type": "object",
       "properties": {
         "greeting": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "undecided": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "keep_character": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "cannot_act": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "recall": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "recall_none": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "unknown_fact": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "listen": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "ack": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "why": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "fallback": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/line"
           },
           "minItems": 2,
           "maxItems": 12
@@ -722,44 +320,7 @@
                 "maxItems": 12
               },
               "lines": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "text": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 300
-                    },
-                    "expression": {
-                      "enum": [
-                        "neutral",
-                        "happy",
-                        "angry",
-                        "sad",
-                        "surprised",
-                        "relaxed"
-                      ]
-                    },
-                    "gesture": {
-                      "enum": [
-                        "none",
-                        "nod",
-                        "shake",
-                        "wave",
-                        "bow",
-                        "think"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "text",
-                    "expression"
-                  ],
-                  "additionalProperties": false
-                },
-                "minItems": 1,
-                "maxItems": 12
+                "$ref": "#/$defs/lines"
               }
             },
             "required": [
@@ -770,124 +331,13 @@
           }
         },
         "joke": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "opinion": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         },
         "advice": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 300
-              },
-              "expression": {
-                "enum": [
-                  "neutral",
-                  "happy",
-                  "angry",
-                  "sad",
-                  "surprised",
-                  "relaxed"
-                ]
-              },
-              "gesture": {
-                "enum": [
-                  "none",
-                  "nod",
-                  "shake",
-                  "wave",
-                  "bow",
-                  "think"
-                ]
-              }
-            },
-            "required": [
-              "text",
-              "expression"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
+          "$ref": "#/$defs/lines"
         }
       },
       "required": [
@@ -908,6 +358,40 @@
         "advice"
       ],
       "additionalProperties": false
+    },
+    "memories": {
+      "type": "array",
+      "description": "Things that happened to the character, made up for it: facts for the AI, and a line for when none is connected",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "minItems": 1,
+            "maxItems": 8
+          },
+          "line": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "required": [
+          "text",
+          "keywords",
+          "line"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -923,5 +407,67 @@
     "look",
     "lines"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "line": {
+      "description": "\"happy: words\" or \"happy/nod: words\", or the same as an object",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(neutral|happy|angry|sad|surprised|relaxed)(/(none|nod|shake|wave|bow|think))?: .",
+          "maxLength": 320
+        },
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "expression": {
+              "enum": [
+                "neutral",
+                "happy",
+                "angry",
+                "sad",
+                "surprised",
+                "relaxed"
+              ]
+            },
+            "gesture": {
+              "enum": [
+                "none",
+                "nod",
+                "shake",
+                "wave",
+                "bow",
+                "think"
+              ]
+            }
+          },
+          "required": [
+            "text",
+            "expression"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "lines": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/line"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          },
+          "minItems": 1,
+          "maxItems": 12
+        }
+      ]
+    }
+  }
 }

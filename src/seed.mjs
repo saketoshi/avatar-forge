@@ -58,7 +58,10 @@ export function expandSeed(seed) {
     },
     limitations: ["簡易な種からプログラムが組み立てたもの。personality-insightで項目ごとに判断した結果ではない。"],
   };
-  const say = (list) => list.map((l) => line(l.text, l.expression, 0.6, l.gesture ?? "nod"));
+  const say = (lines) => [lines].flat().map((l) => {
+    const [, expression, gesture, text] = typeof l === "string" ? /^(\w+)(?:\/(\w+))?: ([^]*)$/.exec(l) : [null, l.expression, l.gesture, l.text];
+    return line(text, expression, 0.6, gesture ?? "nod");
+  });
   const { look } = seed;
   const design = {
     design_version: "1.0", locale: "ja-JP", name: { value: seed.name, origin: "ai_proposal" }, scenario: { text: seed.scene, origin: "ai_proposal" },
@@ -67,9 +70,10 @@ export function expandSeed(seed) {
       hair: { shape: look.hair, color: look.hair_color }, eyes: { color: look.eye_color }, skin: look.skin, outfit: { kind: look.outfit, color: look.outfit_color, inner: look.inner_color, accent: look.outfit_color },
       accessory: { kind: "none", color: look.outfit_color }, scene: { kind: "plain", color: look.wall_color, accent: look.outfit_color }, impression: look.impression, age: look.age, presentation: look.presentation,
     } },
+    ...(seed.memories?.length && { memories: { origin: "ai_proposal", items: seed.memories.map((m) => m.text) } }),
     voice: { origin: "ai_proposal", provider: "chibi-tts", voice_id: seed.voice.id, speed: seed.voice.speed, note: seed.voice.note },
     dialogue: {
-      origin: "ai_proposal", greeting: say(seed.lines.greeting), fallback: say(seed.lines.fallback), undecided: say(seed.lines.undecided), undecided_keywords: UNDECIDED, topics: seed.lines.topics.map((t, i) => ({ id: `topic_${i + 1}`, keywords: t.keywords, facet_ids: [], lines: say(t.lines) })),
+      origin: "ai_proposal", greeting: say(seed.lines.greeting), fallback: say(seed.lines.fallback), undecided: say(seed.lines.undecided), undecided_keywords: UNDECIDED, topics: [...(seed.memories ?? []).map((m) => ({ keywords: m.keywords, lines: [m.line] })), ...seed.lines.topics].map((t, i) => ({ id: `topic_${i + 1}`, keywords: t.keywords, facet_ids: [], lines: say(t.lines) })),
       replies: { ...HELP, keep_character: say(seed.lines.keep_character), cannot_act: say(seed.lines.cannot_act), recall: say(seed.lines.recall), recall_none: say(seed.lines.recall_none), unknown_fact: say(seed.lines.unknown_fact), listen: say(seed.lines.listen) },
       moves: Object.fromEntries(["ack", "why", "joke", "opinion", "advice"].map((move) => [move, say(seed.lines[move])])),
     },

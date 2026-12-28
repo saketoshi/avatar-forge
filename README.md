@@ -44,6 +44,8 @@ node bin/avatar-forge.mjs seed examples/cheerful-baker/seed.json --out dist/bake
 node bin/avatar-forge.mjs demo dist/baker --out dist/baker.html --with-voice
 ```
 
+`memories` in the seed give the character a past of its own. All of them go into the instructions of the AI, since a dozen short ones fit, and each also has a line for when no AI is connected. What the user says in conversation is a different memory and is not kept here.
+
 The seed route is a quick draft: traits are what the request says plus labelled guesses, not a judgement by personality-insight.
 
 ## Components

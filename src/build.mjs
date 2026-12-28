@@ -33,6 +33,7 @@ function claim(ids, evidence, subjectKind) {
 export function checkDesign(design, profile) {
   const errors = schemaErrors("design", design);
   if (errors.length) return errors;
+  if (design.memories && profile.subject.kind !== "fictional") errors.push("memories: a past may be made up only for a fictional character");
   const unknown = new Set(profile.facets.filter((f) => f.tendency === "unknown").map((f) => f.id));
   const ids = new Set();
   for (const topic of design.dialogue.topics) {
@@ -50,6 +51,7 @@ function pendingItems(profile, design) {
   if (design.name.origin === "ai_proposal") items.push(`名前「${design.name.value ?? "未定"}」`);
   if (design.scenario.origin === "ai_proposal") items.push("場面設定");
   if (design.speech?.origin === "ai_proposal") items.push("話し方の補足");
+  if (design.memories?.origin === "ai_proposal") items.push(`この人物の思い出 ${design.memories.items.length}件`);
   if (design.appearance.origin === "ai_proposal") items.push("外見");
   if (design.voice.origin === "ai_proposal") items.push("声");
   if (design.dialogue.origin === "ai_proposal") items.push("会話のセリフ");
@@ -96,6 +98,7 @@ export function buildPackage(profile, design, { approved = false, illustration =
     behaviors: sourced(avatar.behaviors),
     expression: avatar.speech_style,
     speech_notes: design.speech?.notes ?? [],
+    ...(design.memories && { memories: design.memories.items }),
     not_assessed: ["values", "cognition", "interests", "goals"],
     boundaries: { do_not_portray: avatar.do_not_portray, undecided_facets: avatar.undecided.facet_ids, undecided_other: avatar.undecided.other },
     source_scope: { description: profile.source.description, missing: profile.source.missing },

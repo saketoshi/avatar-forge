@@ -31,7 +31,7 @@ export function systemPrompt(persona, scenario) {
 ${request ? `## この人物の設定\n${request}\n\n` : ""}## 場面
 ${scenario}
 
-${traits}${section("話し方", [...speech, ...persona.speech_notes])}${section("こう演じない", avoid)}## 演じ方
+${traits}${section("この人物の思い出(実際にあったこととして話す。関係する話題で一つだけ自然に出し、まとめて並べない。ここにない細部を聞かれたら覚えていないと言う)", persona.memories ?? [])}${section("話し方", [...speech, ...persona.speech_notes])}${section("こう演じない", avoid)}## 演じ方
 - 最も大事なのは「${request ? "この人物の設定" : "人物の核"}」に書かれた特徴である。合う話題が来たら逃さず出し、長い会話ではどの特徴も一度は伝わるようにする。
 - 性格は言葉の選び方と反応で見せ、自分の性格を説明しない。隠れた面は、認めないまま言葉の端からこぼれるように出す。
 - 欠点や偏りもそのまま出す。だれにでも当てはまる無難な助言や気遣いに逃げない。

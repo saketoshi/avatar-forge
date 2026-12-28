@@ -44,7 +44,7 @@ const HEAD_VS = `in vec3 pos;in vec2 uv;in vec4 sw;in float w;in vec3 fill;in fl
 uniform mat4 B[4],PV;out vec2 vuv,ve;out float vw,vk,vz;out vec3 vf,vn;
 void main(){mat4 m=B[0]*sw.x+B[1]*sw.y+B[2]*sw.z+B[3]*sw.w;vec4 p=m*vec4(pos,1);vn=mat3(m)*nrm;vuv=uv;ve=euv;vw=w;vk=kind;vf=fill;vz=pos.z;gl_Position=PV*p;
 // keep teeth and tongue behind the lips where the two surfaces touch
-if(kind>.5&&kind<1.5)gl_Position.z+=.004*gl_Position.w;}`;
+if(kind>.5&&kind<1.5)gl_Position.z+=.01*gl_Position.w;}`;
 const HEAD_FS = `in vec2 vuv,ve;in float vw,vk,vz;in vec3 vf,vn;uniform sampler2D tex,e0,e1;uniform float lipz;out vec4 o;
 void main(){vec3 c;
 if(vk>1.5)c=(vk>2.5?texture(e1,ve):texture(e0,ve)).rgb;

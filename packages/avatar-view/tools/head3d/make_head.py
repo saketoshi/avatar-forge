@@ -210,6 +210,26 @@ def halves(quads):
     return np.vstack([quads[:, [0, 1, 2]], quads[:, [2, 1, 3]]])
 
 
+def without_holes(image, background, hair, face, clothes):
+    """Black hair and black clothes are often taken for the wall. The wall is what can be reached from the top corners without crossing an edge."""
+    h, w = background.shape
+    soft = cv2.GaussianBlur(image, (0, 0), w / 400)
+    reached = np.zeros((h + 2, w + 2), np.uint8)
+    for corner in ((2, 2), (w - 3, 2)):
+        if background[corner[1], corner[0]] > 0.9:
+            cv2.floodFill(soft.copy(), reached, corner, 0, (4, 4, 4), (4, 4, 4), 4 | cv2.FLOODFILL_MASK_ONLY | (1 << 8))
+    wall = cv2.morphologyEx(reached[1:-1, 1:-1], cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) > 0
+    plain = cv2.erode((wall & (background > 0.97)).astype(np.uint8), np.ones((15, 15), np.uint8), borderValue=1) > 0
+    if not plain.any():
+        return background, hair, clothes
+    other = np.clip((np.abs(image.astype(float) - image[nearest(plain)]).max(-1) - 40) / 40, 0, 1) * ~wall
+    other = np.where((background < 0.97) & ~wall, 1, other)
+    taken = background * other
+    low = np.arange(h)[:, None] > np.flatnonzero((face > 0.5).sum(1) > w * 0.03).max(initial=0)
+    beside = (hair >= 0.3)[nearest(background < 0.3)] & ~(low & (background > 0.97))
+    return background - taken, hair + taken * beside, clothes + taken * (~beside & low)
+
+
 def build(gnm, shapes, params, focal, centre, image, areas, disparity, name):
     h, w = image.shape[:2]
     vertices = np.asarray(gnm(**params), float)
@@ -218,6 +238,7 @@ def build(gnm, shapes, params, focal, centre, image, areas, disparity, name):
     uv = project(vertices)
     at_points = lambda picture_: cv2.remap(np.asarray(picture_, np.float32), uv[:, 0].astype(np.float32)[:, None], uv[:, 1].astype(np.float32)[:, None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0]
     background, hair, _, face, clothes = [areas[..., k] for k in range(5)]
+    background, hair, clothes = without_holes(image, background, hair, face, clothes)
     rows = np.arange(h)[:, None]
     skin_part, lining = parts["skin"], parts["mouth_sock"] | parts["eye_sockets"]
     triangles = np.asarray(gnm.triangles)
@@ -259,6 +280,9 @@ def build(gnm, shapes, params, focal, centre, image, areas, disparity, name):
         hair_colour = np.median(image[hair > 0.8], 0)
         scalp = skin_part & ~parts["ears"] & (vertices[:, 2] > ear_z - 0.012) & (vertices[:, 1] < ear_y - 0.012)
         fill[scalp] = fill[scalp] * 0.1 + hair_colour * 0.72
+    lips = parts["upper_lip"] | parts["lower_lip"]
+    if (lips & (seen > 0.7)).any():  # the inner side of the lips comes out in a smile
+        fill[lips & (seen <= 0.7)] = np.median(smooth[lips & (seen > 0.7)], 0) * 0.85
     fill[parts["mouth_sock"]] = [70, 24, 24]
     fill[parts["gums"]] = [165, 90, 88]
     fill[parts["teeth"]] = [232, 224, 210]
@@ -290,6 +314,9 @@ def build(gnm, shapes, params, focal, centre, image, areas, disparity, name):
     difference = np.abs(image.astype(np.float32) - np.where(clear[..., None], image, wall)).max(-1)
     outline = (edt(person < 0.5) < w * 0.03) & (edt(person >= 0.5) < w * 0.02)
     key = np.clip((difference - 6) / 30, 0, 1) * (person > 0.03)
+    inner = (hair > 0.9) & (edt(person >= 0.5) > w * 0.02)
+    if inner.any() and np.quantile(difference[inner], 0.1) < 36:  # fair hair on a pale wall: colour alone cannot tell them apart
+        key = np.maximum(key, np.clip((edt(person >= 0.5) / w - 0.003) / 0.006, 0, 1))
     alpha = np.where(outline, np.maximum(np.clip((person - 0.5) * 4, 0, 1) * (hair < 0.3), key), person > 0.5)
     alpha = cv2.GaussianBlur(alpha.astype(np.float32), (0, 0), 0.6)
     beyond = cv2.dilate((~covered).astype(np.uint8), np.ones((3, 3))) > 0
@@ -333,7 +360,7 @@ def build(gnm, shapes, params, focal, centre, image, areas, disparity, name):
         fringe = (alpha < 0.97) & (hair > 0.3) & (clothes < 0.3) & outline
         strands = (from_edge >= w * 0.006) & (hair >= 0.5)
         colours[fringe] = image[nearest(strands)][fringe]
-        plate = hair_plate(image, hair, alpha, ear_z, follow, lift, corner)
+        plate = hair_plate(image, hair, alpha * (edt(clothes >= 0.3) < w * 0.014), np.where(relief_alpha > 0.3, z, 0), ear_z, follow, lift, corner)
     relief = cutout(points[use], corner(gy, gx)[use], (with_head[gy, gx] * follow(gy)).ravel()[use], faces.reshape(-1, 3), picture(np.dstack([colours, (relief_alpha * 255).clip(0, 255).astype(np.uint8)]), "WEBP", quality=92))
 
     # everything a point of a strip needs (colour, bones, movement) is copied from the tooth it stands behind
@@ -377,7 +404,7 @@ def tooth_backing(vertices, teeth, first, bins=28, rows=4):
         low.append(np.quantile(points[near, 1], 0.03)); high.append(np.quantile(points[near, 1], 0.97)); out.append(np.quantile(radius[near], 0.9))
     even = lambda v: np.convolve(np.pad(v, 2, mode="edge"), [0.1, 0.2, 0.4, 0.2, 0.1], "valid")
     low, high, out = even(low), even(high), even(out) - 0.0012
-    share = np.linspace(0.02, 0.8, rows)[:, None] if first else np.linspace(0.2, 0.98, rows)[:, None]
+    share = np.linspace(0.02, 0.93, rows)[:, None] if first else np.linspace(0.07, 0.98, rows)[:, None]
     y = low + (high - low) * share
     strip = np.stack([np.broadcast_to(middle[0] + np.sin(at) * out, y.shape), y, np.broadcast_to(middle[1] - np.cos(at) * out, y.shape)], -1).reshape(-1, 3)
     source = index[np.linalg.norm(points[None] - strip[:, None], axis=2).argmin(1)]
@@ -385,12 +412,11 @@ def tooth_backing(vertices, teeth, first, bins=28, rows=4):
     return strip, source, halves(np.stack([n[:-1, :-1], n[1:, :-1], n[:-1, 1:], n[1:, 1:]], -1).reshape(-1, 4))
 
 
-def hair_plate(image, hair, alpha, ear_z, follow, lift, corner):
+def hair_plate(image, hair, alpha, front, ear_z, follow, lift, corner):
     """Darker hair behind the head, seen through the gaps when the head turns."""
     h, w = hair.shape
-    size = int(w * 0.3) | 1
     mask = (hair > 0.5).astype(np.uint8)
-    closed = cv2.morphologyEx(cv2.copyMakeBorder(mask, size, size, size, size, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))[size:-size, size:-size]
+    closed = np.maximum.accumulate(mask, 1) & np.maximum.accumulate(mask[:, ::-1], 1)[:, ::-1]  # from the hair on one side to the other
     closed = closed * (alpha > 0.5) * (np.arange(h)[:, None] < np.flatnonzero(mask.any(1)).max())
     closed = cv2.erode(closed.astype(np.uint8), np.ones((3, 3)))
     inner = edt(closed)
@@ -402,6 +428,7 @@ def hair_plate(image, hair, alpha, ear_z, follow, lift, corner):
     iy, ix = np.clip(gy, 0, h - 1), np.clip(gx, 0, w - 1)
     used = cv2.dilate(closed, np.ones((2 * step + 1,) * 2, np.uint8))[iy, ix].ravel() > 0
     back = ear_z + 0.012 + 0.05 * np.sqrt(np.clip(inner[iy, ix] / (w * 0.12), 0, 1))
+    back = np.maximum(back, cv2.dilate(front.astype(np.float32), np.ones((2 * step + 1,) * 2))[iy, ix] + 0.004)  # never before the hair itself
     small = cv2.resize(texture, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
     return cutout(lift(gy, gx, back), corner(gy, gx), follow(gy).ravel(), halves(quads[used[quads].any(1)]), picture(small, "WEBP", quality=85))
 

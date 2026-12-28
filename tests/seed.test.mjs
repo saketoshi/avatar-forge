@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { buildPackage } from "../src/build.mjs";
+import { buildPackage, checkDesign } from "../src/build.mjs";
 import { FACETS } from "../src/facets.mjs";
 import { domainsOf, expandSeed } from "../src/seed.mjs";
 import { validatePackage } from "../src/validate.mjs";
@@ -37,6 +37,23 @@ test("the seed cannot change the safety replies, and unknown fields are refused"
   assert.match(design.dialogue.replies.crisis[0].text, /0120-279-338/);
   const s = seed();
   s.lines.crisis = s.lines.ack;
+  assert.throws(() => expandSeed(s), /seed/);
+});
+
+test("the character's own past reaches the instructions of the AI and the script, and waits for the user's agreement", () => {
+  const { profile, design } = expandSeed(seed());
+  const { files } = buildPackage(profile, design);
+  assert.match(files.get("generated/system-prompt.md"), /この人物の思い出[^]*六十斤余った/);
+  assert.ok(JSON.parse(files.get("persona.json")).consent.pending_items.includes("この人物の思い出 3件"));
+  assert.ok(design.dialogue.topics.some((t) => t.keywords.includes("親方")));
+  assert.match(checkDesign(design, { ...profile, subject: { kind: "self" } }).join(), /only for a fictional character/);
+});
+
+test("a line may be written in one string", () => {
+  const s = seed();
+  s.lines.joke = "happy/shake: 冗談: ですよ";
+  assert.deepEqual(expandSeed(s).design.dialogue.moves.joke, [{ text: "冗談: ですよ", expression: "happy", intensity: 0.6, gesture: "shake" }]);
+  s.lines.joke = "smug: だめ";
   assert.throws(() => expandSeed(s), /seed/);
 });
 

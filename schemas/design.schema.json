@@ -1630,6 +1630,33 @@
         "notes"
       ],
       "additionalProperties": false
+    },
+    "memories": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "user",
+            "ai_proposal"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "description": "What the character remembers of its own life. Only for a fictional character, and a proposal until the user agrees",
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "origin",
+        "items"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

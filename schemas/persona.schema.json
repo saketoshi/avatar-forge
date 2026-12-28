@@ -448,6 +448,16 @@
         "maxLength": 200
       },
       "maxItems": 6
+    },
+    "memories": {
+      "type": "array",
+      "description": "What the character remembers of its own life. Only for a fictional character, and a proposal until the user agrees",
+      "maxItems": 12,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
     }
   },
   "required": [
