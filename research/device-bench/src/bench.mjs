@@ -33,6 +33,23 @@ async function screenRate(ms = 1500) {
   while (performance.now() < until) m.tick(await nextFrame());
   return m.summary().fps;
 }
+const SLOW_SCREEN = 35; // frames a second; Low Power Mode gives 30
+/** Measures the screen alone. While it is slow, waits for the person to turn Low Power Mode off or to go on regardless. */
+async function awaitFullRate() {
+  for (;;) {
+    $("doing").textContent = t.baseline;
+    const fps = await screenRate();
+    if (stopping || fps >= SLOW_SCREEN) return fps;
+    $("doing").textContent = "";
+    notice(t.lowFirst);
+    const asked = ["recheck", "anyway", "stop"];
+    for (const id of asked) $(id).hidden = false;
+    const chosen = await new Promise((resolve) => { for (const id of asked) $(id).addEventListener("click", () => resolve(id), { once: true }); });
+    for (const id of ["recheck", "anyway"]) $(id).hidden = true;
+    notice("");
+    if (chosen !== "recheck") return fps;
+  }
+}
 function describe() {
   const gl = document.createElement("canvas").getContext("webgl2");
   const names = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -201,9 +218,8 @@ async function start(ids, seconds, kind, earlier = null) {
   let speaks = null;
   $("doing").textContent = t.voiceLoading;
   try { run.voiceReadyMs = Math.round(await prepared); speaks = voice; delete run.voiceError; } catch (error) { console.error(error); run.voiceError = String(error?.message ?? error); }
-  $("doing").textContent = t.baseline;
-  run.screenFps = await screenRate();
-  notice([run.screenFps < 35 && t.low, !run.screenOn && t.asleep].filter(Boolean).join(" "));
+  run.screenFps = await awaitFullRate();
+  notice([run.screenFps < SLOW_SCREEN && t.low, !run.screenOn && t.asleep].filter(Boolean).join(" "));
   for (const [i, id] of ids.entries()) {
     if (stopping) break;
     $("count").textContent = ids.length > 1 ? t.of(i + 1, ids.length) : "";
@@ -236,7 +252,7 @@ function report(done, kept) {
   const dead = done.stages.findLast((s) => s.outcome === "died"), good = done.stages.filter(met);
   $("result").textContent = dead ? t.died(t.looks[dead.look], Math.round(dead.frames?.seconds ?? 0))
     : !done.finished ? t.resultStopped : good.length === done.stages.length ? t.resultAll : good.length ? t.resultSome(good.map((s) => t.looks[s.look]).join(language === "ja" ? "、" : ", ")) : t.resultNone;
-  $("why").textContent = [dead && t.diedNote, done.endedInBackground && t.background, done.voiceError && t.silent, done.screenFps < 35 && t.low].filter(Boolean).join(" ");
+  $("why").textContent = [dead && t.diedNote, done.endedInBackground && t.background, done.voiceError && t.silent, done.screenFps < SLOW_SCREEN && t.low].filter(Boolean).join(" ");
   $("kept").textContent = kept === null ? "" : kept ? t.saved : t.notSaved; // null: not known yet
   $("cards").replaceChildren(...done.stages.map(card));
   $("raw").value = JSON.stringify(done, null, 1);

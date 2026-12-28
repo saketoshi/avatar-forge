@@ -42,7 +42,7 @@ if (opt.splats) {
   mkdirSync(join(out, "splats"));
   for (const file of ["renderer.js", "skin.json", "animation.json", "gaussians.json"]) cpSync(join(opt.splats, file), join(out, "splats", file));
   looks.splats = { folder: "splats", photoreal: true };
-  looks.splatsLight = { ...looks.splats, faceHere: true };
+  looks.splatsLight = { ...looks.splats, light: true };
   looks.splatsLight2 = { ...looks.splatsLight, pixelRatio: 2 };
   looks.splatsLight1 = { ...looks.splatsLight, pixelRatio: 1 };
 }
