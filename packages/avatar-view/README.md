@@ -76,9 +76,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 4 G
 ```
 
 - How it works: [Google GNM](https://github.com/google/GNM) (Apache-2.0) finds 729 points on the face and guesses the head; a small NumPy fit then matches the points; the picture is projected on the head; hair and clothes become a relief from the same picture.
-- Measured on 4 CPU cores with three pictures: about 17 seconds each, mean distance to the found points 0.7 to 1.1 pixels, pack size about 5 MB.
+- Measured on 4 CPU cores with twenty pictures of invented people (twenties to seventies; glasses, beards, a bald head, fair, gray and black hair): all twenty finished, 17 to 19 seconds each, mean distance to the found points 0.6 to 1.0 pixels, pack size about 5 MB. In the first run 5 of the 20 had a clearly visible fault, which led to fixes; of 5 new people tried after those fixes, 1 (a long white beard over a dark sweater) had one, also fixed since. One observer judged this from still images, so always look at the result before using it.
 - The picture: one fictional person (or the user themselves, with their agreement), facing the front, head level, mouth closed, both ears visible, even light, a plain background, 512 pixels or more. Never a real third party or an existing character.
-- Limits: one picture knows nothing of the sides and the back, so the renderer keeps the turn to about 7 degrees each way. At larger turns the neck, ears and loose hair show fragments. Long hair can keep small light specks. There is only the head and shoulders. The frame rate on phones has not been measured.
+- Limits: one picture knows nothing of the sides and the back, so the renderer keeps the turn to about 7 degrees each way. At larger turns the neck, ears and loose hair show fragments. Even within the limit a thin light line can show beside the neck, and small marks where hair meets a collar. There is only the head and shoulders. The frame rate on phones has not been measured.
 - Label it on screen as "a fictional person made with AI".
 
 ## Structure
