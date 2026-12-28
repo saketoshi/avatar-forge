@@ -227,7 +227,8 @@ def without_holes(image, background, hair, face, clothes):
     taken = background * other
     low = np.arange(h)[:, None] > np.flatnonzero((face > 0.5).sum(1) > w * 0.03).max(initial=0)
     beside = (hair >= 0.3)[nearest(background < 0.3)] & ~(low & (background > 0.97))
-    return background - taken, hair + taken * beside, clothes + taken * (~beside & low)
+    worn = low | (clothes >= 0.3)[nearest(background < 0.7)]  # a long beard reaches below the shoulders
+    return background - taken, hair + taken * beside, clothes + taken * (~beside & worn)
 
 
 def build(gnm, shapes, params, focal, centre, image, areas, disparity, name):
