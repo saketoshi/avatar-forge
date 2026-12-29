@@ -37,6 +37,6 @@ The first four rows were read as abstracts or summaries of the papers, not check
 A baker (tanuki), a city clerk (meerkat), a ramen cook (brown bear) and a retired librarian (owl), all fictional, turn, talk and react in [the demo](../../packages/avatar-view/demo/animals.html).
 
 - Time for one animal on 4 CPU cores with AMX: picture about 75 s, 3D about 8 min, sharpening 5 to 8 s, plus reading the marks off a picture. Pack: about 5 MB.
-- Two of the six pictures that were made 3D were thrown away after looking: an owl whose glasses broke up and whose face was stern, and a "tanuki" that was plainly a raccoon. The picture decides the result, so look at it before spending eight minutes.
+- Three of the seven pictures that were made 3D were thrown away after looking: a first test with a long snout and a dark back, an owl whose glasses broke up and whose face was stern, and a "tanuki" that was plainly a raccoon. The picture decides the result, so look at it before spending eight minutes.
 - The front keeps the picture's fur. Sides and back are invented and smoother.
 - Only Claude has judged the look so far. Voices were not checked by ear, and speed on phones is not measured.
