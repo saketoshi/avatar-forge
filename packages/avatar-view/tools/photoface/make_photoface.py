@@ -203,7 +203,7 @@ def pack(drawn, opt):
             "turn": {"degrees": TURN, "size": FIELD, "scale": 64, "data": base64.b64encode(np.round(small * 64).astype("<i2").tobytes()).decode()},
         }
 
-    sides = sorted(int(k.split("/")[0]) for k in drawn if k.endswith("/rest"))
+    sides = sorted(int(k.split("/")[0]) for k in drawn if k.endswith("/rest") and abs(int(k.split("/")[0])) <= opt.turn)
     return {
         "kind": "photoface", "name": opt.name, "width": SIDE, "height": SIDE,
         "base": picture(drawn["source"], 95), "views": [view(side) for side in sides],
@@ -221,7 +221,7 @@ def main():
     args.add_argument("--license", default="unknown", help="license of the picture, written into the package")
     args.add_argument("--frames", help="also keep the drawn pictures in this .npz file")
     args.add_argument("--reuse", action="store_true", help="do not draw; pack the pictures kept by --frames again")
-    args.add_argument("--front", action="store_true", help="only the front: under half the time, but the head turns only about 6 degrees")
+    args.add_argument("--turn", type=int, choices=[0, 18, 36], default=36, help="how far the head is drawn turned to each side; 0 takes under half the time. Look at the result: some people hold up to 36 degrees, others only to 18")
     opt = args.parse_args()
     started = time.time()
     took = lambda what: print(f"{time.time() - started:5.1f}s  {what}", flush=True)
@@ -229,7 +229,7 @@ def main():
     if opt.reuse:
         drawn = dict(np.load(opt.frames))
     else:
-        drawn = draw_all(opt.portrait, [] if opt.front else SIDES, took)
+        drawn = draw_all(opt.portrait, [s for s in SIDES if abs(s) <= opt.turn], took)
         if opt.frames:
             np.savez(opt.frames, **drawn)
     Path(opt.out).write_text(json.dumps(pack(drawn, opt)))
