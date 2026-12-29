@@ -28,9 +28,9 @@ personality-insight judges the personality, and you write the name, looks, voice
 Use this when the user wants a fictional character quickly. Use the full steps above when the personality comes from a real person's own text.
 
 1. Write one `seed.json` ([schema](../../schemas/seed.schema.json), model: [cheerful-baker](../../examples/cheerful-baker/seed.json)). `from_request: true` only for what the request says; everything you add is `false`. Write 1–2 lines per item: an AI is meant to write the real replies, and these are for when none is connected. Write a line as `"happy: words"` or `"happy/nod: words"`. `memories` holds 2–5 things that happened to the character, each concrete and small (a place, a number, one person): they are what makes it feel like someone, and they wait for the user's agreement like every other proposal. Never write memories for an avatar of a real person.
-2. Make one picture from `look.portrait_prompt` with whatever image generator is available. It must show a fictional person facing the front with the mouth closed, both ears visible and a plain background. Look at it, and make `look` agree with what it shows.
-3. `python packages/avatar-view/tools/head3d/make_head.py portrait.png -o head.json --name NAME --license LICENSE` (setup: [README](../../packages/avatar-view/README.md)). Without a picture, skip this and the drawn look is used.
-4. `node bin/avatar-forge.mjs seed seed.json --out dist/name --illustration head.json`, then steps 5–7 above. Open the page and look at the mouth, blink and smile before you say it is done.
+2. Make one picture from `look.portrait_prompt` with whatever image generator is available. It must show a fictional person facing the front with the mouth closed, both eyes clear of hair and a plain background. Look at it, and make `look` agree with what it shows.
+3. `python packages/avatar-view/tools/photoface/make_photoface.py portrait.png -o face.json --name NAME --license LICENSE` (about 5 minutes on 4 CPU cores; setup: [README](../../packages/avatar-view/README.md)). Go on with other steps while it runs. Without a picture, skip this and the drawn look is used.
+4. `node bin/avatar-forge.mjs seed seed.json --out dist/name --illustration face.json`, then steps 5–7 above. Open the page and put frames of it talking, blinking, smiling and turning next to the source picture, eyes and mouth enlarged. If anyone would notice at once that it is not a person (jagged hair, stuck-on eyes, plate-like teeth), it is not done.
 
 ## Rules to keep
 

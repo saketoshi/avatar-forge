@@ -36,11 +36,11 @@ node bin/avatar-forge.mjs demo dist/name --out dist/name.html
 
 ### From one sentence, in minutes
 
-The AI writes only one page, a [seed](schemas/seed.schema.json) of about 7 KB ([cheerful-baker](examples/cheerful-baker/seed.json) came from the sentence "a cheerful, slightly scatterbrained bakery manager in her 40s"). The program expands it into the personality data and the design, adds the safety replies, and checks the result. One front-facing picture becomes the [3D head](packages/avatar-view/README.md#real-3d-head-from-one-picture-head3d).
+The AI writes only one page, a [seed](schemas/seed.schema.json) of about 7 KB ([cheerful-baker](examples/cheerful-baker/seed.json) came from the sentence "a cheerful, slightly scatterbrained bakery manager in her 40s"). The program expands it into the personality data and the design, adds the safety replies, and checks the result. One front-facing picture becomes a [photo-like face that talks](packages/avatar-view/README.md#photo-like-face-from-one-picture-photoface).
 
 ```sh
-python packages/avatar-view/tools/head3d/make_head.py examples/cheerful-baker/portrait.jpg -o out/head.json --name "小麦 ともえ" --license MIT
-node bin/avatar-forge.mjs seed examples/cheerful-baker/seed.json --out dist/baker --illustration out/head.json
+python packages/avatar-view/tools/photoface/make_photoface.py examples/cheerful-baker/portrait.jpg -o out/face.json --name "小麦 ともえ" --license MIT
+node bin/avatar-forge.mjs seed examples/cheerful-baker/seed.json --out dist/baker --illustration out/face.json
 node bin/avatar-forge.mjs demo dist/baker --out dist/baker.html --with-voice
 ```
 

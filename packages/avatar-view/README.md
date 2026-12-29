@@ -64,7 +64,27 @@ npm run build   # dist/avatar-view-photo3d.html (1 file)
 - The background of the photo is used as it is, so the background cannot be made transparent. Turning of the head is kept to about 10 degrees left and right. Beyond that it shows that the hair and ears are flat. There are no arm gestures.
 - The Misaki included is a fictional adult made with FLUX.2 klein 4B (Apache-2.0), and the 2x upscaling is Real-ESRGAN (BSD-3-Clause). Add a label on screen that makes clear it is "a fictional person made with AI".
 
+### Photo-like face from one picture (photoface)
+
+The recommended look. `tools/photoface/make_photoface.py` has [LivePortrait](https://github.com/KlingTeam/LivePortrait) (MIT) redraw one front-facing picture about 140 times: every mouth shape in three moods, eyelids and brows in five expressions, and directions of the eyes. `src/renderer-photoface/` (WebGL 2, no external library) blends these finished pictures, so hair, teeth and eyes stay photographic and whoever talks to the character needs no GPU server.
+
+```sh
+cd tools/photoface
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 7 GB on Linux; also: apt install libegl1 libgles2
+.venv/bin/python fetch_models.py                                     # about 550 MB, fixed versions
+.venv/bin/python make_photoface.py portrait.png -o pack.json --name NAME --license LICENSE
+```
+
+- Time and size: 310 to 340 seconds on 4 CPU cores without a GPU; packs are 2 to 3 MB. Tried on three invented people (a ponytail with a fringe, a long white beard, glasses); one observer compared enlarged frames with the source pictures and found no visible fault.
+- The mouth is a grid of openness by lip width, the eyelids a row per expression. The turn of the head bends the whole picture along movement measured from turned renderings, so there are no cut-outs and no seams.
+- `--frames all.npz` keeps the drawn pictures, and `--reuse` packs them again without drawing.
+- The picture: one fictional person (or the user themselves, with their agreement), facing the front, mouth closed, a plain background, 512 pixels or more. Never a real third party or an existing character.
+- Limits: head and shoulders only, small turns only (about 8 degrees), and both eyes blink together. It is drawn at 512 pixels, so it gets soft when shown much larger. The frame rate on phones has not been measured.
+- Label it on screen as "a fictional person made with AI".
+
 ### Real 3D head from one picture (head3d)
+
+An earlier method. It is a true 3D shape, but at normal viewing size the eyes, nose and the edge of the hair show at once that it is not a person. Use photoface unless you need the shape itself.
 
 `tools/head3d/make_head.py` turns one front-facing picture into a real 3D head that opens its mouth, shows teeth, blinks, moves its eyes and smiles. It needs no other pictures, no GPU, no Blender and no training per person. `src/renderer-head3d/` draws it (WebGL 2, no external library).
 

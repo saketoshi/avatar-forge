@@ -5,6 +5,7 @@ import { buildPackage, checkDesign } from "../src/build.mjs";
 import { FACETS } from "../src/facets.mjs";
 import { domainsOf, expandSeed } from "../src/seed.mjs";
 import { validatePackage } from "../src/validate.mjs";
+import { mouthTiles } from "../packages/avatar-view/src/renderer-photoface/index.js";
 import { weightsOf } from "../packages/avatar-view/src/renderer-head3d/index.js";
 
 const seed = () => JSON.parse(readFileSync(new URL("../examples/cheerful-baker/seed.json", import.meta.url), "utf8"));
@@ -72,6 +73,31 @@ test("a head3d pack is accepted, and refused when its arrays do not add up", () 
     { head: { ...head, morphs: [{ ...head.morphs[0], i: b(Uint16Array, 9) }] } }, { relief: { ...cut, image: "https://example.com/a.png" } }, { eyes: [png] },
   ]) assert.match(errors({ ...pack, ...bad }), /form of an illustration pack/);
   assert.match(errors({ ...pack, extra: "https://example.com/a.png" }), /external image/);
+});
+
+test("a photoface pack is accepted, and refused when a sheet or a field is too small", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=", sheet = (columns, rows) => ({ box: [0, 0, 4, 4], columns, rows, image: png });
+  const pack = {
+    kind: "photoface", name: "x", width: 8, height: 8, base: png, rest: png,
+    lower: { ...sheet(3, 3), open: [0, 1], wide: [-1, 1], moods: ["plain", "smile", "down"] }, upper: { ...sheet(5, 2), shut: [0, 1], moods: ["neutral", "happy", "sad", "angry", "surprised"] },
+    look: { ...sheet(2, 2), x: [-1, 1], y: [-1, 1] }, turn: { degrees: { yaw: 6, pitch: 5, roll: 5 }, size: 2, scale: 64, data: Buffer.alloc(96).toString("base64") },
+    landmarks: { faceCenter: [0.5, 0.4], mouth: [0.5, 0.6], eyes: [0.5, 0.35] },
+  };
+  assert.equal(errors(pack), "");
+  for (const bad of [
+    { lower: { ...pack.lower, rows: 2 } }, { upper: { ...pack.upper, shut: [1, 0] } }, { look: { ...pack.look, box: [0, 0, 9, 4] } }, { rest: "https://example.com/a.png" },
+    { turn: { ...pack.turn, data: "AAAA" } }, { landmarks: { ...pack.landmarks, mouth: [0.5, 0.3] } }, { lower: null },
+  ]) assert.match(errors({ ...pack, ...bad }), /form of an illustration pack/);
+  assert.match(errors({ ...pack, extra: "https://example.com/a.png" }), /external image/);
+});
+
+test("photoface mouth: weights add up to one, and a closed mouth is one picture", () => {
+  const lower = { open: [0, 0.5, 1], wide: [-1, 0, 1] };
+  assert.deepEqual(mouthTiles(lower, 0, 0.3, [1, 0, 0]), [[0, 1]]);
+  assert.deepEqual(mouthTiles(lower, 1, -1, [0, 1, 0]).filter((t) => t[1] > 0), [[7 + 4, 1]]);
+  const all = mouthTiles(lower, 0.3, 0.4, [0.5, 0.3, 0.2]);
+  assert.ok(Math.abs(all.reduce((sum, t) => sum + t[1], 0) - 1) < 1e-9);
+  assert.ok(all.every(([i]) => i >= 0 && i < 21));
 });
 
 test("a long picture in the package does not slow the check down", () => {
