@@ -20,10 +20,11 @@ OPEN = [0, 0.13, 0.27, 0.43, 0.61, 0.8, 1]  # how far the mouth is open
 WIDE = [-1, -0.5, 0, 0.5, 1]  # rounded lips ... spread lips
 SHUT = [0, 0.26, 0.52, 0.78, 1.05]  # eyelids
 LOOK_X, LOOK_Y = [-1, -0.5, 0, 0.5, 1], [-1, 0, 1]
-SIDES = [-36, -18, 18, 36]  # the head also drawn turned this many degrees, with fewer shapes than from the front
+SIDES = [-30, -20, -10, 10, 20, 30]  # the head also drawn turned this many degrees, with fewer shapes than from the front
 SIDE_OPEN, SIDE_WIDE, SIDE_SHUT, SIDE_LOOK = [0, 0.4, 1], [-1, 0, 1], [0, 0.5, 1.05], [-1, 0, 1]
-TURN = {"yaw": 9.0, "pitch": 5.0, "roll": 5.0}  # degrees; the browser scales the movement between and slightly beyond
+TURN = {"yaw": 6.0, "pitch": 5.0, "roll": 5.0}  # degrees; the browser scales the movement between and slightly beyond
 FIELD = 128
+MARGIN = 5  # cells drawn around a part and thrown away, since the network looks at the surroundings
 
 
 def moved(*parts):
@@ -57,6 +58,48 @@ def gaze(x, y):
     return moved((11, 0, x * a), (15, 0, x * b), (11, 1, -0.0005 * y), (15, 1, -0.0005 * y), (13, 1, -0.00015 * y), (16, 1, -0.00015 * y))
 
 
+def quick_conv3d(conv):
+    """The same convolution by Fourier transform. The 7 x 7 x 7 one of LivePortrait takes a quarter of the time this way."""
+    import torch
+    depth, side, k = 16, 64, 7
+    size = (20, 70, 70)  # at least input + 3, so that what wraps around falls outside the part that is kept
+    kernel = torch.zeros(conv.out_channels, conv.in_channels, *size)
+    kernel[:, :, :k, :k, :k] = conv.weight.float().flip(2, 3, 4)
+    kernel = torch.fft.rfftn(kernel, dim=(2, 3, 4)).permute(2, 3, 4, 0, 1).contiguous()
+    offset = conv.bias.float()[:, None, None, None]
+
+    class Quick(torch.nn.Module):
+        def forward(self, x):
+            x = torch.fft.rfftn(x[0].float(), s=size, dim=(1, 2, 3)).permute(1, 2, 3, 0).unsqueeze(-1)
+            y = torch.fft.irfftn(torch.matmul(kernel, x)[..., 0].permute(3, 0, 1, 2), s=size, dim=(1, 2, 3))
+            return (y[:, 3:3 + depth, 3:3 + side, 3:3 + side] + offset)[None]
+    return Quick()
+
+
+def part_norm():
+    """Instance normalization for drawing a part of a picture alone.
+
+    It needs the mean and spread of the whole picture, and the eyes in particular come out wrong without them. Outside
+    the part nothing changes, so they follow from the whole resting picture plus what changed inside the part."""
+    import torch
+
+    class Norm(torch.nn.Module):
+        mode, share = "whole", 1.0  # "whole", then "rest" (the same picture, only the part), then "part"
+
+        def forward(self, x):
+            y = x.float()
+            mean, square = y.mean((2, 3), keepdim=True), (y * y).mean((2, 3), keepdim=True)
+            if self.mode == "whole":
+                self.whole = mean, square
+            elif self.mode == "rest":
+                self.inside = mean, square
+                mean, square = self.whole
+            else:
+                mean, square = (w + self.share * (now - before) for w, now, before in zip(self.whole, (mean, square), self.inside))
+            return (x - mean.to(x.dtype)) * ((square - mean * mean).clamp_min(0) + 1e-5).rsqrt().to(x.dtype)
+    return Norm()
+
+
 class Painter:
     """The parts of LivePortrait that redraw one picture."""
 
@@ -73,6 +116,13 @@ class Painter:
         x = torch.from_numpy(cv2.resize(image, (256, 256), interpolation=cv2.INTER_AREA)[None].astype(np.float32) / 255).permute(0, 3, 1, 2)
         self.feature, seen = load("appearance_feature_extractor")(x), load("motion_extractor")(x)
         self.warp, self.paint, self.small = load("warping_module"), load("spade_generator"), load("stitching_retargeting_module")
+        self.warp.dense_motion_network.mask = quick_conv3d(self.warp.dense_motion_network.mask)
+        self.norms = []
+        for part in self.paint.modules():
+            if hasattr(part, "param_free_norm"):
+                part.param_free_norm = part_norm()
+                self.norms.append(part.param_free_norm)
+        self.paint.bfloat16()
         self.pose = {k: headpose_pred_to_degree(seen[k]).reshape(1, 1) for k in TURN}
         self.points, self.face, self.scale = seen["kp"].reshape(1, 21, 3), seen["exp"].reshape(1, 21, 3), seen["scale"][..., None]
         self.shift = seen["t"].clone()
@@ -86,14 +136,39 @@ class Painter:
         x = self.scale * (self.points @ r + self.face + move) + self.shift[:, None]
         return x + self.lids * shut if shut else x
 
-    def draw(self, x):
+    def features(self, x):
         torch = self.torch
         d = self.small["stitching"](torch.cat([self.rest.reshape(1, -1), x.reshape(1, -1)], 1))  # keeps the shoulders where they are
         x = x + d[:, :63].reshape(1, 21, 3)
         x[..., :2] += d[:, None, 63:65]
         with torch.autocast("cpu", torch.bfloat16):
-            out = self.paint(feature=self.warp(self.feature, kp_source=self.rest, kp_driving=x)["out"])
-        return (out[0].float().permute(1, 2, 0).clamp(0, 1).numpy() * 255).round().astype(np.uint8)
+            return self.warp(self.feature, kp_source=self.rest, kp_driving=x)["out"].bfloat16()
+
+    def pixels(self, features):
+        return (self.paint(features)[0].float().permute(1, 2, 0).clamp(0, 1).numpy() * 255).round().astype(np.uint8)
+
+    def draw(self, x):
+        """A whole picture. The parts drawn after it are measured against it."""
+        for norm in self.norms:
+            norm.mode = "whole"
+        return self.pixels(self.features(x))
+
+    def parts(self, rest, canvas, area):
+        """A function that draws only the area (x0, y0, x1, y1 in cells of 8 pixels) into copies of the canvas, the picture draw(rest) gave last."""
+        x0, y0, x1, y1 = area
+        a0, b0, a1, b1 = max(x0 - MARGIN, 0), max(y0 - MARGIN, 0), min(x1 + MARGIN, 64), min(y1 + MARGIN, 64)
+        cut = lambda x: self.pixels(self.features(x)[:, :, b0:b1, a0:a1])
+        for norm in self.norms:
+            norm.mode, norm.share = "rest", (a1 - a0) * (b1 - b0) / 64 ** 2
+        cut(rest)
+        for norm in self.norms:
+            norm.mode = "part"
+
+        def draw(x):
+            out, part = canvas.copy(), cut(x)
+            out[y0 * 8:y1 * 8, x0 * 8:x1 * 8] = part[(y0 - b0) * 8:(y1 - b0) * 8, (x0 - a0) * 8:(x1 - a0) * 8]
+            return out
+        return draw
 
 
 def landmarks(image):
@@ -140,12 +215,20 @@ def picture(array, quality=90):
     return "data:image/webp;base64," + base64.b64encode(file.getvalue()).decode()
 
 
-def box(frames, rest, top, bottom):
-    """The rectangle in which these pictures differ from the resting face, between two heights (0 to 1)."""
-    y0, y1 = max(int(top * SIDE), 0), min(int(bottom * SIDE), SIDE)
-    change = np.max([np.abs(f[y0:y1].astype(np.int16) - rest[y0:y1]).max(-1) for f in frames], 0).astype(np.float32)
+def areas(points):
+    """The cells in which the mouth pictures and the eye pictures can change, wide enough for the turned head."""
+    x0, x1, (top, eyes, mouth, chin) = points[:, 0].min(), points[:, 0].max(), (points[list(i), 1].mean() for i in ((10,), (159, 145, 386, 374), (13, 14), (152,)))
+    left, right = max(int((x0 - 0.2 * (x1 - x0)) // 8), 0), min(int(-(-(x1 + 0.2 * (x1 - x0)) // 8)), 64)
+    cells = lambda a, b: (left, max(int(a // 8), 0), right, min(int(-(-b // 8)), 64))
+    return cells(eyes, chin + 0.22 * (chin - top)), cells(top - 0.1 * (chin - top), mouth)
+
+
+def box(frames, rest, area):
+    """The rectangle in which these pictures differ from the resting face, inside the area that was drawn."""
+    x0, y0, x1, y1 = (8 * v for v in area)
+    change = np.max([np.abs(f[y0:y1, x0:x1].astype(np.int16) - rest[y0:y1, x0:x1]).max(-1) for f in frames], 0).astype(np.float32)
     ys, xs = np.nonzero(cv2.GaussianBlur(change, (0, 0), 3) > 9)
-    return [int(v) for v in (max(xs.min() - 14, 0), max(y0 + ys.min() - 14, y0), min(xs.max() + 15, SIDE), min(y0 + ys.max() + 15, y1))]
+    return [int(v) for v in (max(x0 + xs.min() - 14, x0), max(y0 + ys.min() - 14, y0), min(x0 + xs.max() + 15, x1), min(y0 + ys.max() + 15, y1))]
 
 
 def sheet(frames, area):
@@ -156,15 +239,18 @@ def sheet(frames, area):
     return {"box": area, "columns": columns, "rows": len(tiles) // columns, "image": picture(np.vstack([np.hstack(tiles[i:i + columns]) for i in range(0, len(tiles), columns)]))}
 
 
-def draw_view(painter, side, took):
+def draw_view(painter, side, points, took):
     """The pictures of one direction of the head. All of them are measured against its resting picture."""
     draw = painter.draw
     place = lambda move=0, shut=0, yaw=0, **turn: painter.place(move, shut, yaw=side + yaw, **turn)
     open_, wide, shut, look_x, look_y = (SIDE_OPEN, SIDE_WIDE, SIDE_SHUT, SIDE_LOOK, SIDE_LOOK) if side else (OPEN, WIDE, SHUT, LOOK_X, LOOK_Y)
+    low, high = areas(points)
     rest = draw(place())
-    lower = [draw(place(mood() + mouth(o, w))) for mood in MOODS.values() for o, w in [(0, 0)] + [(o, w) for o in open_[1:] for w in wide]]
-    upper = [draw(place(move(), lids + (1 - max(lids, 0)) * s if s else lids)) for move, lids in BROWS.values() for s in shut]
-    look = [draw(place(gaze(x, y))) if x or y else rest for y in look_y for x in look_x]
+    part = painter.parts(place(), rest, low)
+    lower = [part(place(mood() + mouth(o, w))) for mood in MOODS.values() for o, w in [(0, 0)] + [(o, w) for o in open_[1:] for w in wide]]
+    part = painter.parts(place(), rest, high)
+    upper = [part(place(move(), lids + (1 - max(lids, 0)) * s if s else lids)) for move, lids in BROWS.values() for s in shut]
+    look = [part(place(gaze(x, y))) if x or y else rest for y in look_y for x in look_x]
     fields = []
     for axis, degrees in TURN.items():
         plus, minus = (bend(rest, draw(place(**{axis: s * degrees}))) for s in (1, -1))
@@ -180,15 +266,14 @@ def draw_all(portrait, sides, took):
     took("saw the picture")
     drawn = {"source": source, "points": points}
     for side in [0, *sides]:
-        drawn |= draw_view(painter, side, took)
+        drawn |= draw_view(painter, side, points, took)
     return drawn
 
 
 def pack(drawn, opt):
     points = drawn["points"]
     centre = lambda *i: (points[list(i)].mean(0) / SIDE).round(4).tolist()
-    mouth_y, eyes_y, chin_y, top_y = (centre(*i)[1] for i in ((13, 14), (159, 145, 386, 374), (152,), (10,)))
-    face = chin_y - top_y
+    low, high = areas(points)
 
     def view(side):
         rest, lower, upper, look, fields = (drawn[f"{side}/{k}"] for k in ("rest", "lower", "upper", "look", "fields"))
@@ -197,9 +282,9 @@ def pack(drawn, opt):
         # The mouth pictures count from below the eyes down, the eye pictures from the mouth up; the renderer blends between.
         return {
             "yaw": side, "rest": picture(rest, 95),
-            "lower": {**sheet(lower, box(lower, rest, eyes_y, chin_y + 0.22 * face)), "open": open_, "wide": wide, "moods": list(MOODS)},
-            "upper": {**sheet(upper, box(upper, rest, top_y - 0.1 * face, mouth_y)), "shut": shut, "moods": list(BROWS)},
-            "look": {**sheet(look, box(look, rest, eyes_y - 0.2 * face, mouth_y)), "x": look_x, "y": look_y},
+            "lower": {**sheet(lower, box(lower, rest, low)), "open": open_, "wide": wide, "moods": list(MOODS)},
+            "upper": {**sheet(upper, box(upper, rest, high)), "shut": shut, "moods": list(BROWS)},
+            "look": {**sheet(look, box(look, rest, high)), "x": look_x, "y": look_y},
             "turn": {"degrees": TURN, "size": FIELD, "scale": 64, "data": base64.b64encode(np.round(small * 64).astype("<i2").tobytes()).decode()},
         }
 
@@ -221,7 +306,7 @@ def main():
     args.add_argument("--license", default="unknown", help="license of the picture, written into the package")
     args.add_argument("--frames", help="also keep the drawn pictures in this .npz file")
     args.add_argument("--reuse", action="store_true", help="do not draw; pack the pictures kept by --frames again")
-    args.add_argument("--turn", type=int, choices=[0, 18, 36], default=36, help="how far the head is drawn turned to each side; 0 takes under half the time. Look at the result: some people hold up to 36 degrees, others only to 18")
+    args.add_argument("--turn", type=int, choices=[0, 10, 20, 30], default=30, help="how far the head is drawn turned to each side; 0 takes under half the time. Look at the result: some people hold up to 30 degrees, others only to 20")
     opt = args.parse_args()
     started = time.time()
     took = lambda what: print(f"{time.time() - started:5.1f}s  {what}", flush=True)

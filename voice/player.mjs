@@ -12,6 +12,8 @@ import { heardTo } from "./heard.mjs";
 const SHAPES = ["aa", "ih", "ou", "ee", "oh"];
 const closed = () => ({ aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 });
 
+const EARLY = 0.05; // seconds: a mouth takes its shape a little before the sound, and drawing it takes time too
+
 /** The mouth at `t` seconds, between the shapes of `mouth` (see engine.mjs) around it. */
 export function mouthAt(mouth, t) {
   const out = closed();
@@ -70,7 +72,7 @@ export function createVoice(voice, { models, lines = {}, createWorker = workerOn
     if (!speaking.length) return;
     const now = context.currentTime;
     const heard = speaking.flatMap((s) => s.parts).find((p) => p.from <= now && now < p.to);
-    emit("viseme", heard ? mouthAt(heard.mouth, now - heard.from) : closed());
+    emit("viseme", heard ? mouthAt(heard.mouth, now - heard.from + EARLY) : closed());
     frame = requestAnimationFrame(watch);
   }
 

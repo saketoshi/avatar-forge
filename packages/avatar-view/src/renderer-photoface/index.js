@@ -11,7 +11,7 @@ const c01 = (v) => clamp(num(v), 0, 1);
 
 // how far each vowel opens the mouth, and how rounded (-) or spread (+) the lips are; close to drawn pictures, so that
 // a held vowel is one picture and not a blend of four
-const VOWELS = { aa: [0.86, 0], ih: [0.43, 1], ou: [0.43, -1], ee: [0.61, 0.5], oh: [0.8, -1] };
+const VOWELS = { aa: [0.72, 0], ih: [0.3, 0.8], ou: [0.3, -0.9], ee: [0.45, 0.5], oh: [0.6, -0.9] };
 const MAX_TILES = 16;
 
 const VS = 'in vec2 a;out vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
@@ -95,11 +95,23 @@ export function mouthTiles(lower, open, wide, moods) {
   return out;
 }
 
-/** The two drawn directions around an angle, [[index, share], [index, share]]: only halfway between them both are seen. */
+/**
+ * The two drawn directions around an angle, [[index, share], [index, share]]. The share changes evenly from one to the
+ * other: a quick change shows, because each drawing is a slightly different likeness of the person.
+ */
 export function nearViews(views, yaw) {
   if (views.length === 1) return [[0, 1], [0, 0]];
-  const [[a], [b, f]] = between(views.map((v) => v.yaw), yaw), x = clamp((f - 0.38) / 0.24, 0, 1), t = x * x * (3 - 2 * x);
-  return [[a, 1 - t], [b, t]];
+  return between(views.map((v) => v.yaw), yaw);
+}
+
+/** Jaw and lips have weight: they start and stop softly and do not reach every vowel of fast speech. rate in 1/s. */
+export function follow(state, goal, rate, dt) {
+  for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) {
+    const h = Math.min(left, 1 / 120);
+    state.v += (rate * rate * (goal - state.x) - 2 * rate * state.v) * h;
+    state.x += state.v * h;
+  }
+  return state.x;
 }
 
 function decode(b64) {
@@ -164,7 +176,8 @@ export async function createRenderer(container, options = {}) {
   const PW = pack.width, PH = pack.height, eyesY = pack.landmarks.eyes[1] * PH, gap = pack.landmarks.mouth[1] * PH - eyesY;
   gl.uniform2f(U('split'), eyesY + gap * 0.25, eyesY + gap * 0.75);
   const centre = pack.landmarks.faceCenter;
-  let W = 0, H = 0, disposed = false, zoom = num(options.zoom, 1), faceY = 0.42, wide = 0, frames = 0;
+  let W = 0, H = 0, disposed = false, zoom = num(options.zoom, 1), faceY = 0.42, frames = 0;
+  const jaw = { x: 0, v: 0 }, lips = { x: 0, v: 0 };
   const view = { s: 1, ox: 0, oy: 0 };
   // Dragging sideways turns the head; it comes back to the front by itself.
   const hand = { x: null, turn: 0, goal: 0, wait: 0 };
@@ -204,10 +217,10 @@ export async function createRenderer(container, options = {}) {
     let sum = 0, open = 0, w = 0;
     for (const k in VOWELS) { const x = c01(m[k]); sum += x; open += x * VOWELS[k][0]; w += x * VOWELS[k][1]; }
     if (sum > 1) open /= sum;
-    if (sum > 0.03) wide += (w / sum - wide) * 0.35; // lips change shape a little slower than the jaw
+    const wide = clamp(follow(lips, sum > 0.03 ? w / Math.max(sum, 0.3) : lips.x * 0.9, 14, dt), -1, 1);
     const happy = c01(num(e.happy) + 0.45 * num(e.relaxed)), sad = c01(e.sad), angry = c01(e.angry), surprised = c01(e.surprised);
     const smile = happy, down = clamp(0.8 * sad + 0.7 * angry, 0, 1 - smile);
-    open = c01(open + 0.16 * surprised);
+    open = c01(follow(jaw, open, open < jaw.x ? 26 : 20, dt) + 0.16 * surprised);
     // eyes and brows; lids move fast, so one picture at a time mostly, which avoids double lashes
     const total = Math.max(1, happy + sad + angry + surprised), shares = [0, happy / total, sad / total, angry / total, surprised / total];
     shares[0] = 1 - shares[1] - shares[2] - shares[3] - shares[4];
@@ -215,7 +228,7 @@ export async function createRenderer(container, options = {}) {
     const settle = clamp(shut * 4, 0, 1), main = shares.indexOf(Math.max(...shares)); // half-closed lids of two moods would show double
     shares.forEach((q, i) => { shares[i] = q + ((i === main ? 1 : 0) - q) * settle; });
     const deg = 180 / Math.PI;
-    const yaw = clamp(hand.turn - (num(hd.yaw) + 0.4 * num(bd.yaw)) * deg, first - 6, last + 6);
+    const yaw = clamp(hand.turn - (num(hd.yaw) + 0.4 * num(bd.yaw)) * deg, first - 2, last + 2);
     const pitch = clamp((num(hd.pitch) + 0.3 * num(bd.lean)) * deg * 0.6, -7, 7), roll = clamp((num(hd.roll) + 0.5 * num(bd.roll)) * deg * 0.6, -6, 6);
     const gazeX = clamp(num(p.gazeX), -1, 1), gazeY = clamp(num(p.gazeY), -1, 1), seen = clamp((0.42 - shut) / 0.1, 0, 1); // all or nothing, as two irises would show
 

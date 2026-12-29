@@ -66,7 +66,7 @@ npm run build   # dist/avatar-view-photo3d.html (1 file)
 
 ### Photo-like face from one picture (photoface)
 
-The recommended look. `tools/photoface/make_photoface.py` has [LivePortrait](https://github.com/KlingTeam/LivePortrait) (MIT) redraw one front-facing picture about 340 times: mouth shapes in three moods, eyelids and brows in five expressions, and directions of the eyes, seen from the front and with the head turned 18 and 36 degrees to each side. `src/renderer-photoface/` (WebGL 2, no external library) blends these finished pictures, so hair, teeth and eyes stay photographic and whoever talks to the character needs no GPU server.
+The recommended look. `tools/photoface/make_photoface.py` has [LivePortrait](https://github.com/KlingTeam/LivePortrait) (MIT) redraw one front-facing picture about 360 times: mouth shapes in three moods, eyelids and brows in five expressions, and directions of the eyes, seen from the front and with the head turned 10, 20 and 30 degrees to each side. `src/renderer-photoface/` (WebGL 2, no external library) blends these finished pictures, so hair, teeth and eyes stay photographic and whoever talks to the character needs no GPU server.
 
 ```sh
 cd tools/photoface
@@ -75,12 +75,12 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 7 G
 .venv/bin/python make_photoface.py portrait.png -o pack.json --name NAME --license LICENSE
 ```
 
-- Time and size: about 12 minutes on 4 CPU cores without a GPU, pack about 8 MB. With `--turn 0`, 5 to 6 minutes and 2 to 3 MB, and the head turns only about 6 degrees.
-- The mouth is a grid of openness by lip width, the eyelids a row per expression. Between two drawn directions of the head, both pictures are bent along measured movement to the same angle and one fades into the other, so there are no cut-outs and no seams. Dragging sideways turns the head.
-- How far the head may turn depends on the person, because one picture does not show the sides. The baker with a ponytail held at 36 degrees; a man with short white hair was fine at 18 but at 36 got loose hair behind the neck that he does not have. Look at both sides, and use `--turn 18` when 36 fails.
+- Time and size: about 9 minutes on 4 CPU cores without a GPU, pack about 11 MB. With `--turn 0`, about 2.5 minutes and 2 to 3 MB, and the head turns only about 6 degrees.
+- The mouth is a grid of openness by lip width, the eyelids a row per expression. Between two drawn directions of the head, both pictures are bent along measured movement to the same angle and one fades evenly into the other over all of the way, so there are no cut-outs and no seams. A quick fade, or drawings further apart, looks as if the person changes: every drawing is a slightly different likeness, and the further it is turned the less it resembles the source. Dragging sideways turns the head. Jaw and lips follow the voice with some weight, so fast speech does not make them flutter.
+- How far the head may turn depends on the person, because one picture does not show the sides. The baker with a ponytail holds at 30 degrees; a man with short white hair was fine at about 24 but at 36 got loose hair behind the neck that he does not have. Look at both sides, and use `--turn 20` or `--turn 10` when 30 fails.
 - `--frames all.npz` keeps the drawn pictures, and `--reuse` packs them again without drawing, for example with a smaller `--turn`.
 - The picture: one fictional person (or the user themselves, with their agreement), facing the front, mouth closed, a plain background, 512 pixels or more. Never a real third party or an existing character.
-- Limits: head and shoulders only, up to 36 degrees to each side at best, and both eyes blink together. These are pictures, not a 3D shape: there is no profile, back or free camera. It is drawn at 512 pixels, so it gets soft when shown much larger. The frame rate on phones has not been measured.
+- Limits: head and shoulders only, up to 30 degrees to each side, and both eyes blink together. These are pictures, not a 3D shape: there is no profile, back or free camera. It is drawn at 512 pixels, so it gets soft when shown much larger. The frame rate on phones has not been measured.
 - Label it on screen as "a fictional person made with AI".
 
 ### Real 3D head from one picture (head3d)
