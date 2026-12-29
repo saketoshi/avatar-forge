@@ -102,6 +102,25 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 4 G
 - Limits: one picture knows nothing of the sides and the back, so the renderer keeps the turn to about 7 degrees each way. At larger turns the neck, ears and loose hair show fragments. Even within the limit a thin light line can show beside the neck, and small marks where hair meets a collar. There is only the head and shoulders. The frame rate on phones has not been measured.
 - Label it on screen as "a fictional person made with AI".
 
+### Furry animal, visible from every side (splat)
+
+`tools/splat/` turns one picture of an animal into about 110,000 3D Gaussians that can be turned all the way round, and `src/renderer-splat/` draws them (WebGL 2, no external library). The animal opens its mouth, blinks, turns its head, moves its ears and breathes, because the shader bends the Gaussians. No GPU, no Blender, no skeleton.
+
+```sh
+cd tools/splat
+pip install torch torchvision numpy scipy pillow safetensors tqdm diffusers transformers accelerate
+git clone https://github.com/VAST-AI-Research/TripoSplat    # and its weights, see make_splat.py
+python draw.py list.json pictures --weights FLUX.2-klein-4B   # or use a picture from any generator
+python make_splat.py pictures/bear.png bear.ply --code TripoSplat --weights ckpts
+python sharpen.py bear.ply bear_in.png bear_sharp.ply         # the picture's own fur back on the front
+python make_pack.py bear_sharp.ply -o look.json && node shot.mjs look.json look.png   # look at it, then write marks.json
+python make_pack.py bear_sharp.ply -o bear.json --marks marks.json
+```
+
+- The marks (eyes, mouth, ears, neck) are a few numbers that an AI reads off the picture `shot.mjs` draws.
+- `framing: 'face'` comes close to the head. Dragging sideways walks around the animal.
+- Limits: what the picture does not show is invented, so long muzzles come out too long and the back is plain and dark (`make_pack.py` lifts it a little). There are no arm gestures. Thin whiskers and loose hair are lost. Not measured on phones.
+
 ## Structure
 
 - `src/core/controller.js` computes movement (blinking, gaze, breathing, sway, interpolation of expressions, lip sync, gestures). It does not touch the DOM, so it can be tested in Node.

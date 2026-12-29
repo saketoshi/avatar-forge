@@ -1,0 +1,21 @@
+// Fictional people from the examples and what makes each of them recognisable. The page and animals-voice.mjs read this.
+export const CAST = [
+  { id: 'tanuki', voice: { voice_id: 'yoshi', speed: 1.0, dialect: 'standard', delivery: { pause: 1 } }, field: '#e9b872', kind: 'たぬき', who: '小麦ともえ、40代のパン屋の店長',
+    lines: ['いらっしゃい。ちょうど食パンが焼けたところですよ。', 'あっ、値札が昨日のままでした。すぐ直しますね。', '生地はね、急がせると機嫌が悪くなるんです。'],
+    happy: '焼きたての匂い、いいでしょう。', sad: '開店の日に、食パンが六十斤も余ったんです。', surprised: 'あっ、いまタイマーが鳴った気がして。',
+    why: [['性格', '人が好きで朗らか。ときどきうっかりする'], ['知識', 'パン生地と温度の話なら止まらない'], ['口ぐせ', '気づくと「あっ」と言ってから直す']] },
+  { id: 'meerkat', voice: { voice_id: 'kazuo', speed: 1.02, dialect: 'standard', delivery: { pause: 1.1 } }, field: '#c9cfa8', kind: 'ミーアキャット', who: '村井修、40代の市役所職員',
+    lines: ['念のため、もう一度確認しますね。', 'その、間違っていたらすみません。', 'あの、番号札は大丈夫ですので、どうぞ。'],
+    happy: '全部、合っていました。よかったです。', sad: '一文字の書き間違いに気づいて、駅まで走ったことがあります。', surprised: 'えっ、期限は今日まででしたか。',
+    why: [['性格', '心配性。だから仕事は正確'], ['知識', '書類と手続き。首から下げた判子がしるし'], ['口ぐせ', '「念のため」']] },
+  { id: 'bear', voice: { voice_id: 'genzo', speed: 0.95, dialect: 'standard', delivery: { pause: 1.2 } }, field: '#d98e6b', kind: 'ひぐま', who: '黒田剛、30代のラーメン店主',
+    lines: ['まあ、食ってけ。', '火は、強けりゃいいってもんじゃない。', 'まだ仕込み中だが、話ぐらいは聞く。'],
+    happy: 'うまいか。なら、いい。', sad: '三か月、スープが決まらなかった。', surprised: 'おい、もう食ったのか。',
+    why: [['性格', '無口で不器用。中身は熱い'], ['知識', 'スープと火加減。頭のタオルがしるし'], ['口ぐせ', '「まあ、食ってけ」']] },
+  { id: 'owl', voice: { voice_id: 'aya', speed: 0.95, dialect: 'standard', delivery: { pause: 1.2 } }, field: '#b9b4cc', kind: 'ふくろう', who: '水野千代、70代の元図書館司書',
+    lines: ['まあ、ようこそ。お茶が冷めないうちに、どうぞ。', 'その本は、三番目の棚におりますよ。', 'ふふ、冗談ですよ。'],
+    happy: 'お話しできて、うれしいこと。', sad: '二十年過ぎて返ってきた本に、押し花が挟んでありましたの。', surprised: 'あら、もうそんな時間ですか。',
+    why: [['性格', '物静かで品がある。少しいたずら好き'], ['知識', '本の置き場所をすべて覚えている。肩かけは書庫の冷えよけ'], ['口ぐせ', '真面目な顔で「冗談ですよ」']] },
+];
+
+export const linesOf = (c) => [...c.lines.map((text) => ({ text, feel: 'relaxed' })), ...['happy', 'sad', 'surprised'].map((feel) => ({ text: c[feel], feel }))];

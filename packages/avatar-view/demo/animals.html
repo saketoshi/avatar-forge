@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>人から生まれた動物たち</title>
+<meta name="claude:search" content="架空の人物の性格、知識、口ぐせから作った動物のキャラクターが、立体で動いて話すページ。動物を選び、ドラッグして回し、気持ちを変えて反応を見る。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--ink:#2a1d14;--field:#e9b872}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;transition:background .5s}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);height:100%;max-width:1240px;margin:auto}
+#stage{position:relative;height:100%;cursor:grab;touch-action:pan-y}
+#stage::after{content:"";position:absolute;left:18%;right:18%;bottom:9%;height:7%;border-radius:50%;background:#2a1d1433;filter:blur(12px);z-index:0}
+#stage canvas{position:relative;z-index:1}
+#load{position:absolute;inset:auto 0 45%;text-align:center}
+section{align-self:center;padding:16px 24px 16px 8px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.1;margin:0}
+#who{margin:4px 0 18px}
+#say{font-size:clamp(18px,2.1vw,22px);font-weight:700;min-height:4.8em;margin:0 0 14px}
+#why{margin:0 0 18px;padding:0;list-style:none}
+#why li{padding:6px 0;border-top:1px solid #2a1d1440}
+b{font-weight:700}
+nav,.feel{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;min-height:44px;padding:6px 16px;border:2px solid var(--ink);border-radius:22px;background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true],#talk{background:var(--ink);color:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+small{display:block;font-size:13px;margin-top:16px}
+@media(max-width:640px){main{display:block;height:auto}#stage{height:44vh}section{display:flex;flex-direction:column;padding:4px 16px 24px}h1{font-size:30px}#who{margin-bottom:8px}#say{min-height:3.3em;margin:0}#why{order:1;margin:16px 0 0}small{order:2}.feel,nav{gap:6px}button{font-size:14px;padding:4px 9px}}
+</style>
+</head>
+<body>
+<main>
+<div id="stage"><div id="load" role="status">読み込んでいます</div></div>
+<section>
+<h1 id="kind"></h1><p id="who"></p>
+<p id="say" aria-live="polite"></p>
+<ul id="why"></ul>
+<div class="feel"><button id="talk">話す</button><button data-feel="happy">うれしい</button><button data-feel="sad">かなしい</button><button data-feel="surprised">びっくり</button></div>
+<nav id="pick" aria-label="動物を選ぶ"></nav>
+<small>横にドラッグすると回ります。ボタンを押すと声が出ます。人物はすべて架空で、絵と声はAIで作りました。</small>
+</section>
+</main>
+<script type="module" src="./animals-main.js"></script>
+</body>
+</html>
