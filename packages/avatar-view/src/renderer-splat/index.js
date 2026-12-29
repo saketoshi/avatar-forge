@@ -48,7 +48,7 @@ void main(){ivec2 t=ivec2(int(id&1023u)*2,int(id>>10u));uvec4 a=texelFetch(D,t,0
  if(part==1u){ // the inside fills exactly the gap that opens; it was stored as a unit square
   float o=ss(.05,.25,jaw.x);c.a*=o;p.y=mouth.y+mouthS.y*(line-m.y*drop*wide);
  }else{
-  float low=ss(line+.02,line-.04,m.y)*ss(-3.2,-1.4,m.y)*wide*hinge,up=ss(line-.02,line+.04,m.y)*ss(1.,.1,m.y)*wide*hinge;
+  float low=step(m.y,line)*ss(-3.2,-1.4,m.y)*wide*hinge,up=step(line,m.y)*ss(1.,.1,m.y)*wide*hinge;
   p.y-=mouthS.y*(low*drop-up*jaw.x*.06);
   p.x=mix(p.x,mouth.x+(p.x-mouth.x)*(1.-.2*jaw.y),max(low,up));
   float corner=exp(-sq((abs(m.x)-.8)/.35))*exp(-m.y*m.y*1.6)*hinge;p.y+=mouthS.y*.3*jaw.z*corner;
