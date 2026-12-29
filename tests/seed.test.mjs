@@ -5,7 +5,7 @@ import { buildPackage, checkDesign } from "../src/build.mjs";
 import { FACETS } from "../src/facets.mjs";
 import { domainsOf, expandSeed } from "../src/seed.mjs";
 import { validatePackage } from "../src/validate.mjs";
-import { mouthTiles, nearViews, settleOn } from "../packages/avatar-view/src/renderer-photoface/index.js";
+import { follow, mouthTiles, nearViews, settleOn } from "../packages/avatar-view/src/renderer-photoface/index.js";
 import { weightsOf } from "../packages/avatar-view/src/renderer-head3d/index.js";
 
 const seed = () => JSON.parse(readFileSync(new URL("../examples/cheerful-baker/seed.json", import.meta.url), "utf8"));
@@ -93,12 +93,22 @@ test("a photoface pack is accepted, and refused when a sheet or a field is too s
   assert.match(errors({ ...pack, extra: "https://example.com/a.png" }), /external image/);
 });
 
-test("photoface head turn: one direction near a drawn angle, two only halfway between", () => {
-  const views = [-18, 0, 18].map((yaw) => ({ yaw }));
-  assert.deepEqual(nearViews(views, 0).filter((v) => v[1] > 0), [[1, 1]]);
-  assert.deepEqual(nearViews(views, 4).filter((v) => v[1] > 0), [[1, 1]]);
-  assert.deepEqual(nearViews(views, 9), [[1, 0.5], [2, 0.5]]);
-  assert.deepEqual(nearViews(views, 99).filter((v) => v[1] > 0), [[2, 1]]);
+test("photoface head turn: the share moves evenly between two drawn directions", () => {
+  const views = [-10, 0, 10].map((yaw) => ({ yaw })), at = (yaw) => nearViews(views, yaw).filter((v) => v[1] > 0);
+  assert.deepEqual(at(0), [[1, 1]]);
+  assert.deepEqual(at(5), [[1, 0.5], [2, 0.5]]);
+  assert.deepEqual(at(99), [[2, 1]]);
+  for (let yaw = -10; yaw < 10; yaw += 0.5) {
+    const shares = (y) => { const all = [0, 0, 0]; for (const [i, s] of nearViews(views, y)) all[i] += s; return all; };
+    const a = shares(yaw), b = shares(yaw + 0.5);
+    assert.ok(a.every((s, i) => Math.abs(s - b[i]) < 0.051));
+  }
+});
+
+test("photoface mouth: a closed mouth takes about a tenth of a second to open, without overshoot", () => {
+  const jaw = { x: 0, v: 0 }, steps = [];
+  for (let i = 0; i < 60; i++) steps.push(follow(jaw, 1, 20, 1 / 60));
+  assert.ok(steps[2] < 0.35 && steps[11] > 0.85 && Math.max(...steps) <= 1.0001);
 });
 
 test("photoface eyes settle on one drawn direction", () => {
