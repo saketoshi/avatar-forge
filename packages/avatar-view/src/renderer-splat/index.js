@@ -24,7 +24,7 @@ function decode(text, Type) {
 
 const VS = `precision highp float;precision highp int;precision highp usampler2D;
 in vec2 q;in uint id;uniform usampler2D D;uniform mat4 V;uniform vec2 focal,view;uniform float near;
-uniform vec3 neck,eyeL,eyeR,mouth,earL,earR;uniform vec4 neckR;uniform vec3 eyeS,mouthS;uniform float earS;
+uniform vec3 neck,eyeL,eyeR,mouth,earL,earR;uniform vec4 neckR;uniform vec3 eyeS,mouthS;uniform float earS,curve;
 uniform vec3 head;uniform vec3 body;uniform vec2 blink;uniform vec3 jaw;uniform vec2 ears;uniform vec3 mood;uniform float breath;
 out vec2 v;out vec4 c;
 float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
@@ -33,7 +33,7 @@ mat3 rx(float a){float s=sin(a),k=cos(a);return mat3(1,0,0,0,k,s,0,-s,k);}
 mat3 ry(float a){float s=sin(a),k=cos(a);return mat3(k,0,-s,0,1,0,s,0,k);}
 mat3 rz(float a){float s=sin(a),k=cos(a);return mat3(k,s,0,-s,k,0,0,0,1);}
 void lid(vec3 p,vec3 e,vec3 skin,float shut,inout vec3 col){
- vec2 d=(p.xy-e.xy)/eyeS.xy;float r=dot(d,d),edge=mix(1.3,-.55+.3*d.x*d.x,shut),cover=ss(edge-.1,edge+.1,d.y)*ss(2.1,1.5,r);
+ vec2 d=(p.xy-e.xy)/eyeS.xy;float r=dot(d,d),edge=mix(1.3,-.55+.3*d.x*d.x,shut),cover=ss(edge-.1,edge+.1,d.y)*ss(1.75,1.1,r);
  float line=exp(-sq((d.y-edge)/.16))*ss(.05,.3,shut)*ss(1.25,.7,abs(d.x));
  col=mix(mix(col,skin,cover),vec3(.07,.05,.045),line*.8);}
 void main(){ivec2 t=ivec2(int(id&1023u)*2,int(id>>10u));uvec4 a=texelFetch(D,t,0),b=texelFetch(D,t+ivec2(1,0),0);
@@ -44,7 +44,7 @@ void main(){ivec2 t=ivec2(int(id&1023u)*2,int(id>>10u));uvec4 a=texelFetch(D,t,0
  uint part=b.w&255u;vec3 fur=vec3(uvec3(b.w>>8u,b.w>>16u,b.w>>24u)&255u)/255.;
  if(part==2u)lid(p,eyeL,fur,blink.x,c.rgb);if(part==3u)lid(p,eyeR,fur,blink.y,c.rgb);
  // mouth: what is below the lip line drops like a jaw, less and less towards its hinge; the corners follow the mood
- vec3 m=(p-mouth)/mouthS;float wide=ss(1.,.3,abs(m.x)),line=.2*m.x*m.x,hinge=ss(-1.,0.,m.z),drop=jaw.x*.9;
+ vec3 m=(p-mouth)/mouthS;float wide=ss(1.,.3,abs(m.x)),line=curve*m.x*m.x,hinge=ss(-1.,0.,m.z),drop=jaw.x*.9;
  if(part==1u){ // the inside fills exactly the gap that opens; it was stored as a unit square
   float o=ss(.05,.25,jaw.x);c.a*=o;p.y=mouth.y+mouthS.y*(line-m.y*drop*wide);
  }else{
@@ -169,7 +169,7 @@ export async function createRenderer(container, options = {}) {
     const f = H / (2 * Math.tan(fov / 2)), squint = 0.3 * c01(e.happy);
     gl.uniformMatrix4fv(U.V, false, V); gl.uniform2f(U.focal, f, f); gl.uniform2f(U.view, W, H); gl.uniform1f(U.near, 0.05);
     for (const k of ['neck', 'eyeL', 'eyeR', 'mouth', 'earL', 'earR']) gl.uniform3fv(U[k], r[k]);
-    gl.uniform4fv(U.neckR, r.neckRange); gl.uniform3fv(U.eyeS, r.eyeSize); gl.uniform3fv(U.mouthS, r.mouthSize); gl.uniform1f(U.earS, r.earSize);
+    gl.uniform4fv(U.neckR, r.neckRange); gl.uniform3fv(U.eyeS, r.eyeSize); gl.uniform3fv(U.mouthS, r.mouthSize); gl.uniform1f(U.earS, r.earSize); gl.uniform1f(U.curve, num(r.mouthCurve, 0.2));
     gl.uniform3f(U.head, yaw, tilt, roll); gl.uniform3f(U.body, num(bd.yaw) * 0.6, num(bd.lean) * 0.5, num(bd.roll));
     gl.uniform2f(U.blink, Math.max(c01(pose.blinkL), squint), Math.max(c01(pose.blinkR), squint));
     gl.uniform3f(U.jaw, m.open, m.round, m.smile); gl.uniform2f(U.ears, droop + flick, -droop - flick * 0.4);

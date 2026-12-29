@@ -6,11 +6,12 @@
 
 marks.json holds points on the front view that shot.mjs draws (0..1 from the left and top of the square picture):
   {"eyeL":[x,y],"eyeR":[x,y],"mouth":[x,y],"earL":[x,y],"earR":[x,y],"neck":[x,y],"chest":[x,y],
-   "eyeSize":0.02,"mouthSize":[0.05,0.04],"earSize":0.09,"jaw":0.12}
-L is the side on the left of the picture. An AI that can see the picture writes this file.
+   "eyeSize":0.02,"mouthSize":[0.05,0.04],"earSize":0.09,"jaw":0.12,"mouthCurve":0.2}
+L is the side on the left of the picture. mouthCurve: positive when the corners of the closed mouth are higher than its middle. An AI that can see the picture writes this file.
 """
 import argparse, base64, json, math
 import numpy as np
+from scipy.spatial import cKDTree
 
 FOV = 0.42  # the same as renderer-splat
 
@@ -53,7 +54,8 @@ def main():
     side = np.arctan2(xyz[:, 0] - np.median(xyz[:, 0]), xyz[:, 2] - np.median(xyz[:, 2])); solid = alpha > 0.3; light = rgb.mean(1)
     level = lambda a: np.average(light[solid], weights=np.exp((np.cos(side[solid] - a) - 1) * 6))
     angles = np.linspace(-np.pi, np.pi, 49); levels = np.array([level(a) for a in angles])
-    rgb = np.clip(rgb * np.interp(side, angles, np.clip(0.8 * level(0) / levels, 1, 1.8))[:, None], 0, 1)
+    gain = np.interp(side, angles, np.clip(0.8 * level(0) / levels, 1, 1.8)) - 1
+    rgb = np.clip(rgb * (1 + gain * np.clip(1.2 - 2 * light, 0, 1))[:, None], 0, 1)
     cov = np.einsum('nij,nj,nkj->nik', R, scale ** 2, R)
     size = 1.3 * max(1, 0.72 * unit * np.hypot(hi[0] - lo[0], hi[2] - lo[2]))
     centre = [0, 0.47, 0]
@@ -77,21 +79,25 @@ def main():
             r = np.linalg.norm((xyz - e)[:, :2], axis=1) / es; near = abs(xyz[:, 2] - e[2]) < es * 3
             eye = np.flatnonzero(near & (r < 1.5)); ring = np.flatnonzero(near & solid & (r > 1.35) & (r < 2.1) & (xyz[:, 2] > e[2] - es * 1.5) & (xyz[:, 1] < e[1] + es * 0.4))
             w = 1 / (np.linalg.norm(xyz[eye, None, :2] - xyz[None, ring, :2], axis=2) / es + 0.15) ** 4
-            skin = (w @ rgb[ring]) / w.sum(1, keepdims=True) * (0.93 + 0.14 * g.random((len(eye), 1)))
+            skin = (w @ rgb[ring]) / w.sum(1, keepdims=True) 
+            # and its texture: hairs mirrored from just outside the eye, taken from beside and below it
+            d = (xyz[eye] - e)[:, :2] / es; far = np.linalg.norm(d, axis=1, keepdims=True) + 1e-6; q = d / far * (1.5 + (1.5 - far) * 0.7)
+            q[:, 1] = np.where(q[:, 1] > 0.4, -q[:, 1], q[:, 1]); hair = np.flatnonzero(near & solid & (r > 1.35) & (r < 2.8) & (xyz[:, 2] > e[2] - es * 2))
+            skin = 0.5 * skin + 0.5 * rgb[hair[cKDTree((xyz[hair] - e)[:, :2] / es).query(q)[1]]]
             b = (np.clip(skin, 0, 1) * 255).astype(np.uint32); flag[eye] = part | b[:, 0] << 8 | b[:, 1] << 16 | b[:, 2] << 24
         neck = lift(k['neck'], q=50); chest = lift(k['chest'], q=50)
         neck[2] = float(np.median(xyz[solid & (abs(xyz[:, 1] - neck[1]) < 0.03), 2]))
         rig.update(eyeL=eL, eyeR=eR, mouth=mo, eyeSize=[es, es, es * 2.4], mouthSize=[ms[0], ms[1], k.get('jaw', ms[0] * 2.4)],
                    neck=neck, neckRange=[chest[1], neck[1] + (neck[1] - chest[1]) * 0.6, k.get('chin', 0.35), 0.02],
-                   earL=lift(k['earL'], q=50), earR=lift(k['earR'], q=50), earSize=k.get('earSize', 0.09))
+                   earL=lift(k['earL'], q=50), earR=lift(k['earR'], q=50), earSize=k.get('earSize', 0.09), mouthCurve=k.get('mouthCurve', 0.2))
         # the inside of the mouth: x is real, y runs 0..1 from the upper to the lower lip, and the shader stretches it over the gap
-        a, b = np.meshgrid(np.linspace(-1, 1, 36), np.linspace(0, 1, 18)); t = np.c_[a.ravel(), b.ravel(), g.uniform(-1, 1, a.size)]
+        a, b = np.meshgrid(np.linspace(-1, 1, 44), np.linspace(0, 1, 26)); t = np.c_[a.ravel(), b.ravel(), g.uniform(-1, 1, a.size)]
         depth = k.get('mouthDepth', 0.25)
         pos = np.stack([mo[0] + t[:, 0] * ms[0] * 0.8, mo[1] + t[:, 1] * ms[1], mo[2] - ms[0] * (depth + 0.5 * t[:, 0] ** 2 + 0.05 * t[:, 2])], 1)
         tongue = t[:, 1] > 0.5 + 1.1 * t[:, 0] ** 2
         col = np.where(tongue[:, None], [0.66, 0.33, 0.33], [0.14, 0.05, 0.05]) * (0.9 + 0.2 * g.random((len(t), 1)))
         xyz = np.vstack([xyz, pos]); alpha = np.r_[alpha, np.full(len(t), 0.95)]; rgb = np.vstack([rgb, col])
-        cov = np.concatenate([cov, np.repeat((np.eye(3) * (ms[0] * 0.06) ** 2)[None], len(t), 0)]); flag = np.r_[flag, np.ones(len(t), np.uint32)]
+        cov = np.concatenate([cov, np.repeat((np.eye(3) * (ms[0] * 0.075) ** 2)[None], len(t), 0)]); flag = np.r_[flag, np.ones(len(t), np.uint32)]
     n = len(xyz); d = np.zeros((n, 8), np.uint32)
     d[:, :3] = xyz.astype('<f4').view(np.uint32)
     c = (np.clip(np.c_[rgb, alpha], 0, 1) * 255 + 0.5).astype(np.uint8); d[:, 3] = np.ascontiguousarray(c).view(np.uint32)[:, 0]

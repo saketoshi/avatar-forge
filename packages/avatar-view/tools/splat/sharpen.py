@@ -66,7 +66,7 @@ def main(ply, cut, out):
     gy, gx = np.gradient(smooth, 2 / S / q[6])
     facing = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
     inside = ndimage.distance_transform_edt(ndimage.zoom(mask.astype(float), S / S0, order=1) > 0.6) / S
-    trust = np.clip((facing - 0.3) / 0.3, 0, 1) * np.clip((inside - 0.006) / 0.012, 0, 1) * w
+    trust = np.clip((facing - 0.3) / 0.3, 0, 1) * np.clip((inside - 0.012) / 0.014, 0, 1) * w
     N = 420  # dots across the picture
     a = (np.arange(N) + 0.5) / N; U, V = np.meshgrid(a, a); at = lambda m, o=1: ndimage.map_coordinates(m, [V.ravel() * m.shape[0] - .5, U.ravel() * m.shape[1] - .5], order=o, mode='nearest')
     k = at(np.nan_to_num(trust)); use = k > 0.15
@@ -84,6 +84,14 @@ def main(ply, cut, out):
     # generated Gaussians that poke through the new layer would show as grey spots
     u, v, z = project(xyz, q); where = [(v * 0.5 + 0.5) * S - .5, (u * 0.5 + 0.5) * S - .5]; see = lambda m: ndimage.map_coordinates(np.nan_to_num(m), where, order=1)
     own = (see(trust) < 0.6) | (z < see(smooth) - 0.001) | (z > see(smooth) + 0.06); p = {m: a[own] for m, a in p.items()}
+    # the outline caught light from the picture's background: give it the colour of the fur just behind or beside it
+    q3 = np.stack([p['x'], p['y'], p['z']], 1); tone = rgb[own]; u, v, z = project(canonical(p), q)
+    where = [(v * 0.5 + 0.5) * S - .5, (u * 0.5 + 0.5) * S - .5]; rim = see(inside) < 0.03
+    from scipy.spatial import cKDTree
+    good = np.flatnonzero(~rim & (p['opacity'] > 0)); near = cKDTree(q3[good]).query(q3[rim], k=24)[1]
+    calm = np.median(tone[good][near], axis=1); off = np.clip((tone[rim].mean(1) - calm.mean(1) - 0.06) / 0.12, 0, 1)[:, None]
+    fixed = tone.copy(); fixed[rim] = tone[rim] * (1 - off) + calm * off
+    for i in range(3): p[f'f_dc_{i}'] = (fixed[:, i] - 0.5) / 0.28209479177387814
     names = list(p); rows = np.concatenate([np.stack([p[m] for m in names], 1), np.stack([new[m] for m in names], 1)]).astype('<f4')
     head = 'ply\nformat binary_little_endian 1.0\nelement vertex %d\n%send_header\n' % (len(rows), ''.join(f'property float {m}\n' for m in names))
     open(out, 'wb').write(head.encode() + rows.tobytes()); print(out, len(p['x']), '+', n, f'{time.time() - t0:.1f}s')

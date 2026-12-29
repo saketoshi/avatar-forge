@@ -12,7 +12,7 @@ html,body{height:100%}
 body{margin:0;background:var(--field);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;transition:background .5s}
 main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);height:100%;max-width:1240px;margin:auto}
 #stage{position:relative;height:100%;cursor:grab;touch-action:pan-y}
-#stage::after{content:"";position:absolute;left:18%;right:18%;bottom:5.5%;height:7%;border-radius:50%;background:#2a1d1433;filter:blur(12px);z-index:0}
+#stage::after{content:"";position:absolute;left:18%;right:18%;bottom:9%;height:7%;border-radius:50%;background:#2a1d1433;filter:blur(12px);z-index:0}
 #stage canvas{position:relative;z-index:1}
 #load{position:absolute;inset:auto 0 45%;text-align:center}
 section{align-self:center;padding:16px 24px 16px 8px}
@@ -39,7 +39,7 @@ small{display:block;font-size:13px;margin-top:16px}
 <ul id="why"></ul>
 <div class="feel"><button id="talk">話す</button><button data-feel="happy">うれしい</button><button data-feel="sad">かなしい</button><button data-feel="surprised">びっくり</button></div>
 <nav id="pick" aria-label="動物を選ぶ"></nav>
-<small>横にドラッグすると回ります。人物はすべて架空です。声はまだ付けていません。</small>
+<small>横にドラッグすると回ります。ボタンを押すと声が出ます。人物はすべて架空で、絵と声はAIで作りました。</small>
 </section>
 </main>
 <script type="module" src="./animals-main.js"></script>
