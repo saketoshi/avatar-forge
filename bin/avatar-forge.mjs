@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import { shortlist } from "../src/animal.mjs";
 import { readPackage, writeZip } from "../src/archive.mjs";
 import { buildPackage } from "../src/build.mjs";
 import { createConversation } from "../src/conversation.mjs";
@@ -13,6 +14,7 @@ import { ILLUSTRATION, leakedEvidence, validatePackage } from "../src/validate.m
 const USAGE = `Usage:
   avatar-forge build <personality.json> <design.json> --out <folder> [--illustration <pack.json>] [--approved]
   avatar-forge seed <seed.json> --out <folder> [--illustration <pack.json>]
+  avatar-forge animal <seed.json or personality.json>
   avatar-forge validate <folder or zip> [--public]
   avatar-forge chat <folder or zip> [--say <text>] [--claude | --local <URL> [--model <name>]]
   avatar-forge demo <folder or zip>... --out <file.html> [--with-voice] [--with-3d] [--hosted]
@@ -74,6 +76,13 @@ function build(profile, design) {
 
 const commands = {
   build() { build(readJson(need(args[0], "the personality JSON")), readJson(need(args[1], "design.json"))); },
+  animal() {
+    const { person, from, animals, note } = shortlist(readJson(need(args[0], "a seed or personality JSON")), 8);
+    if (note) return console.log(note);
+    console.log(`Compared: ${from.map((a) => `${a} ${person[a].toFixed(1)}`).join(", ")}`);
+    for (const a of animals) console.log(`${a.distance.toFixed(2)}  ${a.id} (${a.ja}): ${a.known_for}`);
+    console.log("A start for choosing, not a diagnosis: the values of the animals are guesses about popular images.");
+  },
   seed() {
     const { profile, design } = expandSeed(readJson(need(args[0], "seed.json")));
     build(profile, design);

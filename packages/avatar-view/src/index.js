@@ -6,6 +6,7 @@ import { createRenderer as createIllust } from './renderer-illust/index.js';
 import { createRenderer as createMascot } from './renderer-mascot/index.js';
 import { createRenderer as createPhoto3d } from './renderer-photo3d/index.js';
 import { createRenderer as createHead3d } from './renderer-head3d/index.js';
+import { createRenderer as createSplat } from './renderer-splat/index.js';
 import { createRenderer as createPhotoface } from './renderer-photoface/index.js';
 
 export { AvatarController, STATES, EXPRESSION_NAMES, GESTURE_NAMES, DEFAULT_MOTION, motionFromPersonality, adaptAppearance };
@@ -34,7 +35,8 @@ export async function createAvatarView(container, options = {}) {
   if (options.look === 'classic') { appearance.style = 'mascot'; appearance.ink = 'bold'; }
   const reduced = options.reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const controller = new AvatarController({ seed: options.seed, reducedMotion: reduced, thinkingPose: options.thinkingPose, motion: options.motion || (options.personality ? motionFromPersonality(options.personality) : undefined) });
-  const make = options.createRenderer || (options.pack && options.pack.kind === 'photoface' ? createPhotoface : options.pack && options.pack.kind === 'head3d' ? createHead3d : options.pack && options.pack.kind === 'photo3d' ? createPhoto3d : options.pack ? createIllust : appearance.style === 'mascot' ? createMascot : create2d);
+  const drawers = { photoface: createPhotoface, head3d: createHead3d, splat: createSplat, photo3d: createPhoto3d };
+  const make = options.createRenderer || (options.pack ? drawers[options.pack.kind] || createIllust : appearance.style === 'mascot' ? createMascot : create2d);
   const renderer = await make(container, { appearance, transparent: !!options.transparent, pixelRatio: options.pixelRatio, vrmUrl: options.vrmUrl, pack: options.pack, framing: options.framing, zoom: options.zoom, preserveDrawingBuffer: options.preserveDrawingBuffer });
 
   let raf = 0;
