@@ -75,7 +75,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 7 G
 .venv/bin/python make_photoface.py portrait.png -o pack.json --name NAME --license LICENSE
 ```
 
-- Time and size: 310 seconds on 4 CPU cores without a GPU; the pack is about 2 MB.
+- Time and size: 310 to 340 seconds on 4 CPU cores without a GPU; packs are 2 to 3 MB. Tried on three invented people (a ponytail with a fringe, a long white beard, glasses); one observer compared enlarged frames with the source pictures and found no visible fault.
 - The mouth is a grid of openness by lip width, the eyelids a row per expression. The turn of the head bends the whole picture along movement measured from turned renderings, so there are no cut-outs and no seams.
 - `--frames all.npz` keeps the drawn pictures, and `--reuse` packs them again without drawing.
 - The picture: one fictional person (or the user themselves, with their agreement), facing the front, mouth closed, a plain background, 512 pixels or more. Never a real third party or an existing character.
