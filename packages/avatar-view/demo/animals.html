@@ -27,7 +27,7 @@ button{font:inherit;min-height:44px;padding:6px 16px;border:2px solid var(--ink)
 button[aria-pressed=true],#talk{background:var(--ink);color:#fff}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 small{display:block;font-size:13px;margin-top:16px}
-@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:46% auto;height:auto;min-height:100%}#stage{height:46vh}section{padding:4px 18px 24px}#say{min-height:3.4em}}
+@media(max-width:640px){main{display:block;height:auto}#stage{height:44vh}section{display:flex;flex-direction:column;padding:4px 16px 24px}h1{font-size:30px}#who{margin-bottom:8px}#say{min-height:3.3em;margin:0}#why{order:1;margin:16px 0 0}small{order:2}.feel,nav{gap:6px}button{font-size:14px;padding:4px 9px}}
 </style>
 </head>
 <body>

@@ -15,7 +15,7 @@ export const CAST = [
   { id: 'owl', voice: { voice_id: 'aya', speed: 0.95, dialect: 'standard', delivery: { pause: 1.2 } }, field: '#b9b4cc', kind: 'ふくろう', who: '水野千代、70代の元図書館司書',
     lines: ['まあ、ようこそ。お茶が冷めないうちに、どうぞ。', 'その本は、三番目の棚におりますよ。', 'ふふ、冗談ですよ。'],
     happy: 'お話しできて、うれしいこと。', sad: '二十年過ぎて返ってきた本に、押し花が挟んでありましたの。', surprised: 'あら、もうそんな時間ですか。',
-    why: [['性格', '物静かで品がある。少しいたずら好き'], ['知識', '本の置き場所をすべて覚えている'], ['口ぐせ', '真面目な顔で「冗談ですよ」']] },
+    why: [['性格', '物静かで品がある。少しいたずら好き'], ['知識', '本の置き場所をすべて覚えている。肩かけは書庫の冷えよけ'], ['口ぐせ', '真面目な顔で「冗談ですよ」']] },
 ];
 
 export const linesOf = (c) => [...c.lines.map((text) => ({ text, feel: 'relaxed' })), ...['happy', 'sad', 'surprised'].map((feel) => ({ text: c[feel], feel }))];

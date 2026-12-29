@@ -31,3 +31,12 @@ The first four rows were read as abstracts or summaries of the papers, not check
 - 14 different animals came first; 33 of 36 appeared in someone's top six. Two people share about 1 of 6 animals on average. So the list does tell people apart.
 - Removing any one trait kept the first animal within the top six in 53 of 60 runs, but in first place in only 24 of 60. So the list is good for narrowing and not for deciding: do not show the first one as "your animal".
 - Not measured: whether people see the person in the animal, and whether they like it. That needs human eyes.
+
+## Four animals made this way (2026-12-29)
+
+A baker (tanuki), a city clerk (meerkat), a ramen cook (brown bear) and a retired librarian (owl), all fictional, turn, talk and react in [the demo](../../packages/avatar-view/demo/animals.html).
+
+- Time for one animal on 4 CPU cores with AMX: picture about 75 s, 3D about 8 min, sharpening 5 to 8 s, plus reading the marks off a picture. Pack: about 5 MB.
+- Two of the six pictures that were made 3D were thrown away after looking: an owl whose glasses broke up and whose face was stern, and a "tanuki" that was plainly a raccoon. The picture decides the result, so look at it before spending eight minutes.
+- The front keeps the picture's fur. Sides and back are invented and smoother.
+- Only Claude has judged the look so far. Voices were not checked by ear, and speed on phones is not measured.
