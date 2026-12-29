@@ -1,7 +1,8 @@
 // Photo-face renderer: finished pictures of one face, drawn beforehand by a neural painter, blended in the browser.
 // No mesh and no cut-outs, so hair, ears, teeth and eyes stay as photographic as the source picture. The mouth is
-// a grid (how open x how wide) per mood, the eyelids are a row per expression, the gaze is a small grid, and the
-// head turns by bending the whole picture along measured movement fields. Packs come from tools/photoface.
+// a grid (how open x how wide) per mood, the eyelids are a row per expression, the gaze is a small grid. The head is
+// drawn from several directions; between two of them both pictures are bent along measured movement fields to the
+// same angle, and one fades into the other. Packs come from tools/photoface.
 // Same contract as the other renderers: render(pose, dt), no own rAF loop, no fetch. WebGL 2, no dependencies.
 
 const num = (v, d = 0) => (typeof v === 'number' && v === v ? v : d);
@@ -23,7 +24,7 @@ uniform vec3 turn;
 uniform vec4 boxL,boxU,boxG; // x0, y0, w, h in picture pixels
 uniform vec4 gridL,gridU,gridG; // columns, rows
 uniform vec2 L[${MAX_TILES}],U[${MAX_TILES}],G[4]; // tile, weight
-uniform float seed;uniform vec2 split; // from the eyes' pictures to the mouth's, top to bottom
+uniform float seed,front,share;uniform vec2 split; // from the eyes' pictures to the mouth's, top to bottom
 vec3 tile(sampler2D t,vec4 b,vec2 g,float i,vec2 p){
   vec2 q=clamp(p-b.xy,vec2(.5),b.zw-.5);
   return texture(t,(vec2(mod(i,g.x),floor(i/g.x+.001))*b.zw+q)/(g*b.zw)).rgb;}
@@ -47,11 +48,13 @@ void main(){
   if(k>0.){vec3 c=vec3(0.);for(int i=0;i<4;i++)if(G[i].y>0.)c+=(tile(look,boxG,gridG.xy,G[i].x,p)-n)*G[i].y;d+=c*k;}
   // the painter's own pictures inside the face, the source picture around it, joined by a wide soft edge:
   // switching pixel by pixel between the two leaves dashed lines along brows and hair
+  vec3 c=sharp(rest,p,place.zw)+d;
+  if(front>0.){
   vec2 a=min(boxL.xy,boxU.xy),b=max(boxL.xy+boxL.zw,boxU.xy+boxU.zw),e=min(p-a,b-p);
   float inside=smoothstep(0.,28.,min(e.x,e.y));
-  vec3 c=mix(sharp(base,p,place.zw),sharp(rest,p,place.zw)+d,inside);
+  c=mix(sharp(base,p,place.zw),c,inside);}
   c+=(fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453)-.5)*.004; // hides banding
-  o=vec4(c,1.);}`;
+  o=vec4(c,share);}`;
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -71,6 +74,14 @@ export function between(list, v) {
   return [[i, 1 - f], [i + 1, f]];
 }
 
+/** The step of the list nearest to v, staying where it was until v is clearly closer to another. */
+export function settleOn(list, v, now) {
+  let best = 0;
+  list.forEach((x, i) => { if (Math.abs(x - v) < Math.abs(list[best] - v)) best = i; });
+  if (now === undefined || best === now) return best;
+  return Math.abs(list[now] - v) - Math.abs(list[best] - v) > 0.2 * Math.abs(list[best] - list[now]) ? best : now;
+}
+
 /** Tiles and weights of the mouth sheet: every mood has the closed mouth first, then one row per opening. */
 export function mouthTiles(lower, open, wide, moods) {
   const out = [], per = 1 + (lower.open.length - 1) * lower.wide.length;
@@ -82,6 +93,13 @@ export function mouthTiles(lower, open, wide, moods) {
     }
   });
   return out;
+}
+
+/** The two drawn directions around an angle, [[index, share], [index, share]]: only halfway between them both are seen. */
+export function nearViews(views, yaw) {
+  if (views.length === 1) return [[0, 1], [0, 0]];
+  const [[a], [b, f]] = between(views.map((v) => v.yaw), yaw), x = clamp((f - 0.38) / 0.24, 0, 1), t = x * x * (3 - 2 * x);
+  return [[a, 1 - t], [b, t]];
 }
 
 function decode(b64) {
@@ -96,7 +114,7 @@ function decode(b64) {
  */
 export async function createRenderer(container, options = {}) {
   const pack = options.pack;
-  if (!pack || pack.kind !== 'photoface' || !pack.lower) throw new Error('renderer-photoface: options.pack must be a photoface pack');
+  if (!pack || pack.kind !== 'photoface' || !(pack.views && pack.views.length)) throw new Error('renderer-photoface: options.pack must be a photoface pack');
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   canvas.setAttribute('role', 'img');
@@ -117,33 +135,48 @@ export async function createRenderer(container, options = {}) {
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
 
+  const NAMES = ['base', 'rest', 'lower', 'upper', 'look', 'yaw', 'pitch', 'roll'];
+  NAMES.forEach((n, i) => gl.uniform1i(U(n), i));
   const textures = [];
-  const texture = (name, fill) => {
-    const t = gl.createTexture(), unit = textures.push(t) - 1;
-    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); fill();
+  const texture = (fill) => {
+    const t = gl.createTexture();
+    textures.push(t);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); fill();
     for (const k of ['MIN_FILTER', 'MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.LINEAR);
     for (const k of ['WRAP_S', 'WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.CLAMP_TO_EDGE);
-    gl.uniform1i(U(name), unit);
+    return t;
   };
-  const images = { base: pack.base, rest: pack.rest, lower: pack.lower.image, upper: pack.upper.image, look: pack.look.image };
-  const loaded = await Promise.all(Object.values(images).map(loadImage));
-  Object.keys(images).forEach((n, i) => texture(n, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, loaded[i])));
-  const F = pack.turn, raw = decode(F.data), cells = F.size * F.size;
-  ['yaw', 'pitch', 'roll'].forEach((n, axis) => {
-    const data = new Float32Array(cells * 4);
-    for (let i = 0; i < cells; i++) for (let c = 0; c < 4; c++) data[i * 4 + c] = raw[(axis * 2 + (c >> 1)) * cells * 2 + i * 2 + (c & 1)] / F.scale;
-    texture(n, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, F.size, F.size, 0, gl.RGBA, gl.FLOAT, data));
-  });
-  for (const [k, s] of [['L', pack.lower], ['U', pack.upper], ['G', pack.look]]) {
-    gl.uniform4f(U('box' + k), s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]);
-    gl.uniform4f(U('grid' + k), s.columns, s.rows, 0, 0);
-  }
+  const picture = async (src) => { const im = await loadImage(src); return texture(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im)); };
+  const base = await picture(pack.base);
+  const views = await Promise.all(pack.views.map(async (v) => {
+    const t = [base, ...await Promise.all([v.rest, v.lower.image, v.upper.image, v.look.image].map(picture))];
+    const F = v.turn, raw = decode(F.data), cells = F.size * F.size;
+    for (let axis = 0; axis < 3; axis++) {
+      const data = new Float32Array(cells * 4);
+      for (let i = 0; i < cells; i++) for (let c = 0; c < 4; c++) data[i * 4 + c] = raw[(axis * 2 + (c >> 1)) * cells * 2 + i * 2 + (c & 1)] / F.scale;
+      t.push(texture(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, F.size, F.size, 0, gl.RGBA, gl.FLOAT, data)));
+    }
+    return { ...v, textures: t, eye: { t: 1 } };
+  }));
+  const first = views[0].yaw, last = views[views.length - 1].yaw;
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   const PW = pack.width, PH = pack.height, eyesY = pack.landmarks.eyes[1] * PH, gap = pack.landmarks.mouth[1] * PH - eyesY;
   gl.uniform2f(U('split'), eyesY + gap * 0.25, eyesY + gap * 0.75);
   const centre = pack.landmarks.faceCenter;
   let W = 0, H = 0, disposed = false, zoom = num(options.zoom, 1), faceY = 0.42, wide = 0, frames = 0;
   const view = { s: 1, ox: 0, oy: 0 };
+  // Dragging sideways turns the head; it comes back to the front by itself.
+  const hand = { x: null, turn: 0, goal: 0, wait: 0 };
+  const grab = (e) => { hand.x = e.clientX + hand.goal * 5; };
+  const drag = (e) => { if (hand.x !== null) { hand.goal = clamp((hand.x - e.clientX) / 5, first, last); hand.wait = 1.5; } };
+  const drop = () => { hand.x = null; };
+  if (views.length > 1) {
+    canvas.style.touchAction = 'pan-y'; canvas.style.cursor = 'grab';
+    canvas.addEventListener('pointerdown', grab);
+    window.addEventListener('pointermove', drag, { passive: true });
+    for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, drop);
+  }
   function layout() {
     const dpr = Math.min(num(options.pixelRatio, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1), 2);
     const w = Math.max(1, Math.round(container.clientWidth * dpr)), h = Math.max(1, Math.round(container.clientHeight * dpr));
@@ -162,8 +195,10 @@ export async function createRenderer(container, options = {}) {
     gl.uniform2fv(U(name + '[0]'), v);
   };
 
-  function render(pose) {
+  function render(pose, dt = 1 / 60) {
     if (disposed) return;
+    if (hand.x === null && (hand.wait -= dt) < 0) hand.goal = 0;
+    hand.turn += (hand.goal - hand.turn) * (1 - Math.exp(-dt / (hand.x === null && !hand.goal ? 0.4 : 0.1)));
     const p = pose || {}, e = p.expr || {}, m = p.mouth || {}, hd = p.head || {}, bd = p.body || {};
     // mouth
     let sum = 0, open = 0, w = 0;
@@ -172,29 +207,47 @@ export async function createRenderer(container, options = {}) {
     if (sum > 0.03) wide += (w / sum - wide) * 0.35; // lips change shape a little slower than the jaw
     const happy = c01(num(e.happy) + 0.45 * num(e.relaxed)), sad = c01(e.sad), angry = c01(e.angry), surprised = c01(e.surprised);
     const smile = happy, down = clamp(0.8 * sad + 0.7 * angry, 0, 1 - smile);
-    send('L', mouthTiles(pack.lower, c01(open + 0.16 * surprised), wide, [1 - smile - down, smile, down]), MAX_TILES);
+    open = c01(open + 0.16 * surprised);
     // eyes and brows; lids move fast, so one picture at a time mostly, which avoids double lashes
     const total = Math.max(1, happy + sad + angry + surprised), shares = [0, happy / total, sad / total, angry / total, surprised / total];
     shares[0] = 1 - shares[1] - shares[2] - shares[3] - shares[4];
-    const shut = Math.max(c01(p.blinkL), c01(p.blinkR)) * 1.05, n = pack.upper.shut.length, eyes = [];
+    const shut = Math.max(c01(p.blinkL), c01(p.blinkR)) * 1.05;
     const settle = clamp(shut * 4, 0, 1), main = shares.indexOf(Math.max(...shares)); // half-closed lids of two moods would show double
     shares.forEach((q, i) => { shares[i] = q + ((i === main ? 1 : 0) - q) * settle; });
-    shares.forEach((q, i) => { if (q > 0.004) for (const [j, b] of between(pack.upper.shut, shut)) if (b > 0.2) eyes.push([i * n + j, q * (b > 0.8 ? 1 : (b - 0.2) / 0.6)]); });
-    send('U', eyes, MAX_TILES);
-    // gaze, only while the eyes are open
-    const seen = clamp(1 - shut * 1.6, 0, 1), look = [];
-    for (const [i, x] of between(pack.look.x, clamp(num(p.gazeX), -1, 1))) for (const [j, y] of between(pack.look.y, clamp(num(p.gazeY), -1, 1))) if (x * y * seen > 0) look.push([j * pack.look.x.length + i, x * y * seen]);
-    send('G', look, 4);
-    // the picture bends well only for small turns
-    const deg = 180 / Math.PI, T = F.degrees;
-    gl.uniform3f(U('turn'),
-      clamp(-(num(hd.yaw) + 0.4 * num(bd.yaw)) * deg * 0.6, -8, 8) / T.yaw,
-      clamp((num(hd.pitch) + 0.3 * num(bd.lean)) * deg * 0.6, -7, 7) / T.pitch,
-      clamp((num(hd.roll) + 0.5 * num(bd.roll)) * deg * 0.6, -6, 6) / T.roll);
+    const deg = 180 / Math.PI;
+    const yaw = clamp(hand.turn - (num(hd.yaw) + 0.4 * num(bd.yaw)) * deg, first - 6, last + 6);
+    const pitch = clamp((num(hd.pitch) + 0.3 * num(bd.lean)) * deg * 0.6, -7, 7), roll = clamp((num(hd.roll) + 0.5 * num(bd.roll)) * deg * 0.6, -6, 6);
+    const gazeX = clamp(num(p.gazeX), -1, 1), gazeY = clamp(num(p.gazeY), -1, 1), seen = clamp((0.42 - shut) / 0.1, 0, 1); // all or nothing, as two irises would show
+
     gl.uniform4f(U('view'), W, H, view.s, 1 + c01(p.breath) * 0.004);
     gl.uniform4f(U('place'), view.ox, view.oy, PW, PH);
     gl.uniform1f(U('seed'), (frames++ % 61) * 1.37);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const draw = (v, share) => {
+      v.textures.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+      for (const [k, b] of [['L', v.lower], ['U', v.upper], ['G', v.look]]) {
+        gl.uniform4f(U('box' + k), b.box[0], b.box[1], b.box[2] - b.box[0], b.box[3] - b.box[1]);
+        gl.uniform4f(U('grid' + k), b.columns, b.rows, 0, 0);
+      }
+      send('L', mouthTiles(v.lower, open, wide, [1 - smile - down, smile, down]), MAX_TILES);
+      const n = v.upper.shut.length, eyes = [], look = [];
+      shares.forEach((q, i) => { if (q > 0.004) for (const [j, b] of between(v.upper.shut, shut)) if (b > 0.2) eyes.push([i * n + j, q * (b > 0.8 ? 1 : (b - 0.2) / 0.6)]); });
+      send('U', eyes, MAX_TILES);
+      // eyes jump from place to place; two irises on top of each other would look grey
+      const eye = v.eye, x = settleOn(v.look.x, gazeX, eye.x), y = settleOn(v.look.y, gazeY, eye.y), at = y * v.look.x.length + x;
+      if (at !== eye.at) { eye.from = eye.at ?? at; eye.at = at; eye.x = x; eye.y = y; eye.t = 0; }
+      eye.t = Math.min(1, eye.t + dt / 0.05);
+      look.push([eye.at, eye.t * seen]);
+      if (eye.t < 1) look.push([eye.from, (1 - eye.t) * seen]);
+      send('G', look, 4);
+      const T = v.turn.degrees;
+      gl.uniform3f(U('turn'), (yaw - v.yaw) / T.yaw, pitch / T.pitch, roll / T.roll);
+      gl.uniform1f(U('front'), v.yaw === 0 ? 1 : 0);
+      gl.uniform1f(U('share'), share);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const [from, to] = nearViews(views, yaw);
+    if (to[1] < 1) draw(views[from[0]], 1);
+    if (to[1] > 0) draw(views[to[0]], to[1]);
   }
 
   return {
@@ -205,6 +258,8 @@ export async function createRenderer(container, options = {}) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      window.removeEventListener('pointermove', drag);
+      for (const n of ['pointerup', 'pointercancel']) window.removeEventListener(n, drop);
       for (const t of textures) gl.deleteTexture(t);
       gl.deleteBuffer(vbo); gl.deleteProgram(prog);
       const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();

@@ -3,8 +3,8 @@
 
   python make_photoface.py portrait.png -o face.json --name "Name" --license MIT
 
-LivePortrait (MIT) redraws the picture once for every mouth shape, eyelid position and expression, and shows how
-the head turns. The browser only blends the finished pictures, so nobody who talks to the character needs a GPU.
+LivePortrait (MIT) redraws the picture for every mouth shape, eyelid position and expression, from the front and
+with the head turned to both sides. The browser only blends the finished pictures, so nobody who talks to the character needs a GPU.
 The picture must show an invented person, or yourself. Run fetch_models.py first.
 """
 import argparse, base64, io, json, os, sys, time
@@ -20,7 +20,9 @@ OPEN = [0, 0.13, 0.27, 0.43, 0.61, 0.8, 1]  # how far the mouth is open
 WIDE = [-1, -0.5, 0, 0.5, 1]  # rounded lips ... spread lips
 SHUT = [0, 0.26, 0.52, 0.78, 1.05]  # eyelids
 LOOK_X, LOOK_Y = [-1, -0.5, 0, 0.5, 1], [-1, 0, 1]
-TURN = {"yaw": 6.0, "pitch": 5.0, "roll": 5.0}  # degrees; the browser scales the movement between and slightly beyond
+SIDES = [-36, -18, 18, 36]  # the head also drawn turned this many degrees, with fewer shapes than from the front
+SIDE_OPEN, SIDE_WIDE, SIDE_SHUT, SIDE_LOOK = [0, 0.4, 1], [-1, 0, 1], [0, 0.5, 1.05], [-1, 0, 1]
+TURN = {"yaw": 9.0, "pitch": 5.0, "roll": 5.0}  # degrees; the browser scales the movement between and slightly beyond
 FIELD = 128
 
 
@@ -154,45 +156,57 @@ def sheet(frames, area):
     return {"box": area, "columns": columns, "rows": len(tiles) // columns, "image": picture(np.vstack([np.hstack(tiles[i:i + columns]) for i in range(0, len(tiles), columns)]))}
 
 
-def draw_all(portrait, took):
-    """Every picture the pack needs, drawn by the network (about 2 seconds each on four CPU cores)."""
-    source, points, eye = frame(np.asarray(Image.open(portrait).convert("RGB")))
-    painter = Painter(source, eye)
-    took("saw the picture")
-    draw, place = painter.draw, painter.place
-    rest = draw(painter.rest)
-    lower = []
-    for mood in MOODS.values():
-        lower += [draw(place(mood() + mouth(o, w))) for o, w in [(0, 0)] + [(o, w) for o in OPEN[1:] for w in WIDE]]
-    took(f"drew {len(lower)} mouths")
-    upper = [draw(place(move(), shut=lids + (1 - max(lids, 0)) * s if s else lids)) for move, lids in BROWS.values() for s in SHUT]
-    look = [draw(place(gaze(x, y))) if x or y else rest for y in LOOK_Y for x in LOOK_X]
-    took(f"drew {len(upper) + len(look)} eyes")
+def draw_view(painter, side, took):
+    """The pictures of one direction of the head. All of them are measured against its resting picture."""
+    draw = painter.draw
+    place = lambda move=0, shut=0, yaw=0, **turn: painter.place(move, shut, yaw=side + yaw, **turn)
+    open_, wide, shut, look_x, look_y = (SIDE_OPEN, SIDE_WIDE, SIDE_SHUT, SIDE_LOOK, SIDE_LOOK) if side else (OPEN, WIDE, SHUT, LOOK_X, LOOK_Y)
+    rest = draw(place())
+    lower = [draw(place(mood() + mouth(o, w))) for mood in MOODS.values() for o, w in [(0, 0)] + [(o, w) for o in open_[1:] for w in wide]]
+    upper = [draw(place(move(), lids + (1 - max(lids, 0)) * s if s else lids)) for move, lids in BROWS.values() for s in shut]
+    look = [draw(place(gaze(x, y))) if x or y else rest for y in look_y for x in look_x]
     fields = []
     for axis, degrees in TURN.items():
         plus, minus = (bend(rest, draw(place(**{axis: s * degrees}))) for s in (1, -1))
         fields += [(plus - minus) / 2, (plus + minus) / 2]  # the part that follows the angle, and the part that follows its square
-    took("measured how the head turns")
-    return {"source": source, "points": points, "rest": rest, "lower": np.stack(lower), "upper": np.stack(upper), "look": np.stack(look), "fields": np.stack(fields)}
+    took(f"drew the head turned {side} degrees: {len(lower)} mouths, {len(upper) + len(look)} eyes")
+    return {f"{side}/{k}": np.stack(v) for k, v in {"rest": rest, "lower": lower, "upper": upper, "look": look, "fields": fields}.items()}
+
+
+def draw_all(portrait, sides, took):
+    """Every picture the pack needs, drawn by the network (about 2 seconds each on four CPU cores)."""
+    source, points, eye = frame(np.asarray(Image.open(portrait).convert("RGB")))
+    painter = Painter(source, eye)
+    took("saw the picture")
+    drawn = {"source": source, "points": points}
+    for side in [0, *sides]:
+        drawn |= draw_view(painter, side, took)
+    return drawn
 
 
 def pack(drawn, opt):
-    source, points, rest, lower, upper, look, fields = (drawn[k] for k in ("source", "points", "rest", "lower", "upper", "look", "fields"))
-    small = np.stack([cv2.resize(f, (FIELD, FIELD), interpolation=cv2.INTER_AREA) for f in fields])
+    points = drawn["points"]
     centre = lambda *i: (points[list(i)].mean(0) / SIDE).round(4).tolist()
     mouth_y, eyes_y, chin_y, top_y = (centre(*i)[1] for i in ((13, 14), (159, 145, 386, 374), (152,), (10,)))
     face = chin_y - top_y
-    # The mouth pictures count from below the eyes down, the eye pictures from the mouth up; the renderer blends between.
-    lower_box = box(lower, rest, eyes_y, chin_y + 0.22 * face)
-    upper_box = box(upper, rest, top_y - 0.1 * face, mouth_y)
-    look_box = box(look, rest, eyes_y - 0.2 * face, mouth_y)
+
+    def view(side):
+        rest, lower, upper, look, fields = (drawn[f"{side}/{k}"] for k in ("rest", "lower", "upper", "look", "fields"))
+        open_, wide, shut, look_x, look_y = (SIDE_OPEN, SIDE_WIDE, SIDE_SHUT, SIDE_LOOK, SIDE_LOOK) if side else (OPEN, WIDE, SHUT, LOOK_X, LOOK_Y)
+        small = np.stack([cv2.resize(f, (FIELD, FIELD), interpolation=cv2.INTER_AREA) for f in fields])
+        # The mouth pictures count from below the eyes down, the eye pictures from the mouth up; the renderer blends between.
+        return {
+            "yaw": side, "rest": picture(rest, 95),
+            "lower": {**sheet(lower, box(lower, rest, eyes_y, chin_y + 0.22 * face)), "open": open_, "wide": wide, "moods": list(MOODS)},
+            "upper": {**sheet(upper, box(upper, rest, top_y - 0.1 * face, mouth_y)), "shut": shut, "moods": list(BROWS)},
+            "look": {**sheet(look, box(look, rest, eyes_y - 0.2 * face, mouth_y)), "x": look_x, "y": look_y},
+            "turn": {"degrees": TURN, "size": FIELD, "scale": 64, "data": base64.b64encode(np.round(small * 64).astype("<i2").tobytes()).decode()},
+        }
+
+    sides = sorted(int(k.split("/")[0]) for k in drawn if k.endswith("/rest") and abs(int(k.split("/")[0])) <= opt.turn)
     return {
         "kind": "photoface", "name": opt.name, "width": SIDE, "height": SIDE,
-        "base": picture(source, 95), "rest": picture(rest, 95),
-        "lower": {**sheet(lower, lower_box), "open": OPEN, "wide": WIDE, "moods": list(MOODS)},
-        "upper": {**sheet(upper, upper_box), "shut": SHUT, "moods": list(BROWS)},
-        "look": {**sheet(look, look_box), "x": LOOK_X, "y": LOOK_Y},
-        "turn": {"degrees": TURN, "size": FIELD, "scale": 64, "data": base64.b64encode(np.round(small * 64).astype("<i2").tobytes()).decode()},
+        "base": picture(drawn["source"], 95), "views": [view(side) for side in sides],
         "landmarks": {"faceCenter": centre(1, 168), "mouth": centre(13, 14), "eyes": centre(159, 145, 386, 374), "chin": centre(152), "top": centre(10)},
         "meta": {"look": opt.look, "style": "photoreal", "license": opt.license, "tool": "packages/avatar-view/tools/photoface"},
     }
@@ -207,6 +221,7 @@ def main():
     args.add_argument("--license", default="unknown", help="license of the picture, written into the package")
     args.add_argument("--frames", help="also keep the drawn pictures in this .npz file")
     args.add_argument("--reuse", action="store_true", help="do not draw; pack the pictures kept by --frames again")
+    args.add_argument("--turn", type=int, choices=[0, 18, 36], default=36, help="how far the head is drawn turned to each side; 0 takes under half the time. Look at the result: some people hold up to 36 degrees, others only to 18")
     opt = args.parse_args()
     started = time.time()
     took = lambda what: print(f"{time.time() - started:5.1f}s  {what}", flush=True)
@@ -214,7 +229,7 @@ def main():
     if opt.reuse:
         drawn = dict(np.load(opt.frames))
     else:
-        drawn = draw_all(opt.portrait, took)
+        drawn = draw_all(opt.portrait, [s for s in SIDES if abs(s) <= opt.turn], took)
         if opt.frames:
             np.savez(opt.frames, **drawn)
     Path(opt.out).write_text(json.dumps(pack(drawn, opt)))

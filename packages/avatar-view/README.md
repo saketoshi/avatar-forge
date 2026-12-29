@@ -66,7 +66,7 @@ npm run build   # dist/avatar-view-photo3d.html (1 file)
 
 ### Photo-like face from one picture (photoface)
 
-The recommended look. `tools/photoface/make_photoface.py` has [LivePortrait](https://github.com/KlingTeam/LivePortrait) (MIT) redraw one front-facing picture about 140 times: every mouth shape in three moods, eyelids and brows in five expressions, and directions of the eyes. `src/renderer-photoface/` (WebGL 2, no external library) blends these finished pictures, so hair, teeth and eyes stay photographic and whoever talks to the character needs no GPU server.
+The recommended look. `tools/photoface/make_photoface.py` has [LivePortrait](https://github.com/KlingTeam/LivePortrait) (MIT) redraw one front-facing picture about 340 times: mouth shapes in three moods, eyelids and brows in five expressions, and directions of the eyes, seen from the front and with the head turned 18 and 36 degrees to each side. `src/renderer-photoface/` (WebGL 2, no external library) blends these finished pictures, so hair, teeth and eyes stay photographic and whoever talks to the character needs no GPU server.
 
 ```sh
 cd tools/photoface
@@ -75,11 +75,12 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # about 7 G
 .venv/bin/python make_photoface.py portrait.png -o pack.json --name NAME --license LICENSE
 ```
 
-- Time and size: 310 to 340 seconds on 4 CPU cores without a GPU; packs are 2 to 3 MB. Tried on three invented people (a ponytail with a fringe, a long white beard, glasses); one observer compared enlarged frames with the source pictures and found no visible fault.
-- The mouth is a grid of openness by lip width, the eyelids a row per expression. The turn of the head bends the whole picture along movement measured from turned renderings, so there are no cut-outs and no seams.
-- `--frames all.npz` keeps the drawn pictures, and `--reuse` packs them again without drawing.
+- Time and size: about 12 minutes on 4 CPU cores without a GPU, pack about 8 MB. With `--turn 0`, 5 to 6 minutes and 2 to 3 MB, and the head turns only about 6 degrees.
+- The mouth is a grid of openness by lip width, the eyelids a row per expression. Between two drawn directions of the head, both pictures are bent along measured movement to the same angle and one fades into the other, so there are no cut-outs and no seams. Dragging sideways turns the head.
+- How far the head may turn depends on the person, because one picture does not show the sides. The baker with a ponytail held at 36 degrees; a man with short white hair was fine at 18 but at 36 got loose hair behind the neck that he does not have. Look at both sides, and use `--turn 18` when 36 fails.
+- `--frames all.npz` keeps the drawn pictures, and `--reuse` packs them again without drawing, for example with a smaller `--turn`.
 - The picture: one fictional person (or the user themselves, with their agreement), facing the front, mouth closed, a plain background, 512 pixels or more. Never a real third party or an existing character.
-- Limits: head and shoulders only, small turns only (about 8 degrees), and both eyes blink together. It is drawn at 512 pixels, so it gets soft when shown much larger. The frame rate on phones has not been measured.
+- Limits: head and shoulders only, up to 36 degrees to each side at best, and both eyes blink together. These are pictures, not a 3D shape: there is no profile, back or free camera. It is drawn at 512 pixels, so it gets soft when shown much larger. The frame rate on phones has not been measured.
 - Label it on screen as "a fictional person made with AI".
 
 ### Real 3D head from one picture (head3d)
