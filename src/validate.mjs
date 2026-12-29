@@ -60,8 +60,8 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     try { pack = JSON.parse(textOf(ILLUSTRATION)); } catch { errors.push(`${ILLUSTRATION} is not readable as JSON`); }
     const size = (v) => Number.isInteger(v) && v > 0 && v <= 4096;
     const flat = pack?.layers && typeof pack.layers === "object";
-    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "head3d" ? headMesh(pack, picture) : pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: not in the form of an illustration pack (needs width, height, base, landmarks, and layers, a photo3d mesh or a head3d head)`);
-    if (pack && outside({ ...pack, meta: null, ...(pack.kind === "head3d" && { head: null, relief: null, plate: null }) })) errors.push(`${ILLUSTRATION}: points to an external image or to data that is not an image`);
+    if (pack !== null && !(size(pack?.width) && size(pack.height) && picture(pack.base) && pack.landmarks && typeof pack.landmarks === "object" && (pack.kind === "photoface" ? facePictures(pack, picture) : pack.kind === "head3d" ? headMesh(pack, picture) : pack.kind === "photo3d" ? photoMesh(pack) : flat))) errors.push(`${ILLUSTRATION}: not in the form of an illustration pack (needs width, height, base, landmarks, and layers, a photo3d mesh, a head3d head or photoface pictures)`);
+    if (pack && outside({ ...pack, meta: null, ...(pack.kind === "head3d" && { head: null, relief: null, plate: null }), ...(pack.kind === "photoface" && { turn: null }) })) errors.push(`${ILLUSTRATION}: points to an external image or to data that is not an image`);
   }
 
   if (persona.consent.status === "pending") {
@@ -69,6 +69,21 @@ export function validatePackage(files, { visibility = "private" } = {}) {
     (visibility === "public" ? errors : warnings).push(message);
   }
   return { errors, warnings };
+}
+
+/** A photoface pack: sheets with one picture for each step of their lists, and movement fields of the stated size. */
+function facePictures({ width, height, rest, lower, upper, look, turn, landmarks }, picture) {
+  const rising = (list) => Array.isArray(list) && list.length >= 2 && list.length <= 32 && list.every((v, i) => Number.isFinite(v) && (i === 0 || v > list[i - 1]));
+  const count = (v) => Number.isInteger(v) && v > 0 && v <= 256;
+  const sheet = (s, needed) => count(s?.columns) && count(s.rows) && s.columns * s.rows >= needed && picture(s.image)
+    && Array.isArray(s.box) && s.box.length === 4 && s.box.every(Number.isInteger) && s.box[0] >= 0 && s.box[1] >= 0 && s.box[2] > s.box[0] && s.box[3] > s.box[1] && s.box[2] <= width && s.box[3] <= height;
+  const point = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => n >= 0 && n <= 1);
+  const base64 = (text, bytes) => typeof text === "string" && /^[A-Za-z0-9+/]+=*$/.test(text) && Buffer.from(text, "base64").length === bytes;
+  return picture(rest) && rising(lower?.open) && rising(lower.wide) && lower.moods?.length === 3 && sheet(lower, 3 * (1 + (lower.open.length - 1) * lower.wide.length))
+    && rising(upper?.shut) && upper.moods?.length === 5 && sheet(upper, 5 * upper.shut.length)
+    && rising(look?.x) && rising(look.y) && sheet(look, look.x.length * look.y.length)
+    && Number.isInteger(turn?.size) && turn.size >= 2 && turn.size <= 512 && turn.scale > 0 && ["yaw", "pitch", "roll"].every((k) => turn.degrees?.[k] > 0) && base64(turn.data, turn.size ** 2 * 24)
+    && ["faceCenter", "mouth", "eyes"].every((k) => point(landmarks[k])) && landmarks.mouth[1] > landmarks.eyes[1];
 }
 
 /** A head3d pack: base64 arrays of matching lengths, and no index that names a point that is not there. */
