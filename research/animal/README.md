@@ -45,7 +45,7 @@ A baker (tanuki), a city clerk (meerkat), a ramen cook (brown bear) and a retire
 
 The person asked that users can later have their own AI put clothes and belongings on the animal, and that it is shown at about a quarter of the size.
 
-- The bodies were redrawn bare from the same pictures (about 115 s each), and everything worn is data: seven shapes fixed to places on the animal. Eleven ready-made things were tried on all four animals. Santa clothes, a crown with a cape, a guitar and a shirt with tie and umbrella were written from the guide alone and tried on two or three animals.
+- The bodies were redrawn bare from the same pictures (about 115 s each), and everything worn is data: seven shapes fixed to places on the animal. Ten of the eleven ready-made things were put on at least two of the animals, the flower only on the first bodies. Santa clothes, a crown with a cape, a guitar and a shirt with tie and umbrella were written from the guide alone and tried on two or three animals.
 - Mistakes found by looking and fixed: things sinking into clothes or fur, a head coming through a hat, a headphone band standing on the ears, glasses vanishing when a large sweater used up the point limit.
-- At about 160 CSS pixels, drawn at double size, softness of the fur is hardly visible. On a phone screen this is still a third of the height.
+- At about 160 CSS pixels, drawn at double size, softness of the fur is hardly visible.
 - Not done: paws do not grip, sleeves are not separate from the body (clothes look like ponchos on arms), dressing has not been timed on a phone. In the demo the request to the AI was tested with a stand-in answer, not with a live model.

@@ -144,7 +144,7 @@ export function dress(pack, data, body, outfit) {
         if (raw.round) pr = curve(pr.map((q) => [...q, 0]), false, s * 2).map((q) => [Math.max(0, q[0]), q[1]]);
         if (name === 'headTop') { // the crown of the head goes into the hat instead of through it
           const low = Math.min(...pr.map((q) => q[1])), brim = Math.max(...pr.map((q) => q[0])), wide = (y) => { let r = 0; for (let i = 0; i + 1 < pr.length; i++) { const [a, b] = [pr[i], pr[i + 1]]; if ((a[1] - y) * (b[1] - y) <= 0) r = r ? Math.min(r, Math.max(a[0], b[0])) : Math.max(a[0], b[0]); } return r; };
-          for (let i = 0; i < pack.count; i++) { const y = (at[i * 8 + 1] - spot[1]) / K - off[1]; if (y > low + 0.02 && Math.hypot((at[i * 8] - spot[0]) / K - off[0] * side, (at[i * 8 + 2] - spot[2]) / K - off[2]) < wide(y) + (brim > wide(y) + 0.14 ? 0.14 : 0.07)) hide[i] = 1; }
+          for (let i = 0; i < pack.count; i++) { const y = (at[i * 8 + 1] - spot[1]) / K - off[1]; const p = [at[i * 8], at[i * 8 + 1], at[i * 8 + 2]], ear = [spots.earL, spots.earR].some((e) => Math.hypot(p[0] - e[0], p[1] - e[1]) < body.rig.earSize * 1.1); if (!ear && y > low + 0.02 && Math.hypot((at[i * 8] - spot[0]) / K - off[0] * side, (at[i * 8 + 2] - spot[2]) / K - off[2]) < wide(y) + (brim > wide(y) + 0.14 ? 0.14 : 0.07)) hide[i] = 1; }
         }
         let run = 0;
         for (let i = 0; i + 1 < pr.length; i++) { const [a, b] = [pr[i], pr[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(len / s)); if (len < 1e-6) continue;
