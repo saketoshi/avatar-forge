@@ -95,6 +95,8 @@ export async function createAvatarView(container, options = {}) {
     setViseme: (v) => controller.setViseme(v),
     setMotionProfile: (m) => controller.setMotionProfile(m),
     lookAt: (x, y, hold) => controller.lookAt(x, y, hold),
+    /** Splat animals only: put on clothes and belongings described as data (src/renderer-splat/outfit-guide.js); null takes them off. */
+    setOutfit: (outfit) => (renderer.setOutfit ? renderer.setOutfit(outfit) : ['this kind of avatar cannot be dressed']),
     wink: (side) => controller.wink(side),
     step,
     start,
