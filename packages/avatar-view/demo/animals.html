@@ -3,44 +3,64 @@
 <head>
 <meta charset="utf-8">
 <title>人から生まれた動物たち</title>
-<meta name="claude:search" content="架空の人物の性格、知識、口ぐせから作った動物のキャラクターが、立体で動いて話すページ。動物を選び、ドラッグして回し、気持ちを変えて反応を見る。">
+<meta name="claude:search" content="架空の人物の性格、知識、口ぐせから作った小さな立体の動物が、話して動くページ。言葉でAIに頼むと、服、帽子、眼鏡、持ち物を付け替えられる。動物の着せ替え、アバターの衣装、3Dキャラクター。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light;--ink:#2a1d14;--field:#e9b872}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--field);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;transition:background .5s}
-main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);height:100%;max-width:1240px;margin:auto}
-#stage{position:relative;height:100%;cursor:grab;touch-action:pan-y}
-#stage::after{content:"";position:absolute;left:18%;right:18%;bottom:9%;height:7%;border-radius:50%;background:#2a1d1433;filter:blur(12px);z-index:0}
+body{margin:0;min-height:100vh;background:var(--field);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;transition:background .5s}
+main{max-width:860px;margin:auto;padding:20px 20px 32px}
+h2{font-size:14px;margin:16px 0 -6px}
+header{margin-top:18px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+h1{font-size:34px;line-height:1.1;margin:0}
+header p{margin:0}
+#scene{display:flex;align-items:center;justify-content:center;gap:8px;min-height:300px}
+#stage{position:relative;flex:none;width:calc(var(--h,160px)*1.55);height:calc(var(--h,160px)*1.6);cursor:grab}
+#stage::after{content:"";position:absolute;left:24%;right:24%;bottom:13%;height:7%;border-radius:50%;background:#2a1d1440;filter:blur(6px);z-index:0}
 #stage canvas{position:relative;z-index:1}
-#load{position:absolute;inset:auto 0 45%;text-align:center}
-section{align-self:center;padding:16px 24px 16px 8px}
-h1{font-size:clamp(30px,4.4vw,48px);line-height:1.1;margin:0}
-#who{margin:4px 0 18px}
-#say{font-size:clamp(18px,2.1vw,22px);font-weight:700;min-height:4.8em;margin:0 0 14px}
-#why{margin:0 0 18px;padding:0;list-style:none}
-#why li{padding:6px 0;border-top:1px solid #2a1d1440}
-b{font-weight:700}
-nav,.feel{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#load{position:absolute;inset:45% -40px auto;text-align:center}
+#say{position:relative;max-width:22em;margin:0 0 40px;padding:14px 18px;border-radius:20px;background:#fffdf8;font-size:18px;font-weight:700}
+#say:empty{visibility:hidden}
+#say::before{content:"";position:absolute;left:-9px;top:55%;border:10px solid transparent;border-right-color:#fffdf8;border-left:0}
+form{display:flex;gap:8px}
+#ask{flex:1;font:inherit;padding:10px 16px;border:2px solid var(--ink);border-radius:24px;background:#fffdf8;color:inherit}
 button{font:inherit;min-height:44px;padding:6px 16px;border:2px solid var(--ink);border-radius:22px;background:none;color:inherit;cursor:pointer}
-button[aria-pressed=true],#talk{background:var(--ink);color:#fff}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true],.main{background:var(--ink);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:is(button,input,textarea,summary):focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+#note{margin:8px 4px 0}#note:empty{display:none}
+#why{margin:18px 0 0;padding:0;list-style:none}
+#why li{padding:6px 0;border-top:1px solid #2a1d1440}
+label{display:flex;gap:10px;align-items:center}
+input[type=range]{width:150px;accent-color:var(--ink);height:44px}
+details{margin-top:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+textarea{width:100%;font:13px/1.5 ui-monospace,monospace;padding:10px;border:2px solid var(--ink);border-radius:12px;background:#fffdf8;color:inherit}
 small{display:block;font-size:13px;margin-top:16px}
-@media(max-width:640px){main{display:block;height:auto}#stage{height:44vh}section{display:flex;flex-direction:column;padding:4px 16px 24px}h1{font-size:30px}#who{margin-bottom:8px}#say{min-height:3.3em;margin:0}#why{order:1;margin:16px 0 0}small{order:2}.feel,nav{gap:6px}button{font-size:14px;padding:4px 9px}}
+[hidden]{display:none!important}
+@media(max-width:640px){main{padding:14px 14px 28px}h1{font-size:28px}#scene{min-height:270px;gap:0}#say{font-size:16px;padding:12px 14px}#stage{margin-left:-20px}button{font-size:14px;padding:4px 11px}}
 </style>
 </head>
 <body>
 <main>
-<div id="stage"><div id="load" role="status">読み込んでいます</div></div>
-<section>
-<h1 id="kind"></h1><p id="who"></p>
-<p id="say" aria-live="polite"></p>
+<nav class="row" id="pick" aria-label="動物を選ぶ"></nav>
+<header><h1 id="kind"></h1><p id="who"></p></header>
+<div id="scene"><div id="stage"><div id="load" role="status">読み込んでいます</div></div><p id="say" aria-live="polite"></p></div>
+<form id="wish"><input id="ask" maxlength="200" autocomplete="off" aria-label="着せたいもの、持たせたいもの" placeholder="例：赤いマフラーを巻いて、本を持って"><button class="main" id="go">頼む</button></form>
+<p id="note" role="status"></p>
+<h2>身につけているもの</h2><div class="row" id="worn"></div>
+<h2>すぐ着られるもの</h2><div class="row" id="ready"></div>
+<h2>話しかける</h2><div class="row"><button id="talk">話す</button><button data-feel="happy">うれしい</button><button data-feel="sad">かなしい</button><button data-feel="surprised">びっくり</button></div>
+<h2>大きさ</h2><div class="row"><label>小さく<input type="range" id="size" min="110" max="420" value="160">大きく</label></div>
 <ul id="why"></ul>
-<div class="feel"><button id="talk">話す</button><button data-feel="happy">うれしい</button><button data-feel="sad">かなしい</button><button data-feel="surprised">びっくり</button></div>
-<nav id="pick" aria-label="動物を選ぶ"></nav>
-<small>横にドラッグすると回ります。ボタンを押すと声が出ます。人物はすべて架空で、絵と声はAIで作りました。</small>
-</section>
+<details><summary>ほかのAIに頼む</summary>
+<p>下のボタンで写した文を、使っているAIに貼り、続けて「麦わら帽子をかぶせて」のように書いてください。返ってきた答えをここに貼ると着替えます。</p>
+<div class="row"><button id="copy">AIに渡す文を写す</button></div>
+<p><textarea id="paste" rows="4" aria-label="AIの答え" placeholder='{"items":[ ... ]}'></textarea></p>
+<button id="wear">この答えで着替える</button>
+</details>
+<small>動物は横にドラッグすると回ります。人物はすべて架空で、絵と声はAIで作りました。着替えた姿は、このブラウザの中だけに残ります。</small>
 </main>
 <script type="module" src="./animals-main.js"></script>
 </body>

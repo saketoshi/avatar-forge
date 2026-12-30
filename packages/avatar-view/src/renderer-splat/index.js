@@ -3,6 +3,8 @@
 // opens the mouth, closes the eyes and moves the ears by bending the Gaussians themselves.
 // Same contract as the other renderers: render(pose, dt), no own rAF loop, no fetch. WebGL 2, no dependencies.
 
+import { measure, dress } from './outfit.js';
+
 const num = (v, d = 0) => (typeof v === 'number' && v === v ? v : d);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const c01 = (v) => clamp(num(v), 0, 1);
@@ -34,6 +36,7 @@ mat3 ry(float a){float s=sin(a),k=cos(a);return mat3(k,0,-s,0,1,0,s,0,k);}
 mat3 rz(float a){float s=sin(a),k=cos(a);return mat3(k,s,0,-s,k,0,0,0,1);}
 void lid(vec3 p,vec3 e,vec3 skin,float shut,inout vec3 col){
  vec2 d=(p.xy-e.xy)/eyeS.xy;float r=dot(d,d),edge=mix(1.3,-.55+.3*d.x*d.x,shut),cover=ss(edge-.1,edge+.1,d.y)*ss(1.75,1.1,r);
+ float low=mix(-1.4,-.42-.55*d.x*d.x,mood.z);cover=max(cover,ss(low+.1,low-.1,d.y)*ss(1.75,1.1,r)*step(.01,mood.z)); // a happy eye is narrowed from below
  float line=exp(-sq((d.y-edge)/.16))*ss(.05,.3,shut)*ss(1.25,.7,abs(d.x));
  col=mix(mix(col,skin,cover),vec3(.07,.05,.045),line*.8);}
 void main(){ivec2 t=ivec2(int(id&1023u)*2,int(id>>10u));uvec4 a=texelFetch(D,t,0),b=texelFetch(D,t+ivec2(1,0),0);
@@ -44,23 +47,23 @@ void main(){ivec2 t=ivec2(int(id&1023u)*2,int(id>>10u));uvec4 a=texelFetch(D,t,0
  uint part=b.w&255u;vec3 fur=vec3(uvec3(b.w>>8u,b.w>>16u,b.w>>24u)&255u)/255.;
  if(part==2u)lid(p,eyeL,fur,blink.x,c.rgb);if(part==3u)lid(p,eyeR,fur,blink.y,c.rgb);
  // mouth: what is below the lip line drops like a jaw, less and less towards its hinge; the corners follow the mood
- vec3 m=(p-mouth)/mouthS;float wide=ss(1.,.3,abs(m.x)),line=curve*m.x*m.x,hinge=ss(-1.,0.,m.z),drop=jaw.x*.9;
+ bool worn=part>3u;vec3 m=(p-mouth)/mouthS;float wide=ss(1.,.3,abs(m.x)),line=curve*m.x*m.x,hinge=ss(-1.,0.,m.z),drop=jaw.x*.9;
  if(part==1u){ // the inside fills exactly the gap that opens; it was stored as a unit square
   float o=ss(.05,.25,jaw.x);c.a*=o;p.y=mouth.y+mouthS.y*(line-m.y*drop*wide);
- }else{
+ }else if(!worn){
   float low=step(m.y,line)*ss(-3.2,-1.4,m.y)*wide*hinge,up=step(line,m.y)*ss(1.,.1,m.y)*wide*hinge;
   p.y-=mouthS.y*(low*drop-up*jaw.x*.06);
   p.x=mix(p.x,mouth.x+(p.x-mouth.x)*(1.-.2*jaw.y),max(low,up));
   float corner=exp(-sq((abs(m.x)-.8)/.35))*exp(-m.y*m.y*1.6)*hinge;p.y+=mouthS.y*.3*jaw.z*corner;
  }
  // brows and cheeks
- vec3 bl=(p-eyeL)/eyeS,br=(p-eyeR)/eyeS;float bw=exp(-dot(bl.xy-vec2(0,1.7),bl.xy-vec2(0,1.7)))+exp(-dot(br.xy-vec2(0,1.7),br.xy-vec2(0,1.7)));p.y+=eyeS.y*.4*mood.x*bw*step(neck.z-.5,p.z);
+ vec3 bl=(p-eyeL)/eyeS,br=(p-eyeR)/eyeS;float bw=exp(-dot(bl.xy-vec2(0,1.7),bl.xy-vec2(0,1.7)))+exp(-dot(br.xy-vec2(0,1.7),br.xy-vec2(0,1.7)));p.y+=eyeS.y*.4*mood.x*bw*step(neck.z-.5,p.z)*float(!worn);
  // ears
  float el=ss(earS,earS*.45,distance(p,earL)),er=ss(earS,earS*.45,distance(p,earR));
- mat3 R=mat3(1);if(el>0.){vec3 o=earL-vec3(0,earS*.6,0);mat3 r=rz(ears.x*el);p=o+r*(p-o);R=r;}
- if(er>0.){vec3 o=earR-vec3(0,earS*.6,0);mat3 r=rz(ears.y*er);p=o+r*(p-o);R=r;}
+ mat3 R=mat3(1);if(el>0.&&!worn){vec3 o=earL-vec3(0,earS*.6,0);mat3 r=rz(ears.x*el);p=o+r*(p-o);R=r;}
+ if(er>0.&&!worn){vec3 o=earR-vec3(0,earS*.6,0);mat3 r=rz(ears.y*er);p=o+r*(p-o);R=r;}
  // breathing, then the head on the neck, then the whole body
- float h=ss(neckR.x,neckR.y,p.y+neckR.z*(p.z-neck.z));
+ float h=ss(neckR.x,neckR.y,p.y+neckR.z*(p.z-neck.z));if(part==5u)h=1.;if(part==6u)h=0.; // things on the head turn with it as one piece, things in the hands do not
  p.xz=neck.xz+(p.xz-neck.xz)*(1.+breath*.018*(1.-h)*ss(neckR.w,neckR.x,p.y));
  mat3 H=ry(head.x*h)*rx(head.y*h)*rz(-head.z*h);p=neck+H*(p-neck);R=H*R;
  float up2=clamp((p.y-neckR.w)/(neck.y-neckR.w),0.,1.2);mat3 B=ry(body.x*up2)*rx(body.y*up2)*rz(-body.z*up2);vec3 f=vec3(neck.x,neckR.w,neck.z);p=f+B*(p-f);R=B*R;p.y+=mood.y;
@@ -88,34 +91,41 @@ function program(gl, vs, fs) {
 }
 
 export async function createRenderer(container, options = {}) {
-  const pack = options.pack, r = pack.rig, n = pack.count;
+  const pack = options.pack, r = pack.rig, own = pack.count;
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y';
   container.appendChild(canvas);
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: !!options.preserveDrawingBuffer });
   if (!gl) { canvas.remove(); throw new Error('WebGL 2 is not available'); }
 
-  const data = decode(pack.data, Uint32Array), rows = Math.ceil(n / 1024);
-  const texels = new Uint32Array(rows * 2048 * 4); texels.set(data);
-  const at = new Float32Array(texels.buffer);
-  const P = new Float32Array(n * 4); // position and head weight, for sorting
-  for (let i = 0; i < n; i++) {
-    const x = at[i * 8], y = at[i * 8 + 1], z = at[i * 8 + 2];
-    P[i * 4] = x; P[i * 4 + 1] = y; P[i * 4 + 2] = z;
-    P[i * 4 + 3] = smooth(r.neckRange[0], r.neckRange[1], y + r.neckRange[2] * (z - r.neck[2]));
+  const data = decode(pack.data, Uint32Array);
+  let n = own, tall = 0, P, order, depth, key, body = null; const count = new Uint32Array(65537);
+  /** Puts the animal and what it wears into the arrays and textures that are drawn. */
+  function fill(worn) {
+    n = own + (worn ? worn.count : 0);
+    const rows = Math.ceil(n / 1024), texels = new Uint32Array(rows * 2048 * 4), at = new Float32Array(texels.buffer);
+    texels.set(data); if (worn) { texels.set(worn.data, own * 8); for (let i = 0; i < own; i++) if (worn.hide[i]) texels[i * 8 + 3] &= 0xffffff; }
+    tall = 0; for (let i = own; i < n; i++) tall = Math.max(tall, at[i * 8 + 1]);
+    P = new Float32Array(n * 4); order = new Uint32Array(n); depth = new Float32Array(n); key = new Uint16Array(n); // position and head weight, for sorting
+    for (let i = 0; i < n; i++) {
+      const x = at[i * 8], y = at[i * 8 + 1], z = at[i * 8 + 2], part = texels[i * 8 + 7] & 255;
+      P[i * 4] = x; P[i * 4 + 1] = y; P[i * 4 + 2] = z;
+      P[i * 4 + 3] = part === 5 ? 1 : part === 6 ? 0 : smooth(r.neckRange[0], r.neckRange[1], y + r.neckRange[2] * (z - r.neck[2]));
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, 2048, rows, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, texels);
+    gl.bindBuffer(gl.ARRAY_BUFFER, ids); gl.bufferData(gl.ARRAY_BUFFER, order.byteLength, gl.DYNAMIC_DRAW);
   }
   const prog = program(gl, VS, FS), U = {};
   for (let i = 0, k = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < k; i++) { const u = gl.getActiveUniform(prog, i); U[u.name] = gl.getUniformLocation(prog, u.name); }
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, 2048, rows, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, texels);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-2, -2, 2, -2, -2, 2, 2, 2]), gl.STATIC_DRAW);
   let loc = gl.getAttribLocation(prog, 'q'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const order = new Uint32Array(n), ids = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ids); gl.bufferData(gl.ARRAY_BUFFER, order.byteLength, gl.DYNAMIC_DRAW);
+  const ids = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ids);
   loc = gl.getAttribLocation(prog, 'id'); gl.enableVertexAttribArray(loc); gl.vertexAttribIPointer(loc, 1, gl.UNSIGNED_INT, 0, 0); gl.vertexAttribDivisor(loc, 1);
+  fill(null);
 
-  const depth = new Float32Array(n), key = new Uint16Array(n), count = new Uint32Array(65537);
   function sort(zx, zy, zz, hx, hy, hz, ho) { // back to front along the view, head and body blended by weight
     let lo = Infinity, hi = -Infinity;
     for (let i = 0, j = 0; i < n; i++, j += 4) {
@@ -149,7 +159,8 @@ export async function createRenderer(container, options = {}) {
     const hd = pose.head || {}, bd = pose.body || {}, e = pose.expr || {}, m = mouthOf(pose);
     const yaw = num(hd.yaw) + num(pose.gazeX) * 0.16, tilt = num(hd.pitch) - num(pose.gazeY) * 0.1, roll = num(hd.roll) * 1.3;
     const sy = Math.sin(orbit), cy = Math.cos(orbit), sp = Math.sin(pitch), cp = Math.cos(pitch);
-    const zoom = num(options.zoom, 1), fov = 0.42, fit = Math.min(1, W / H * 1.15), dist = cam.size / (2 * Math.tan(fov / 2)) / zoom / fit, [cx, cyy, cz] = cam.centre;
+    const zoom = num(options.zoom, 1), fov = 0.42, fit = Math.min(1, W / H * 1.15), half = cam.size / 2 / zoom / fit, over = face ? 0 : Math.max(0, tall + 0.04 - cam.centre[1] - half); // a tall hat or an umbrella: step back until it fits, feet in place
+    const dist = (half + over / 2) / Math.tan(fov / 2), cx = cam.centre[0], cyy = cam.centre[1] + over / 2, cz = cam.centre[2];
     // view: orbit about y, then pitch, looking along -z
     const X = [cy, 0, -sy], Z = [sy * cp, sp, cy * cp], Y = [-sy * sp, cp, -cy * sp];
     const o = (a) => -(a[0] * cx + a[1] * cyy + a[2] * cz);
@@ -166,18 +177,26 @@ export async function createRenderer(container, options = {}) {
     gl.useProgram(prog); gl.bindVertexArray(vao); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.bindBuffer(gl.ARRAY_BUFFER, ids); gl.bufferSubData(gl.ARRAY_BUFFER, 0, order);
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const f = H / (2 * Math.tan(fov / 2)), squint = 0.3 * c01(e.happy);
+    const f = H / (2 * Math.tan(fov / 2)), squint = 0.08 * c01(e.happy);
     gl.uniformMatrix4fv(U.V, false, V); gl.uniform2f(U.focal, f, f); gl.uniform2f(U.view, W, H); gl.uniform1f(U.near, 0.05);
     for (const k of ['neck', 'eyeL', 'eyeR', 'mouth', 'earL', 'earR']) gl.uniform3fv(U[k], r[k]);
     gl.uniform4fv(U.neckR, r.neckRange); gl.uniform3fv(U.eyeS, r.eyeSize); gl.uniform3fv(U.mouthS, r.mouthSize); gl.uniform1f(U.earS, r.earSize); gl.uniform1f(U.curve, num(r.mouthCurve, 0.2));
     gl.uniform3f(U.head, yaw, tilt, roll); gl.uniform3f(U.body, num(bd.yaw) * 0.6, num(bd.lean) * 0.5, num(bd.roll));
     gl.uniform2f(U.blink, Math.max(c01(pose.blinkL), squint), Math.max(c01(pose.blinkR), squint));
     gl.uniform3f(U.jaw, m.open, m.round, m.smile); gl.uniform2f(U.ears, droop + flick, -droop - flick * 0.4);
-    gl.uniform3f(U.mood, c01(e.surprised) + 0.5 * c01(e.happy) + 0.3 * c01(e.sad) - c01(e.angry), lift, 0); gl.uniform1f(U.breath, c01(pose.breath));
+    gl.uniform3f(U.mood, c01(e.surprised) + 0.5 * c01(e.happy) + 0.3 * c01(e.sad) - c01(e.angry), lift, c01(e.happy)); gl.uniform1f(U.breath, c01(pose.breath));
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
   }
   return {
     canvas, render,
+    /** Sizes and places of this animal in head widths, for whoever writes an outfit. */
+    measures: () => (body ||= measure(pack, data)).size,
+    /** Dress the animal: {items: [{name, parts: [...]}]}, see outfit-guide.js. null takes everything off. @returns {string[]} what was not understood */
+    setOutfit(outfit) {
+      if (disposed) return [];
+      const worn = outfit ? dress(pack, data, body ||= measure(pack, data), outfit) : null;
+      fill(worn); return worn ? worn.notes : [];
+    },
     resize: () => { if (!disposed) layout(); },
     /** Walk around: radians about the vertical axis. 0 = from the front. */
     setOrbit: (v, p) => { orbit = num(v); pitch = num(p, pitch); },

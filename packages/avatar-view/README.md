@@ -118,6 +118,9 @@ python make_pack.py bear_sharp.ply -o bear.json --marks marks.json
 ```
 
 - The marks (eyes, mouth, ears, neck) are a few numbers that an AI reads off the picture `shot.mjs` draws.
+- **Clothes and belongings** are data, so the user's own AI can add them later. Give the AI the text of `guide({ animal, sizes: view.renderer.measures(), wearing })` from `src/renderer-splat/outfit-guide.js` together with the wish, and pass its JSON to `view.setOutfit(json)`. `setOutfit(null)` undresses. Seven shapes (cloth, wrap, plate, lathe, tube, ball, box) are measured in head widths and follow the animal's own surface, so one description fits every animal. The JSON cannot run code or load anything; broken parts are left out and named in the returned notes. Dressing takes about half a second in a desktop browser.
+- Make the body bare (no scarf, no hat) so that it can be dressed. `draw.py` can take things off an existing picture.
+- Show it small, about 160 CSS pixels tall, with `pixelRatio: 2`. The picture behind it has only 768 pixels, and at that size its softness is hardly visible.
 - `framing: 'face'` comes close to the head. Dragging sideways walks around the animal.
 - Limits: what the picture does not show is invented, so long muzzles come out too long and the back is plain and dark (`make_pack.py` lifts it a little). There are no arm gestures. Thin whiskers and loose hair are lost. Not measured on phones.
 

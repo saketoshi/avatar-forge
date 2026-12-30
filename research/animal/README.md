@@ -40,3 +40,12 @@ A baker (tanuki), a city clerk (meerkat), a ramen cook (brown bear) and a retire
 - Three of the seven pictures that were made 3D were thrown away after looking: a first test with a long snout and a dark back, an owl whose glasses broke up and whose face was stern, and a "tanuki" that was plainly a raccoon. The picture decides the result, so look at it before spending eight minutes.
 - The front keeps the picture's fur. Sides and back are invented and smoother.
 - Only Claude has judged the look so far. Voices were not checked by ear, and speed on phones is not measured.
+
+## Dressing them later (2026-12-30)
+
+The person asked that users can later have their own AI put clothes and belongings on the animal, and that it is shown at about a quarter of the size.
+
+- The bodies were redrawn bare from the same pictures (about 115 s each), and everything worn is data: seven shapes fixed to places on the animal. Ten of the eleven ready-made things were put on at least two of the animals, the flower only on the first bodies. Santa clothes, a crown with a cape, a guitar and a shirt with tie and umbrella were written from the guide alone and tried on two or three animals.
+- Mistakes found by looking and fixed: things sinking into clothes or fur, a head coming through a hat, a headphone band standing on the ears, glasses vanishing when a large sweater used up the point limit.
+- At about 160 CSS pixels, drawn at double size, softness of the fur is hardly visible.
+- Not done: paws do not grip, sleeves are not separate from the body (clothes look like ponchos on arms), dressing has not been timed on a phone. In the demo the request to the AI was tested with a stand-in answer, not with a live model.
