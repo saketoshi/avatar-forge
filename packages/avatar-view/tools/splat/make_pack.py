@@ -34,7 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('ply'); ap.add_argument('-o', '--out', required=True); ap.add_argument('--marks')
     ap.add_argument('--yaw', type=float, default=0, help='degrees that make the animal face the viewer')
-    ap.add_argument('--pitch', type=float, default=0)
+    ap.add_argument('--pitch', type=float, default=0, help='degrees that tip it forward; when it leans back, use the second number after "camera" that sharpen.py prints')
     ap.add_argument('--name', default=''); ap.add_argument('--license', default='')
     o = ap.parse_args()
     p = read_ply(o.ply)

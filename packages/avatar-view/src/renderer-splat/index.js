@@ -36,6 +36,7 @@ mat3 ry(float a){float s=sin(a),k=cos(a);return mat3(k,0,-s,0,1,0,s,0,k);}
 mat3 rz(float a){float s=sin(a),k=cos(a);return mat3(k,s,0,-s,k,0,0,0,1);}
 void lid(vec3 p,vec3 e,vec3 skin,float shut,inout vec3 col){
  vec2 d=(p.xy-e.xy)/eyeS.xy;float r=dot(d,d),edge=mix(1.3,-.55+.3*d.x*d.x,shut),cover=ss(edge-.1,edge+.1,d.y)*ss(1.75,1.1,r);
+ float low=mix(-1.4,-.42-.55*d.x*d.x,mood.z);cover=max(cover,ss(low+.1,low-.1,d.y)*ss(1.75,1.1,r)*step(.01,mood.z)); // a happy eye is narrowed from below
  float line=exp(-sq((d.y-edge)/.16))*ss(.05,.3,shut)*ss(1.25,.7,abs(d.x));
  col=mix(mix(col,skin,cover),vec3(.07,.05,.045),line*.8);}
 void main(){ivec2 t=ivec2(int(id&1023u)*2,int(id>>10u));uvec4 a=texelFetch(D,t,0),b=texelFetch(D,t+ivec2(1,0),0);
@@ -176,14 +177,14 @@ export async function createRenderer(container, options = {}) {
     gl.useProgram(prog); gl.bindVertexArray(vao); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.bindBuffer(gl.ARRAY_BUFFER, ids); gl.bufferSubData(gl.ARRAY_BUFFER, 0, order);
     gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const f = H / (2 * Math.tan(fov / 2)), squint = 0.3 * c01(e.happy);
+    const f = H / (2 * Math.tan(fov / 2)), squint = 0.08 * c01(e.happy);
     gl.uniformMatrix4fv(U.V, false, V); gl.uniform2f(U.focal, f, f); gl.uniform2f(U.view, W, H); gl.uniform1f(U.near, 0.05);
     for (const k of ['neck', 'eyeL', 'eyeR', 'mouth', 'earL', 'earR']) gl.uniform3fv(U[k], r[k]);
     gl.uniform4fv(U.neckR, r.neckRange); gl.uniform3fv(U.eyeS, r.eyeSize); gl.uniform3fv(U.mouthS, r.mouthSize); gl.uniform1f(U.earS, r.earSize); gl.uniform1f(U.curve, num(r.mouthCurve, 0.2));
     gl.uniform3f(U.head, yaw, tilt, roll); gl.uniform3f(U.body, num(bd.yaw) * 0.6, num(bd.lean) * 0.5, num(bd.roll));
     gl.uniform2f(U.blink, Math.max(c01(pose.blinkL), squint), Math.max(c01(pose.blinkR), squint));
     gl.uniform3f(U.jaw, m.open, m.round, m.smile); gl.uniform2f(U.ears, droop + flick, -droop - flick * 0.4);
-    gl.uniform3f(U.mood, c01(e.surprised) + 0.5 * c01(e.happy) + 0.3 * c01(e.sad) - c01(e.angry), lift, 0); gl.uniform1f(U.breath, c01(pose.breath));
+    gl.uniform3f(U.mood, c01(e.surprised) + 0.5 * c01(e.happy) + 0.3 * c01(e.sad) - c01(e.angry), lift, c01(e.happy)); gl.uniform1f(U.breath, c01(pose.breath));
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
   }
   return {

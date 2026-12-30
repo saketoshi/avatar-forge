@@ -11,7 +11,7 @@ const colour = (v, d) => { const m = /^#([0-9a-f]{6})$/i.exec(v || ''); return m
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-export const LIMITS = { items: 10, parts: 60, points: 90000 };
+export const LIMITS = { items: 10, parts: 60, points: 120000 };
 const HEAD = ['headTop', 'brow', 'eyes', 'eyeL', 'eyeR', 'nose', 'earL', 'earR', 'face'];
 export const ANCHORS = [...HEAD, 'neck', 'chest', 'belly', 'back', 'hands', 'handL', 'handR', 'groundL', 'groundR', 'groundFront'];
 export const SHAPES = ['ball', 'box', 'lathe', 'tube', 'plate', 'wrap', 'cloth'];
@@ -143,8 +143,8 @@ export function dress(pack, data, body, outfit) {
         let pr = (Array.isArray(raw.profile) ? raw.profile : [[0.2, 0], [0.2, 0.2], [0, 0.2]]).slice(0, 60).map((q) => [lim(q?.[0], 0, 2), lim(q?.[1], -2, 2)]);
         if (raw.round) pr = curve(pr.map((q) => [...q, 0]), false, s * 2).map((q) => [Math.max(0, q[0]), q[1]]);
         if (name === 'headTop') { // the crown of the head goes into the hat instead of through it
-          const low = Math.min(...pr.map((q) => q[1])), wide = (y) => { let r = 0; for (let i = 0; i + 1 < pr.length; i++) { const [a, b] = [pr[i], pr[i + 1]]; if ((a[1] - y) * (b[1] - y) <= 0) r = r ? Math.min(r, Math.max(a[0], b[0])) : Math.max(a[0], b[0]); } return r; };
-          for (let i = 0; i < pack.count; i++) { const y = (at[i * 8 + 1] - spot[1]) / K - off[1]; if (y > low + 0.02 && Math.hypot((at[i * 8] - spot[0]) / K - off[0] * side, (at[i * 8 + 2] - spot[2]) / K - off[2]) < wide(y) + 0.07) hide[i] = 1; }
+          const low = Math.min(...pr.map((q) => q[1])), brim = Math.max(...pr.map((q) => q[0])), wide = (y) => { let r = 0; for (let i = 0; i + 1 < pr.length; i++) { const [a, b] = [pr[i], pr[i + 1]]; if ((a[1] - y) * (b[1] - y) <= 0) r = r ? Math.min(r, Math.max(a[0], b[0])) : Math.max(a[0], b[0]); } return r; };
+          for (let i = 0; i < pack.count; i++) { const y = (at[i * 8 + 1] - spot[1]) / K - off[1]; if (y > low + 0.02 && Math.hypot((at[i * 8] - spot[0]) / K - off[0] * side, (at[i * 8 + 2] - spot[2]) / K - off[2]) < wide(y) + (brim > wide(y) + 0.14 ? 0.14 : 0.07)) hide[i] = 1; }
         }
         let run = 0;
         for (let i = 0; i + 1 < pr.length; i++) { const [a, b] = [pr[i], pr[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(len / s)); if (len < 1e-6) continue;
@@ -165,13 +165,13 @@ export function dress(pack, data, body, outfit) {
         if (raw.hug) for (const p of path) { const z = body.front(p[0], p[1], part === 5 ? body.tight : body.hull) + r; p[2] = part === 5 ? Math.max(p[2], z + r) : z + off[2] * K + pad; }
         skin(path, lim(raw.flat, 0.2, 6, 1) * r, r, !!raw.closed);
       }
-      function wrap() { // a band around the neck or the body: scarf, collar, necklace, belt; on the head it goes over the top from side to side
-        if (part === 5) { const r = lim(raw.r, 0.005, 0.4, 0.04) * K, reach = lim(raw.reach, 0.3, 1.4, 1), c = [spots.face[0], spots.eyes[1], body.headZ + off[2] * K], path = []; for (let i = -30; i <= 30; i++) { const h = i / 30 * reach * 1.65, d = [Math.sin(h), Math.cos(h), 0], p = body.ray(body.hull, [c[0] + d[0] * 0.7, c[1] + d[1] * 0.7, c[2]], [-d[0], -d[1], 0], 0.65); path.push(p ? Math.hypot(p[0] - c[0], p[1] - c[1]) : 0.2); }
+      function wrap() { // a band around the neck or the body: scarf, collar, necklace, belt; on brow it goes around the forehead, elsewhere on the head over the top from side to side
+        if (part === 5 && name !== 'brow') { const r = lim(raw.r, 0.005, 0.4, 0.04) * K, reach = lim(raw.reach, 0.3, 1.4, 1), c = [spots.face[0], spots.eyes[1], body.headZ + off[2] * K], path = []; for (let i = -30; i <= 30; i++) { const h = i / 30 * reach * 1.65, d = [Math.sin(h), Math.cos(h), 0], p = body.ray(body.hull, [c[0] + d[0] * 0.7, c[1] + d[1] * 0.7, c[2]], [-d[0], -d[1], 0], 0.65); const round = (Math.abs(d[0] / (K * 0.52)) ** 3 + Math.max(0, d[1] / (spots.headTop[1] - c[1] + 0.02)) ** 3) ** (-1 / 3); path.push(Math.min(round, p ? Math.hypot(p[0] - c[0], p[1] - c[1]) : 0.2)); } // the ears stand outside the band
           let R = path; for (let k = 0; k < 12; k++) R = R.map((v, i) => Math.max(v * 0.985, 0.25 * R[Math.max(0, i - 1)] + 0.5 * v + 0.25 * R[Math.min(60, i + 1)])); const line = curve(R.map((v, i) => { const h = (i - 30) / 30 * reach * 1.65; return [c[0] + Math.sin(h) * (v + r * 0.6), c[1] + Math.cos(h) * (v + r * 0.6) + off[1] * K, c[2]]; }), false, S); for (const p of line) p.n = norm([p[0] - c[0], p[1] - c[1], 0]); skin(line, r * lim(raw.flat, 0.2, 8, 1.4), r, false); return; }
-        const y0 = spot[1] + off[1] * K, slope = lim(raw.slope, -1, 1, name === 'neck' ? tilt : 0), r = lim(raw.r, 0.005, 0.4, 0.05) * K, axis = [spots.neck[0], 0, body.headZ - K * 0.02], path = [];
-        for (let i = 0; i < 72; i++) { const h = i / 72 * 6.2832, d = [Math.sin(h), -slope * Math.cos(h), Math.cos(h)], p = body.ray(body.hull, [axis[0] + d[0] * 0.75, y0 + d[1] * 0.75, axis[2] + d[2] * 0.75], [-d[0], -d[1], -d[2]], 0.74); path.push(p ? Math.hypot(p[0] - axis[0], p[2] - axis[2]) : 0.05); }
+        const y0 = spot[1] + off[1] * K, slope = lim(raw.slope, -1, 1, name === 'neck' ? tilt : 0), r = lim(raw.r, 0.005, 0.4, 0.05) * K, axis = [part === 5 ? spots.face[0] : spots.neck[0], 0, body.headZ - K * 0.02], path = [];
+        for (let i = 0; i < 72; i++) { const h = i / 72 * 6.2832, d = [Math.sin(h), -slope * Math.cos(h), Math.cos(h)], p = body.ray(body.hull, [axis[0] + d[0] * 0.75, y0 + d[1] * 0.75, axis[2] + d[2] * 0.75], [-d[0], -d[1], -d[2]], 0.74); const v = p ? Math.hypot(p[0] - axis[0], p[2] - axis[2]) : 0.05; path.push(part === 5 ? Math.min(v, K * 0.5 / Math.max(0.02, Math.abs(d[0]))) : v); }
         let R = path; for (let k = 0; k < 6; k++) R = R.map((v, i) => Math.max(v * 0.98, 0.25 * R[(i + 71) % 72] + 0.5 * v + 0.25 * R[(i + 1) % 72]));
-        const ring = curve(R.map((v, i) => { const h = i / 72 * 6.2832, q = v + r * 0.35 - 0.012 + pad; return [axis[0] + Math.sin(h) * q, y0 - slope * Math.cos(h) * q, axis[2] + Math.cos(h) * q]; }), true, S);
+        const ring = curve(R.map((v, i) => { const h = i / 72 * 6.2832, q = v + r * 0.35 - 0.012 + (part === 5 ? 0 : pad); return [axis[0] + Math.sin(h) * q, y0 - slope * Math.cos(h) * q, axis[2] + Math.cos(h) * q]; }), true, S);
         for (const p of ring) p.n = norm([p[0] - axis[0], 0, p[2] - axis[2]]);
         skin(ring, r * lim(raw.flat, 0.2, 8, 1.4), r, true);
       }
@@ -195,15 +195,15 @@ export function dress(pack, data, body, outfit) {
       function cloth() { // a garment: the animal's own surface, moved outwards. from/to: 0 = ground, 1 = neck
         const over = raw.on === 'headTop' || raw.on === 'face' ? 'head' : 'body', F = body.tight, thick = lim(raw.thick, 0.01, 0.2, 0.04) * K + (raw.on === 'headTop' || raw.on === 'face' ? 0 : pad), open = lim(raw.open, 0, 1, 0) * K, wideAt = spots.neck[0];
         const crown = spots.headTop[1] + K * 0.4, y1 = over === 'head' ? spots.eyes[1] + lim(raw.from, -1, 1.5, 0.3) * K : lim(raw.from, 0, 1, 0.35) * body.neckY, y2 = over === 'head' ? crown : lim(raw.to, 0, 1.15, 1) * body.neckY, top = body.neckY;
-        const inR = (p, e = 0) => (over === 'head' ? p[1] + 0.35 * (p[2] - spots.brow[2]) > y1 - e : p[1] > y1 - e && height(p) < y2 + tilt * Math.max(0, spots.chest[2] - body.rig.neck[2]) + e && p[1] < top + (p[2] < body.headZ + K * 0.1 ? 0.12 : 0.02) + e) && !(open && p[2] > body.headZ && Math.abs(p[0] - wideAt) < open * (1 + 0.5 * smooth(y1, y2, p[1])) - e);
+        const inR = (p, e = 0) => (over === 'head' ? p[1] - 0.3 * (p[2] - spots.brow[2]) > y1 - e && p[1] > spots.nose[1] : p[1] > y1 - e && height(p) < y2 + tilt * Math.max(0, spots.chest[2] - body.rig.neck[2]) + e && p[1] < top + (p[2] < body.headZ + K * 0.1 ? 0.12 : 0.02) + e) && !(open && p[2] > body.headZ && Math.abs(p[0] - wideAt) < open * (1 + 0.5 * smooth(y1, y2, p[1])) - e);
         part = over === 'head' ? 5 : 4;
-        const lo = [-0.7, over === 'head' ? y1 - 0.15 : y1 - 0.02, -0.85], hi = [0.7, over === 'head' ? 1.12 : top + 0.08, 0.85], g = 0.02, L = 0.42;
+        const lo = [-0.7, over === 'head' ? y1 - 0.15 : y1 - 0.02, -0.85], hi = [0.7, over === 'head' ? 1.12 : top + 0.08, 0.85], g = 0.02, L = 0.42, C = S * 1.35;
         for (let ax = 0; ax < 3; ax++) { const b = (ax + 1) % 3, c = (ax + 2) % 3, q = [0, 0, 0];
-          for (q[b] = lo[b]; q[b] < hi[b]; q[b] += S) for (q[c] = lo[c]; q[c] < hi[c]; q[c] += S) { let was = null; 
+          for (q[b] = lo[b]; q[b] < hi[b]; q[b] += C) for (q[c] = lo[c]; q[c] < hi[c]; q[c] += C) { let was = null; 
             for (q[ax] = lo[ax]; q[ax] < hi[ax]; q[ax] += g) { const f = F(q[0], q[1], q[2]) - L; if (was !== null && f > 0 !== was > 0) {
               const p = q.slice(); p[ax] -= g * f / (f - was); if (inR(p)) { const h = 0.02, G = [F(p[0] - h, p[1], p[2]) - F(p[0] + h, p[1], p[2]), F(p[0], p[1] - h, p[2]) - F(p[0], p[1] + h, p[2]), F(p[0], p[1], p[2] - h) - F(p[0], p[1], p[2] + h)], n = norm(G);
                 if (Math.abs(n[ax]) >= Math.max(Math.abs(n[b]), Math.abs(n[c])) * 0.98) { const e = Math.min(p[1] - y1, over === 'head' ? 1 : y2 - p[1]), puff = thick * (e < 0.05 && m.weave === 'knit' ? 1.15 : 1), P2 = p.map((v, i) => v + n[i] * puff), fold = Math.min(1.06, Math.max(0.55, 1.45 - 0.95 * body.soft(P2[0], P2[1], P2[2])));
-                  const hem = raw.hem !== false && p[1] - y1 < K * 0.07 ? 0.86 : 1; put(P2, n, paint(m, n, Math.atan2(p[0] - wideAt, p[2] - body.headZ) * K * 1.1 / K, p[1] / K, fold * hem)); } } } was = f; } } }
+                  const hem = raw.hem !== false && p[1] - y1 < K * 0.07 ? 0.86 : 1; put(P2, n, paint(m, n, Math.atan2(p[0] - wideAt, p[2] - body.headZ) * K * 1.1 / K, p[1] / K, fold * hem), C); } } } was = f; } } }
         for (let i = 0; i < pack.count; i++) { const p = [at[i * 8], at[i * 8 + 1], at[i * 8 + 2]]; if ((data[i * 8 + 7] & 255) !== 1 && inR(p, -0.006)) hide[i] = 1; }
       }
     }
